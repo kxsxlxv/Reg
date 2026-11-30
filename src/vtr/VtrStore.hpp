@@ -76,12 +76,27 @@ public:
         if(it->augmented||wire::hasRaster(core))return StoreResult::Duplicate;
         if(raster.scene.items.size()>kSceneMaxItems-core.scene.items.size())return StoreResult::Invalid;
         const auto estimated=ownedBytes(raster);
-        if(estimated>maxRasterBytes_-rasterBytes_)return StoreResult::Oversize;
+        if(estimated>maxRasterBytes_)return StoreResult::Oversize;
         Frame full=core;
         full.scene.items.insert(full.scene.items.end(),raster.scene.items.begin(),raster.scene.items.end());
         if(!validateFrame(full,catalog_))return StoreResult::Invalid;
         const auto cost=ownedBytes(full);
-        if(cost>maxRasterBytes_-rasterBytes_)return StoreResult::Oversize;
+        if(cost>maxRasterBytes_)return StoreResult::Oversize;
+        // An RTSP probe may discard early RGB frames while VTR already
+        // arrives. These unmatched cores must not pin all optional memory
+        // forever. Reclaim optional snapshots of older accepted cores only;
+        // keep every essential snapshot, and never evict a newer raster for
+        // a late older batch. External immutable snapshots remain valid.
+        if(cost>maxRasterBytes_-rasterBytes_){
+            auto available=maxRasterBytes_-rasterBytes_;
+            for(auto old=entries_.begin();old!=it;++old)available+=old->rasterBytes;
+            if(cost>available)return StoreResult::Oversize;
+            for(auto old=entries_.begin();old!=it&&cost>maxRasterBytes_-rasterBytes_;++old){
+                if(!old->augmented)continue;
+                rasterBytes_-=old->rasterBytes;old->rasterBytes=0;
+                old->augmented.reset();++rasterEvictions_;
+            }
+        }
         it->augmented=std::make_shared<const Frame>(std::move(full));
         it->rasterBytes=cost;rasterBytes_+=cost;
         if(accepted)*accepted=it->augmented;
@@ -111,11 +126,12 @@ public:
     std::size_t bytes() const {std::scoped_lock lock(mutex_);return bytes_+rasterBytes_;}
     std::size_t size() const {std::scoped_lock lock(mutex_);return entries_.size();}
     std::uint64_t evictions() const {std::scoped_lock lock(mutex_);return evictions_;}
+    std::uint64_t rasterEvictions() const {std::scoped_lock lock(mutex_);return rasterEvictions_;}
 private:
     struct Entry {FramePtr frame;std::size_t bytes;FramePtr augmented{};std::size_t rasterBytes{};};
     Catalog catalog_;std::uint64_t session_{};
     std::size_t maxFrames_,maxBytes_,bytes_{},maxRasterBytes_,rasterBytes_{};
-    std::uint64_t evictions_{};
+    std::uint64_t evictions_{},rasterEvictions_{};
     mutable std::mutex mutex_;
     std::deque<Entry> entries_;
 };

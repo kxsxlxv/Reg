@@ -202,3 +202,9 @@ BlackboxRecorder, actual MKV file decoder and VTRJ index. A fixed 240-frame
 steady-state interval is scored against the known fault pattern; metrics
 include decode cadence and decoded-to-playout latency, not physical scanout
 or full compositor GPU throughput. No software fallback allowed.
+
+A completed optional raster snapshot may be evicted independently of its core
+when newer accepted frames need raster space. This prevents discarded RTSP
+pre-roll video from pinning the optional budget. Earlier immutable snapshots
+held by the recorder remain valid. A late older batch cannot evict newer
+optional data. The core itself is never removed by this policy.

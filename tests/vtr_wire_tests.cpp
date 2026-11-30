@@ -175,6 +175,22 @@ int main(){
         FrameStore noAux(c,55,4,1024*1024,1);
         require(noAux.insert(parts.core)==StoreResult::Inserted&&noAux.attachRaster(parts.raster)==StoreResult::Oversize&&
             noAux.find(f.scene.key)&&!hasRaster(*noAux.find(f.scene.key)),"aux budget damaged core");
+        // Pre-roll cores can remain unmatched after FFmpeg stream probing.
+        // Old optional memory is reclaimed without discarding core, and an
+        // already accepted shared snapshot remains immutable.
+        const auto budget=FrameStore::ownedBytes(f)+4096;
+        FrameStore reclaim(c,55,4,1024*1024,budget);
+        FramePtr oldAugmented;
+        require(reclaim.insert(parts.core)==StoreResult::Inserted&&
+            reclaim.attachRaster(parts.raster,&oldAugmented)==StoreResult::Augmented,"first optional snapshot");
+        auto fresh=splitFrame(f2);
+        require(reclaim.insert(fresh.core)==StoreResult::Inserted&&
+            reclaim.attachRaster(fresh.raster)==StoreResult::Augmented,"old raster blocked newer core");
+        require(reclaim.size()==2&&reclaim.evictions()==0&&reclaim.rasterEvictions()==1&&
+            !hasRaster(*reclaim.find(f.scene.key))&&hasRaster(*reclaim.find(f2.scene.key))&&hasRaster(*oldAugmented),
+            "raster eviction affected essential or immutable snapshots");
+        require(reclaim.attachRaster(parts.raster)==StoreResult::Oversize&&
+            hasRaster(*reclaim.find(f2.scene.key)),"late old raster evicted newer resource");
         auto wrongRaster=parts.raster;wrongRaster.sequence++;
         require(noAux.attachRaster(wrongRaster)==StoreResult::Invalid,"wrong sequence attached");
         require(noAux.take(f.scene.key)&&noAux.attachRaster(parts.raster)==StoreResult::Missing,"consumed frame resurrected");

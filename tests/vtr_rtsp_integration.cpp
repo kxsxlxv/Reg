@@ -154,6 +154,11 @@ int main(int argc,char** argv){
             }
         }
         check(missing==expectedMissing&&matched+missing==decoded.size()&&empty==expectedEmpty,"essential frame accounting");
+        const auto liveStats=input.stats();
+        std::cout<<"live core matched="<<matched<<" missing="<<missing<<" raster="<<rasterPresent<<"/"<<expectedRaster
+            <<" complete="<<liveStats.rasterCompleted<<" attached="<<liveStats.rasterAttached
+            <<" expired="<<liveStats.rasterExpired<<" evicted="<<liveStats.rasterEvicted
+            <<" rejected="<<liveStats.rasterRejected<<"\n";
         check(rasterPresent>=expectedRaster*9/10,"unexpected optional raster loss >10%");
         check(bufferEvictions==0,"overlay buffer evicted frames");
         const auto fps=static_cast<double>(decoded.size()-1)/std::chrono::duration<double>(tLast-tFirst).count();
@@ -202,7 +207,8 @@ int main(int argc,char** argv){
             {"decoded_to_due_p50_ms",percentile(latency,.5)},{"decoded_to_due_p95_ms",percentile(latency,.95)},
             {"decoded_to_due_p99_ms",percentile(latency,.99)},
             {"receiver_core_complete",rs.completed},{"receiver_raster_complete",rs.rasterCompleted},
-            {"receiver_raster_expired",rs.rasterExpired},{"recorder_video_packets",stats.packetsWritten},
+            {"receiver_raster_expired",rs.rasterExpired},{"receiver_raster_evicted",rs.rasterEvicted},
+            {"receiver_raster_rejected",rs.rasterRejected},{"recorder_video_packets",stats.packetsWritten},
             {"recorder_metadata_records",stats.metadataWritten},{"replayed_video_frames",replayFrames},{"replay_matches",replayMatches},
             {"physical_swapchain",false},{"gpu_compositor_benchmarked",false}};
         std::ofstream out(evidence);out<<result.dump(2)<<'\n';out.close();check(bool(out),"write evidence");

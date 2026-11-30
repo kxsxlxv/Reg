@@ -61,7 +61,7 @@ public:
         {std::scoped_lock lock(statsMutex_);statsSnapshot_=receiver_.stats();
             const auto& s=rasterReceiver_.stats();statsSnapshot_.rasterDatagrams=s.datagrams;
             statsSnapshot_.rasterCompleted=s.completed;statsSnapshot_.rasterExpired=s.expired+earlyExpired_;
-            statsSnapshot_.rasterEvicted=s.evicted+earlyEvicted_;statsSnapshot_.rasterRejected=s.invalid+s.conflict+s.foreignSession+rasterRejected_;
+            statsSnapshot_.rasterEvicted=s.evicted+earlyEvicted_+store_.rasterEvictions();statsSnapshot_.rasterRejected=s.invalid+s.conflict+s.foreignSession+rasterRejected_;
             statsSnapshot_.rasterAttached=attached_;
         }
         return result;
