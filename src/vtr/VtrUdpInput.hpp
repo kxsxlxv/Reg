@@ -28,7 +28,7 @@ public:
         std::optional<StoreResult> result;
         if(n){
             const auto bytes=std::span<const std::uint8_t>(buffer_.data(),n);
-            const bool raster=n>=4&&bytes[0]=='V'&&bytes[1]=='T'&&bytes[2]=='R'&&bytes[3]=='1';
+            const bool raster=n>=4&&bytes[0]=='V'&&bytes[1]=='T'&&bytes[2]=='A'&&bytes[3]=='1';
             auto frame=raster?rasterReceiver_.ingest(bytes,now):receiver_.ingest(bytes,now);
             if(frame&&raster){
                 const auto status=store_.attachRaster(*frame,accepted);

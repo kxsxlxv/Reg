@@ -207,7 +207,7 @@ std::vector<Bytes> fragment(const Frame& f,const Catalog& c,Channel channel){
     auto count=(b.size()+kChunkBytes-1)/kChunkBytes;
     std::vector<Bytes> result;result.reserve(count);
     for(std::size_t i=0;i<count;++i){
-        Writer w;auto magic=fragMagic;if(channel==Channel::Raster)magic[2]='R';w.bytes(magic);w.u(version);w.u(std::uint16_t(kFragmentHeader));
+        Writer w;auto magic=fragMagic;if(channel==Channel::Raster)magic[2]='A';w.bytes(magic);w.u(version);w.u(std::uint16_t(kFragmentHeader));
         writeIdentity(w,{f.sessionId,f.scene.key,f.sequence});
         w.u(static_cast<std::uint32_t>(b.size()));w.u(static_cast<std::uint16_t>(i));w.u(static_cast<std::uint16_t>(count));
         auto offset=i*kChunkBytes;w.bytes(std::span<const std::uint8_t>(b).subspan(offset,std::min(kChunkBytes,b.size()-offset)));
@@ -219,7 +219,7 @@ std::optional<Fragment> decodeFragment(std::span<const std::uint8_t> b){
     if(b.size()<=kFragmentHeader+4||b.size()>kMaxDatagram||!checksum(b))return std::nullopt;
     try{
         Reader r{b.first(b.size()-4)};auto magic=r.take(4);
-        auto rasterMagic=fragMagic;rasterMagic[2]='R';
+        auto rasterMagic=fragMagic;rasterMagic[2]='A';
         const bool core=std::equal(magic.begin(),magic.end(),fragMagic.begin());
         const bool raster=std::equal(magic.begin(),magic.end(),rasterMagic.begin());
         if((!core&&!raster)||r.u<std::uint16_t>()!=version||

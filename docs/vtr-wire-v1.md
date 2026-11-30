@@ -150,7 +150,7 @@ and UDP-to-journal-to-replay visual path have dedicated tests.
 ## Split optional raster delivery and Vulkan composition
 
 The new sender API wire::fragmentParts emits essential VTF1 first and optional
-VTR1-magic fragment envelopes (raster channel; 44-byte header otherwise
+VTA1 fragment envelopes (raster channel; 44-byte header otherwise
 identical) second. The nested logical VTR1 message stays unchanged. Core
 contains only vector items, with observation indices remapped; raster batch
 contains only raster items and no observations. Legacy monolithic VTF1 remains
@@ -173,11 +173,15 @@ idle, no CPU RGBA expansion, no per-cell geometry. One textured quad per raster
 and shared z-order (including interleaving vectors), nearest sampling, exact
 video viewport clipping. Up to 16 visible raster layers per slot; excess or
 unavailable texture resources are skipped without hiding vectors. GPU textures
-are released after the retired slot or backend teardown. Software acceptance
-uses the same textured-quad draw path and full-resolution coverage via SDL;
-physical Vulkan rendering and real Jetson transport remain qualification gates.
+are released after the retired slot or backend teardown. SDL remains the CPU reference renderer; actual full-resolution textured-quad
+acceptance is performed using Vulkan offscreen readback. Physical swapchain/RTSP
+and real Jetson transport remain qualification gates.
 
 Trusted GPU CI also runs an offscreen Vulkan 1.3 framebuffer readback test.
 The test uses the production R8 texture upload and draw entry, checks
 single-pixel coverage and raster/vector/raster interleaving, and reuses a
 retired slot over three frames. It does not test physical swapchain/RTSP.
+
+The SDL experimental texture path was removed after a pixel mismatch; the
+production Vulkan test is the texture acceptance oracle. Existing SDL
+reference snapshots remain unchanged.

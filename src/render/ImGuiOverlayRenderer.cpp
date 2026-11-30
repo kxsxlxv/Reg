@@ -346,6 +346,7 @@ struct ImGuiOverlayRenderer::Impl {
         initInfo.PipelineInfoMain.PipelineRenderingCreateInfo =
             pipelineRenderingInfo;
         initInfo.UseDynamicRendering = true;
+        initInfo.CheckVkResultFn=[](VkResult result){vulkan::checkVk(result,"ImGui Vulkan overlay");};
         initInfo.MinAllocationSize = 1024U * 1024U;
 
         if (!ImGui_ImplVulkan_Init(&initInfo)) {
@@ -584,7 +585,12 @@ void ImGuiOverlayRenderer::preRecord(VkCommandBuffer cmd,std::size_t slot){
     };
     if(!vtr::draw::sceneVideo(list,scene,catalog,impl_->pendingKey,*impl_->pendingTransform,upload))
         throw std::runtime_error("VTR GPU scene rejected");
-    impl_->endFrame();impl_->clearPending();
+    impl_->endFrame();
+    // Dynamic font atlas updates may submit a one-time upload. Handle them
+    // before the video dynamic render pass, not during textured drawing.
+    if(impl_->drawData->Textures)for(auto* tex:*impl_->drawData->Textures)
+        if(tex->Status!=ImTextureStatus_OK)ImGui_ImplVulkan_UpdateTexture(tex);
+    impl_->clearPending();
 }
 
 void ImGuiOverlayRenderer::prepareNoSignal(

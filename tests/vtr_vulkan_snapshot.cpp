@@ -182,8 +182,16 @@ int main(int argc,char** argv){
         for(unsigned y=H/2;y<H;++y)for(unsigned x=0;x<W;++x)blue.samples[std::size_t(y)*W+x]=255;
         Scene scene{{1,1},1,W,H,{{3,std::move(blue)},{2,SceneBox{{400,300},{1200,800},""}},{1,std::move(red)}}};
         for(std::size_t i=0;i<3;++i){
+            // Slot 0 is reused with changed pixels, not just identical content.
+            auto& red=std::get<SceneRaster>(scene.items[2].geometry);
+            const unsigned line=1501+static_cast<unsigned>(i);
+            for(unsigned y=0;y<H;++y){
+                for(unsigned x=1501;x<=1503;++x)red.samples[std::size_t(y)*W+x]=0;
+                red.samples[std::size_t(y)*W+line]=255;
+            }
             scene.key.frameId=i+1;c.run(scene,catalog,i);
-            c.pixel(100,100,137,11,15);c.pixel(1500,100,18,22,30);c.pixel(1501,100,137,11,15);c.pixel(1502,100,18,22,30);
+            c.pixel(100,100,137,11,15);c.pixel(1500,100,18,22,30);
+            c.pixel(line,100,137,11,15);c.pixel(line-1,100,18,22,30);c.pixel(line+1,100,18,22,30);
             c.pixel(600,400,0,255,0);c.pixel(600,700,0,127,128);c.pixel(1600,900,9,11,143);
         }
         reg::capture::writeBmp32(argv[1],W,H,{static_cast<const std::uint8_t*>(c.mapped),static_cast<std::size_t>(Size)},reg::capture::PixelOrder::Rgba8);
