@@ -49,7 +49,7 @@ if objdump -p "$build/reg_updater.exe" | grep -iE 'DLL Name:.*(libstdc\+\+|libgc
     echo "Updater must not depend on application-shipped MinGW DLLs"
     exit 1
 fi
-snapshots=(vtr-vulkan-preview.bmp vtr-legend-preview.bmp vtr-primitives-preview.bmp vtr-bbox-raster.bmp vtr-editor-preview.bmp vtr-raster-editor-preview.bmp vtr-composite-preview.bmp vtr-scene-raster.bmp vtr-live-overlay.bmp vtr-gt-preview.bmp vtr-replay-preview.bmp)
+snapshots=(vtr-vulkan-preview.bmp vtr-legend-preview.bmp vtr-primitives-preview.bmp vtr-bbox-raster.bmp vtr-editor-preview.bmp vtr-raster-editor-preview.bmp vtr-composite-preview.bmp vtr-scene-raster.bmp vtr-live-overlay.bmp vtr-gt-preview.bmp vtr-replay-preview.bmp vtr-launcher-preview.bmp)
 for f in "${snapshots[@]}"; do rm -f "$build/$f"; done
 rm -f "$build/vtr-rtsp-metrics.json"
 ctest --test-dir "$build" --output-on-failure --output-junit "$build/ctest.xml"

@@ -5,6 +5,7 @@
 #include "vtr/VtrSceneDraw.hpp"
 #include "vtr/VtrPhoto.hpp"
 #include "render/ImGuiTheme.hpp"
+#include "launcher/VtrLauncherControls.hpp"
 #include "vtr/VtrUdpInput.hpp"
 #include "recorder/VtrJournal.hpp"
 #include "platform/UdpSender.hpp"
@@ -25,7 +26,7 @@
 int main(int argc,char** argv) {
     try {
         if (argc != 3 && argc != 4) {
-            std::fprintf(stderr,"usage: vtr_legend_snapshot config/vtr.toml output.bmp [primitives|raster|editor|raster-editor|composite|scene|live|gt|replay]\n");
+            std::fprintf(stderr,"usage: vtr_legend_snapshot config/vtr.toml output.bmp [primitives|raster|editor|raster-editor|composite|scene|live|gt|replay|launcher]\n");
             return 2;
         }
         auto catalog=reg::vtr::readCatalog(argv[1]);
@@ -42,7 +43,8 @@ int main(int argc,char** argv) {
         const bool replay=argc==4 && std::string(argv[3])=="replay";
         const bool live=replay||(argc==4 && std::string(argv[3])=="live");
         const bool gt=argc==4 && std::string(argv[3])=="gt";
-        const int h=gt?720:1560;
+        const bool launcher=argc==4 && std::string(argv[3])=="launcher";
+        const int h=launcher?410:gt?720:1560;
         const bool editor=(argc==4 && std::string(argv[3])=="editor")||rasterEditor||composite;
         if(composite) {
             // A readable mixed fixture, not 14 coincident illustrative boxes.
@@ -153,12 +155,41 @@ osd={color="#FF0000",alpha=0.5}
         // ImGui tab selection is deferred until a subsequent frame:
         // SetSelected in BeginTabItem() cannot reliably show content in
         // the first layout pass. Warm up tabs before capturing frame four.
+        reg::launcher::Profile profileOn,profileOff;
+        profileOn.vtrSession=18446744073709551614ULL;
+        std::uint64_t lastOn=profileOn.vtrSession,lastOff=1;
+        std::array<char,4096> catalogOn{},catalogOff{};
+        std::snprintf(catalogOn.data(),catalogOn.size(),"%s","config/vtr.toml");
+        std::snprintf(catalogOff.data(),catalogOff.size(),"%s","config/vtr.toml");
         bool legendVisible = false;
         auto visiblePage=reg::vtr::LegendPage::None;
         for (int frame = 0; frame < 4; ++frame) {
             ImGui_ImplSDLRenderer3_NewFrame();
             ImGui::NewFrame();
-            if(live){
+            if(launcher){
+                ImGui::SetNextWindowPos({0,0},ImGuiCond_Always);
+                ImGui::SetNextWindowSize({static_cast<float>(w),static_cast<float>(h)},ImGuiCond_Always);
+                ImGui::Begin("Launcher VTR",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoSavedSettings);
+                ImGui::TextUnformatted("Launcher / Сеть и удалённый UI");
+                if(ImGui::BeginTable("network",2,ImGuiTableFlags_SizingStretchSame)){
+                    for(int i=0;i<2;++i){
+                        ImGui::TableNextColumn();ImGui::PushID(i);
+                        auto& profile=i?profileOff:profileOn;
+                        ImGui::PushStyleColor(ImGuiCol_ChildBg,ImVec4(.124f,.143f,.197f,1));
+                        ImGui::BeginChild("network-card",{0,330},ImGuiChildFlags_Borders);
+                        ImGui::TextColored({.52f,.69f,1,1},"Сеть и удалённый UI");
+                        ImGui::TextDisabled("Порт UDP метаданных");
+                        ImGui::SetNextItemWidth(-1);ImGui::InputInt("##port",&profile.metadataPort,0,0);
+                        reg::launcher::drawVtrControls(profile,i?lastOff:lastOn,i?catalogOff:catalogOn);
+                        ImGui::Checkbox("Приём NetImgui",&profile.netImguiEnabled);
+                        ImGui::TextDisabled("Порт TCP NetImgui");
+                        ImGui::SetNextItemWidth(-1);ImGui::InputInt("##netimgui",&profile.netImguiPort,0,0);
+                        ImGui::EndChild();ImGui::PopStyleColor();ImGui::PopID();
+                    }
+                    ImGui::EndTable();
+                }
+                ImGui::End();legendVisible=true;
+            }else if(live){
                 auto* draw=ImGui::GetForegroundDrawList();
                 const reg::video::VideoTransform transform(1920,1080,w,h);
                 const auto v=transform.viewport();
@@ -266,7 +297,7 @@ osd={color="#FF0000",alpha=0.5}
             }
         }
         const auto expectedPage=editor?reg::vtr::LegendPage::Editor:(primitives?reg::vtr::LegendPage::Primitives:reg::vtr::LegendPage::Outputs);
-        if (!legendVisible || (!raster && !sceneTest && !live && !gt && visiblePage!=expectedPage)) {
+        if (!legendVisible || (!raster && !sceneTest && !live && !gt && !launcher && visiblePage!=expectedPage)) {
             std::fprintf(stderr,"VTR tab was never visible; rejecting blank screenshot\n");
             return 3;
         }

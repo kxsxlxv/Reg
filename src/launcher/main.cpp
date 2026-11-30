@@ -1,4 +1,5 @@
 #include "launcher/LauncherConfig.hpp"
+#include "launcher/VtrLauncherControls.hpp"
 #include "launcher/LauncherDisplay.hpp"
 #include "launcher/LauncherLayout.hpp"
 #include "launcher/WindowTiling.hpp"
@@ -895,25 +896,7 @@ struct Ui {
         if (card("##network-card", ImVec4(0.124f, 0.143f, 0.197f, 1),
                  Symbols::network, "Сеть и удалённый UI", ImVec4(0.52f, 0.69f, 1, 1))) {
             integer("Порт UDP метаданных", "##metadata-port", profile.metadataPort);
-            bool vtr=profile.vtrSession!=0;
-            if(ImGui::Checkbox("VTR", &vtr)){
-                if(vtr)profile.vtrSession=std::max<std::uint64_t>(1,lastVtrSession);
-                else{lastVtrSession=profile.vtrSession;profile.vtrSession=0;}
-            }
-            ImGui::SameLine();
-            ImGui::TextDisabled("%s",vtr?"VTR1":"CVM1 (baseline)");
-            if(vtr){
-                rowControl("Session ID",116.0f);
-                auto session=profile.vtrSession;
-                if(ImGui::InputScalar("##vtr-session",ImGuiDataType_U64,&session,nullptr,nullptr,"%llu")){
-                    profile.vtrSession=std::max<std::uint64_t>(1,session);
-                    lastVtrSession=profile.vtrSession;
-                }
-                caption("Каталог VTR (.toml)");
-                ImGui::SetNextItemWidth(-1);
-                ImGui::InputText("##vtr-catalog",vtrCatalogPath.data(),vtrCatalogPath.size());
-                if(ImGui::IsItemHovered())ImGui::SetTooltip("Один каталог с отправителем; относительный путь от папки Reg.");
-            }
+            reg::launcher::drawVtrControls(profile,lastVtrSession,vtrCatalogPath);
             ImGui::Checkbox("Приём NetImgui", &profile.netImguiEnabled);
             ImGui::BeginDisabled(!profile.netImguiEnabled);
             integer("Порт TCP NetImgui", "##netimgui-port", profile.netImguiPort);

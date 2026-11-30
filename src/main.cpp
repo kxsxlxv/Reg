@@ -1,4 +1,5 @@
 #include "app/CommandLine.hpp"
+#include <SDL3/SDL_filesystem.h>
 #include "app/RuntimeUiState.hpp"
 #include "render/GtOverlayBuilder.hpp"
 #include "diagnostics/ExactSyncDiagnostics.hpp"
@@ -231,7 +232,7 @@ int runApplication(
             // The installed default is allowed to be seeded; custom missing
             // catalogues fail closed rather than silently using another hash.
             if(options.vtrCatalog=="config/vtr.toml"||
-                (SDL_GetBasePath()&&vtrCatalogPath==(std::filesystem::path(SDL_GetBasePath())/"config/vtr.toml").lexically_normal()))
+                (SDL_GetBasePath()&&vtrCatalogPath==(std::filesystem::u8path(SDL_GetBasePath())/"config/vtr.toml").lexically_normal()))
                 reg::vtr::seedFactoryCatalog(vtrCatalogPath);
         }
         const auto vtrCatalogBytes=options.vtrSession?reg::vtr::readCatalogBytes(vtrCatalogPath):std::string{};
@@ -957,7 +958,7 @@ int runApplication(
                     break;
                 }
                 // One style configuration for Overlay and GT chart markers.
-                reg::render::cvm1::refreshConfig();
+                if(!vtrInput)reg::render::cvm1::refreshConfig();
 
                 if (platform.takeRawScreenshotRequested()) {
                     const auto path =

@@ -937,6 +937,9 @@ if(REG_BUILD_TESTS AND WIN32)
     add_test(NAME vtr_replay_snapshot COMMAND reg_vtr_legend_snapshot
         "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml"
         "${CMAKE_CURRENT_BINARY_DIR}/vtr-replay-preview.bmp" replay)
+    add_test(NAME vtr_launcher_snapshot COMMAND reg_vtr_legend_snapshot
+        "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml"
+        "${CMAKE_CURRENT_BINARY_DIR}/vtr-launcher-preview.bmp" launcher)
     # A real Vulkan offscreen check is opt-in for runners with a graphics GPU.
     if("$ENV{REG_TEST_VTR_VULKAN}" STREQUAL "1")
         add_executable(reg_vtr_vulkan_snapshot tests/vtr_vulkan_snapshot.cpp
