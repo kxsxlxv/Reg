@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 8
     defaults:
       run:
-        shell: powershell
+        shell: powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File {0}
     steps:
       - name: Checkout trusted branch
         uses: actions/checkout@v4
