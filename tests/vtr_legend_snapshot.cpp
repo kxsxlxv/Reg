@@ -69,7 +69,7 @@ id=1
 semantic="diagnostic"
 geometry="bbox"
 z_order=10
-box={color="#00FF00",edge_width=4,adaptive=false}
+box={color="#00FF00",edges="solid",edge_width=4,adaptive=false}
 label={show=true,background_alpha=1.0}
 [output.mask]
 id=2
@@ -276,7 +276,9 @@ osd={color="#FF0000",alpha=0.5}
                 const auto* p=pixels+static_cast<std::size_t>(y)*surface->pitch+static_cast<std::size_t>(x)*4;
                 return std::abs(int(p[0])-r)<=4&&std::abs(int(p[1])-g)<=4&&std::abs(int(p[2])-b)<=4;
             };
-            if(!rgb(50,300,18,22,30)||!rgb(50,600,137,11,15)||!rgb(275,780,0,255,0))return 3;
+            if(!rgb(50,300,18,22,30)||!rgb(50,600,137,11,15)||!rgb(275,780,0,255,0)){
+                std::fprintf(stderr,"Live/replay pixel regression failed\n");return 3;
+            }
         }
         if(gt){
             // Distinct colors must actually reach the plot interior, not
