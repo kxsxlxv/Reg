@@ -1,0 +1,76 @@
+name: Self-hosted Reg preflight
+on:
+  push:
+    branches: [test/self-hosted-preflight]
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: [self-hosted, Windows, X64, gpu]
+    timeout-minutes: 8
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Checkout trusted branch
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          persist-credentials: false
+      - name: Inspect toolchain and hardware
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $missing = [System.Collections.Generic.List[string]]::new()
+          Write-Host "Runner: $env:RUNNER_NAME / $env:RUNNER_OS / $env:RUNNER_ARCH"
+          $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+          $ram = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB
+          Write-Host "CPU: $($cpu.Name); logical cores: $($cpu.NumberOfLogicalProcessors); RAM GiB: $([math]::Round($ram,1))"
+          $drive = (Get-Item $env:GITHUB_WORKSPACE).PSDrive
+          Write-Host "Workspace free GiB: $([math]::Round($drive.Free / 1GB,1))"
+          Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion | Format-Table
+          foreach ($name in @('git','python','pwsh','gh','nvidia-smi','wsl')) {
+            $cmd = Get-Command $name -ErrorAction SilentlyContinue
+            if ($cmd) { Write-Host "$name : FOUND" } else { Write-Host "$name : MISSING on PATH" }
+            if (-not $cmd -and $name -in @('git','python','pwsh')) { $missing.Add($name) }
+          }
+          $root = 'C:\msys64'
+          if ($env:MSYS2_ROOT) { $root = $env:MSYS2_ROOT }
+          $bin = Join-Path $root 'ucrt64\bin'
+          $required = @('usr\bin\bash.exe','usr\bin\make.exe','usr\bin\nasm.exe','ucrt64\bin\gcc.exe','ucrt64\bin\g++.exe','ucrt64\bin\cmake.exe','ucrt64\bin\ctest.exe','ucrt64\bin\ninja.exe','ucrt64\bin\pkg-config.exe','ucrt64\bin\glslc.exe','ucrt64\include\vulkan\vulkan.h','ucrt64\lib\libvulkan-1.dll.a','ucrt64\include\zstd.h','ucrt64\lib\libzstd.dll.a')
+          foreach ($item in $required) {
+            if (Test-Path (Join-Path $root $item)) { Write-Host "$item : FOUND" }
+            else { Write-Host "$item : MISSING"; $missing.Add($item) }
+          }
+          $env:PATH = "$bin;$env:PATH"
+          foreach ($name in @('gcc','g++','cmake','ninja','glslc')) {
+            $exe = Join-Path $bin "$name.exe"
+            if (Test-Path $exe) {
+              & $exe --version | Select-Object -First 1
+              if ($LASTEXITCODE -ne 0) { $missing.Add("$name execution") }
+            }
+          }
+          foreach ($prefix in @('.ci\ffmpeg-install','.deps\ffmpeg-ucrt64')) {
+            $header = Join-Path $prefix 'include\libavcodec\avcodec.h'
+            Write-Host "FFmpeg cached prefix $prefix : $(Test-Path $header)"
+          }
+          if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
+            & nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
+          }
+          if (Get-Command wsl -ErrorAction SilentlyContinue) {
+            & wsl --list --quiet
+          }
+          if ($missing.Count) { Write-Host "::warning::Missing prerequisites: $($missing -join ', ')" }
+          "MISSING_COUNT=$($missing.Count)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "REG_UCRT_BIN=$bin" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Compile and run real Reg VTR geometry test
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $compiler = Join-Path $env:REG_UCRT_BIN 'g++.exe'
+          if (-not (Test-Path $compiler)) { throw 'UCRT64 g++ is not installed' }
+          $env:PATH = "$env:REG_UCRT_BIN;$env:PATH"
+          $out = Join-Path $env:RUNNER_TEMP 'reg-vtr-preflight.exe'
+          & $compiler -std=c++23 -O2 -Isrc tests/vtr_box_geometry_tests.cpp -o $out
+          if ($LASTEXITCODE -ne 0) { throw 'Geometry test compilation failed' }
+          & $out
+          if ($LASTEXITCODE -ne 0) { throw 'Geometry test failed' }
+          if ($env:MISSING_COUNT -ne '0') { throw 'See missing prerequisites in previous step' }
