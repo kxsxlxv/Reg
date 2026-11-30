@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <string_view>
 #include <filesystem>
@@ -117,5 +118,14 @@ bool seedFactoryCatalog(const std::filesystem::path& path);
 Catalog saveOutputStyle(const std::filesystem::path& path,std::uint64_t expectedHash,
                         const Output& style);
 std::string hashHex(std::uint64_t hash);
-Color contrastingText(Color background); // choose black/white by WCAG relative luminance
+inline Color contrastingText(Color background) {
+    const auto linear = [](float x) {
+        return x <= 0.04045F ? x / 12.92F : std::pow((x+0.055F)/1.055F,2.4F);
+    };
+    const float lum = 0.2126F*linear(background.r) +
+        0.7152F*linear(background.g) + 0.0722F*linear(background.b);
+    // Compare WCAG contrast ratios against black and white.
+    return (lum+0.05F)/0.05F >= 1.05F/(lum+0.05F)
+        ? Color{0,0,0} : Color{1,1,1};
+}
 } // namespace reg::vtr

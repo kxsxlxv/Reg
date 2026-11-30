@@ -254,17 +254,6 @@ Catalog readCatalog(const std::filesystem::path& path) {
     const std::string bytes{std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>()};
     return parseCatalog(bytes,path);
 }
-Color contrastingText(Color background) {
-    const auto linear = [](float x) {
-        return x <= 0.04045F ? x / 12.92F : std::pow((x+0.055F)/1.055F,2.4F);
-    };
-    const float lum = 0.2126F*linear(background.r) +
-        0.7152F*linear(background.g) + 0.0722F*linear(background.b);
-    // Compare WCAG contrast ratios against black and white.
-    return (lum+0.05F)/0.05F >= 1.05F/(lum+0.05F)
-        ? Color{0,0,0} : Color{1,1,1};
-}
-
 std::string hashHex(std::uint64_t hash) {
     std::ostringstream text;
     text << std::hex << std::setfill('0') << std::setw(16) << hash;
