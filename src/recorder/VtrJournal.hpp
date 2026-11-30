@@ -29,6 +29,7 @@ private:
     std::deque<Completed> completed_;
     MetadataJournalStats stats_{};
     bool failed_{};
+    std::uint64_t segmentRecords_{};
     void open(const vtr::Frame&);
     void prune();
 };

@@ -140,3 +140,9 @@ receive offsets. Newer wrapping sequence wins; conflicting sessions/catalogues
 for the same key fail closed. Max scan 16 GiB / 1 million records. Replay uses
 VTR by default; --legacy-cvm1 temporarily selects old journals exclusively.
 No on-disk timing is interpreted as Reg steady_clock across process restarts.
+
+A finalized segment ends with a 16-byte VEND footer (magic, u64 record count,
+u32 CRC32C of first 12 bytes), including detection of whole-record truncation.
+Replay bounds the number of segments to 4096 and unique catalogues to 128;
+identical catalogue bytes are shared across segments. The asynchronous worker
+and UDP-to-journal-to-replay visual path have dedicated tests.

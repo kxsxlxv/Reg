@@ -1,4 +1,5 @@
 #include "recorder/VtrJournal.hpp"
+#include "recorder/BlackboxRecorder.hpp"
 #include <iostream>
 #include <stdexcept>
 using namespace reg;
@@ -33,6 +34,21 @@ int main(int argc,char** argv){
         std::filesystem::resize_file(path,std::filesystem::file_size(path)-1);
         bool failed=false;try{index.loadDirectory(dir);}catch(const std::exception&){failed=true;}
         require(failed&&index.size()==2,"corrupt segment atomic rejection");
+        // Exercise actual asynchronous blackbox queue, including byte limit.
+        const auto workerDir=dir/"worker";
+        recorder::BlackboxRecorderConfig config;
+        config.writer.directory=workerDir;config.metadataJournal.directory=workerDir;
+        config.vtrCatalogBytes=bytes;config.vtrQueueBytes=vtr::FrameStore::ownedBytes(f);
+        {
+            recorder::BlackboxRecorder recorder(config);
+            require(recorder.submitVtr(std::make_shared<const vtr::Frame>(f)),"worker enqueue");
+            auto huge=f;std::get<vtr::SceneRaster>(huge.scene.items[1].geometry).samples.reserve(4U*1024U*1024U);
+            require(!recorder.submitVtr(std::make_shared<const vtr::Frame>(std::move(huge))),"worker byte limit");
+            recorder.stop();auto stats=recorder.stats();
+            require(!stats.failed&&stats.metadataWritten==1&&stats.metadataDroppedQueueFull==1&&stats.vtrPendingBytes==0,"worker drain");
+        }
+        recorder::VtrReplayIndex worker;worker.loadDirectory(workerDir);
+        require(worker.size()==1&&vtr::wire::encode(*worker.find(f.scene.key)->frame,c)==expected,"worker replay");
         std::filesystem::remove_all(dir);std::cout<<"VTR journal: PASS\n";return 0;
     }catch(const std::exception& e){std::filesystem::remove_all(dir);std::cerr<<e.what()<<'\n';return 1;}
 }

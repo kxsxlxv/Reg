@@ -6,6 +6,7 @@
 #include "vtr/VtrPhoto.hpp"
 #include "render/ImGuiTheme.hpp"
 #include "vtr/VtrUdpInput.hpp"
+#include "recorder/VtrJournal.hpp"
 #include "platform/UdpSender.hpp"
 #include "render/GtRangeDashboard.hpp"
 #include <implot.h>
@@ -24,7 +25,7 @@
 int main(int argc,char** argv) {
     try {
         if (argc != 3 && argc != 4) {
-            std::fprintf(stderr,"usage: vtr_legend_snapshot config/vtr.toml output.bmp [primitives|raster|editor|raster-editor|composite|scene|live|gt]\n");
+            std::fprintf(stderr,"usage: vtr_legend_snapshot config/vtr.toml output.bmp [primitives|raster|editor|raster-editor|composite|scene|live|gt|replay]\n");
             return 2;
         }
         auto catalog=reg::vtr::readCatalog(argv[1]);
@@ -38,7 +39,8 @@ int main(int argc,char** argv) {
         const bool rasterEditor=argc==4 && std::string(argv[3])=="raster-editor";
         const bool composite=argc==4 && std::string(argv[3])=="composite";
         const bool sceneTest=argc==4 && std::string(argv[3])=="scene";
-        const bool live=argc==4 && std::string(argv[3])=="live";
+        const bool replay=argc==4 && std::string(argv[3])=="replay";
+        const bool live=replay||(argc==4 && std::string(argv[3])=="live");
         const bool gt=argc==4 && std::string(argv[3])=="gt";
         const int h=gt?720:1560;
         const bool editor=(argc==4 && std::string(argv[3])=="editor")||rasterEditor||composite;
@@ -61,8 +63,23 @@ int main(int argc,char** argv) {
             b.label.backgroundAlpha=1;
             Output mask;mask.id=2;mask.geometry="mask";mask.osd.stroke.color={1,0,0};mask.osd.alpha=.5F;
             liveCatalog.outputs={mask,b};
+            const std::string archiveCatalog=R"toml(format=1
+[output.box]
+id=1
+semantic="diagnostic"
+geometry="bbox"
+z_order=10
+box={color="#00FF00",edge_width=4,adaptive=false}
+label={show=true,background_alpha=1.0}
+[output.mask]
+id=2
+semantic="diagnostic"
+geometry="mask"
+osd={color="#FF0000",alpha=0.5}
+)toml";
+            if(replay)liveCatalog=parseCatalog(archiveCatalog);
             Frame f;f.sessionId=9;
-            f.scene={{9,1},9,1920,1080,{{1,SceneBox{{480,270},{1440,810},"VTR exact frame"}},
+            f.scene={{9,1},liveCatalog.hash,1920,1080,{{1,SceneBox{{480,270},{1440,810},"VTR exact frame"}},
                 {2,SceneRaster{1920,1080,std::vector<std::uint8_t>(1920*1080,255)}}}};
             UdpInput input("127.0.0.1",0,liveCatalog,9,500);
             reg::platform::UdpSender source("127.0.0.1",input.localPort());
@@ -72,6 +89,15 @@ int main(int argc,char** argv) {
             }
             liveFrame=input.store().take(f.scene.key);
             if(!liveFrame)return 3;
+            if(replay){
+                const auto dir=std::filesystem::temp_directory_path()/("reg-vtr-replay-snapshot-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+                try{
+                    reg::recorder::VtrJournalWriter writer({dir},archiveCatalog);writer.write(*liveFrame);writer.close();
+                    reg::recorder::VtrReplayIndex index;index.loadDirectory(dir);auto saved=index.find(f.scene.key);
+                    if(!saved||wire::encode(*saved->frame,*saved->catalog)!=wire::encode(*liveFrame,liveCatalog))throw std::runtime_error("replay roundtrip");
+                    liveFrame=saved->frame;liveCatalog=*saved->catalog;std::filesystem::remove_all(dir);
+                }catch(...){std::filesystem::remove_all(dir);throw;}
+            }
         }
         reg::telemetry::GtRangeHistory history;
         const auto gtAnchor=std::chrono::steady_clock::now();
@@ -136,7 +162,7 @@ int main(int argc,char** argv) {
                 const auto v=transform.viewport();
                 draw->AddRectFilled({v.x,v.y},{v.x+v.width,v.y+v.height},IM_COL32(18,22,30,255));
                 if(!reg::vtr::draw::sceneVideo(draw,liveFrame->scene,liveCatalog,liveFrame->scene.key,transform))return 3;
-                draw->AddText({20,20},IM_COL32_WHITE,"Live VTR draw path / UDP / 1920x1080");
+                draw->AddText({20,20},IM_COL32_WHITE,replay?"Replay VTR draw path / VTRJ / 1920x1080":"Live VTR draw path / UDP / 1920x1080");
                 draw->AddText({20,45},IM_COL32_WHITE,"Full-HD mask (bounded display sampling), letterbox, BBOX");
                 legendVisible=true;
             }else if(gt){

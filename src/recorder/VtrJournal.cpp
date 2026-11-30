@@ -7,7 +7,7 @@
 namespace reg::recorder {
 namespace {
 using Bytes=vtr::wire::Bytes;
-constexpr std::size_t headerSize=48,recordSize=16,maxCatalog=256U*1024U;
+constexpr std::size_t headerSize=48,recordSize=16,maxCatalog=256U*1024U,footerSize=16;
 constexpr std::uint64_t maxEntries=1000000,maxScanBytes=16ULL*1024*1024*1024;
 void put(Bytes& b,std::uint64_t n,unsigned count){for(unsigned i=0;i<count;++i)b.push_back(static_cast<std::uint8_t>(n>>(i*8)));}
 std::uint64_t get(const Bytes& b,std::size_t off,unsigned count){
@@ -31,7 +31,7 @@ VtrJournalWriter::VtrJournalWriter(MetadataJournalConfig config,std::string byte
     :config_(std::move(config)),catalogBytes_(std::move(bytes)),catalog_(vtr::parseCatalog(catalogBytes_)),
       maxSegmentBytes_(segment),maxTotalBytes_(total){
     if(config_.targetSegmentDuration.count()<=0||config_.retention<config_.targetSegmentDuration||
-       segment<headerSize+catalogBytes_.size()+recordSize+vtr::wire::kMaxFrameBytes||
+       segment<headerSize+catalogBytes_.size()+recordSize+footerSize+vtr::wire::kMaxFrameBytes||
        total<segment)throw std::invalid_argument("VTR journal limits");
     std::filesystem::create_directories(config_.directory);
 }
@@ -46,7 +46,7 @@ void VtrJournalWriter::open(const vtr::Frame& f){
     Bytes h{'V','T','R','J'};put(h,1,2);put(h,headerSize,2);put(h,now,8);put(h,session_,8);
     put(h,epoch_,8);put(h,catalog_.hash,8);put(h,catalogBytes_.size(),4);
     Bytes cat(catalogBytes_.begin(),catalogBytes_.end());put(h,vtr::wire::crc32c(cat),4);
-    recorder::write(out_,h);recorder::write(out_,cat);currentBytes_=h.size()+cat.size();
+    recorder::write(out_,h);recorder::write(out_,cat);currentBytes_=h.size()+cat.size();segmentRecords_=0;
 }
 void VtrJournalWriter::write(const vtr::Frame& f){
     if(failed_)throw std::runtime_error("VTR journal already failed");
@@ -54,15 +54,17 @@ void VtrJournalWriter::write(const vtr::Frame& f){
         const auto data=vtr::wire::encode(f,catalog_);
         if(out_.is_open()&&(session_!=f.sessionId||epoch_!=f.scene.key.streamEpoch||
             f.receivedAt-start_>=config_.targetSegmentDuration||
-            currentBytes_+recordSize+data.size()>maxSegmentBytes_))close();
+            currentBytes_+recordSize+data.size()+footerSize>maxSegmentBytes_))close();
         if(!out_.is_open())open(f);
         Bytes h;put(h,receiveOffset(f,start_),8);put(h,data.size(),4);put(h,vtr::wire::crc32c(h),4);
         recorder::write(out_,h);recorder::write(out_,data);
-        currentBytes_+=h.size()+data.size();last_=std::max(last_,f.receivedAt);++stats_.recordsWritten;
+        currentBytes_+=h.size()+data.size();last_=std::max(last_,f.receivedAt);++stats_.recordsWritten;++segmentRecords_;
     }catch(...){failed_=true;out_.close();throw;}
 }
 void VtrJournalWriter::close(){
     if(!out_.is_open())return;
+    Bytes footer{'V','E','N','D'};put(footer,segmentRecords_,8);put(footer,vtr::wire::crc32c(footer),4);
+    recorder::write(out_,footer);currentBytes_+=footer.size();
     out_.flush();out_.close();
     if(!out_){failed_=true;throw std::runtime_error("VTR journal finalize failed");}
     auto final=path_.parent_path()/path_.stem();
@@ -84,7 +86,9 @@ void VtrReplayIndex::loadDirectory(const std::filesystem::path& directory){
     std::vector<std::filesystem::path> paths;
     for(const auto& e:std::filesystem::directory_iterator(directory))
         if(e.is_regular_file()&&e.path().extension()==".vtrj")paths.push_back(e.path());
+    if(paths.size()>4096)throw std::runtime_error("VTR replay segment limit");
     std::sort(paths.begin(),paths.end());
+    std::map<std::uint64_t,std::pair<Bytes,std::shared_ptr<const vtr::Catalog>>> catalogs;
     std::uint64_t scanned=0,count=0;
     for(const auto& path:paths){
         const auto length=std::filesystem::file_size(path);
@@ -97,11 +101,25 @@ void VtrReplayIndex::loadDirectory(const std::filesystem::path& directory){
         if(!session||!epoch||!n||n>maxCatalog)throw std::runtime_error("VTR journal catalogue length");
         const auto bytes=read(in,static_cast<std::size_t>(n));
         if(vtr::wire::crc32c(bytes)!=get(h,44,4))throw std::runtime_error("VTR journal catalogue CRC");
-        auto cat=std::make_shared<const vtr::Catalog>(vtr::parseCatalog(std::string(bytes.begin(),bytes.end()),path));
-        if(cat->hash!=hash)throw std::runtime_error("VTR journal catalogue hash");
-        while(in.peek()!=std::char_traits<char>::eof()){
-            if(++count>maxEntries)throw std::runtime_error("VTR replay record limit");
+        auto ci=catalogs.find(hash);
+        if(ci==catalogs.end()){
+            if(catalogs.size()>=128)throw std::runtime_error("VTR replay catalogue limit");
+            auto parsed=std::make_shared<const vtr::Catalog>(vtr::parseCatalog(std::string(bytes.begin(),bytes.end()),path));
+            if(parsed->hash!=hash)throw std::runtime_error("VTR journal catalogue hash");
+            ci=catalogs.emplace(hash,std::make_pair(bytes,std::move(parsed))).first;
+        }else if(ci->second.first!=bytes)throw std::runtime_error("VTR catalogue hash collision");
+        auto cat=ci->second.second;
+        std::uint64_t segmentCount=0;
+        while(true){
             auto rh=read(in,recordSize);
+            if(rh[0]=='V'&&rh[1]=='E'&&rh[2]=='N'&&rh[3]=='D'&&
+               static_cast<std::uint64_t>(in.tellg())==length){
+                if(get(rh,4,8)!=segmentCount||get(rh,12,4)!=vtr::wire::crc32c(std::span<const std::uint8_t>(rh).first(12)))
+                    throw std::runtime_error("VTR journal footer invalid");
+                break;
+            }
+            if(++count>maxEntries)throw std::runtime_error("VTR replay record limit");
+            ++segmentCount;
             if(vtr::wire::crc32c(std::span<const std::uint8_t>(rh).first(12))!=get(rh,12,4))
                 throw std::runtime_error("VTR record header CRC");
             auto receive=get(rh,0,8),size=get(rh,8,4);

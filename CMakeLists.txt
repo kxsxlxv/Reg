@@ -762,9 +762,11 @@ target_link_libraries(reg_probe PRIVATE nlohmann_json::nlohmann_json tomlplusplu
 target_link_libraries(reg_replay PRIVATE tomlplusplus::tomlplusplus)
 if(REG_BUILD_TESTS)
     add_executable(reg_vtr_journal_tests tests/vtr_journal_tests.cpp
-        src/recorder/VtrJournal.cpp src/vtr/VtrCatalog.cpp src/vtr/VtrWire.cpp)
+        src/recorder/VtrJournal.cpp src/vtr/VtrCatalog.cpp src/vtr/VtrWire.cpp
+        src/recorder/BlackboxRecorder.cpp src/recorder/MetadataJournal.cpp src/metadata/Protocol.cpp
+        src/recorder/SegmentedMkvWriter.cpp src/media/CompressedVideoPacket.cpp src/media/VideoStreamDescriptor.cpp)
     target_include_directories(reg_vtr_journal_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-    target_link_libraries(reg_vtr_journal_tests PRIVATE tomlplusplus::tomlplusplus)
+    target_link_libraries(reg_vtr_journal_tests PRIVATE tomlplusplus::tomlplusplus FFmpeg::avcodec FFmpeg::avformat FFmpeg::avutil)
     add_test(NAME vtr_journal COMMAND reg_vtr_journal_tests "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml")
 endif()
 add_custom_command(TARGET reg_probe POST_BUILD
@@ -877,6 +879,7 @@ if(REG_BUILD_TESTS AND WIN32)
         src/vtr/VtrPhoto.cpp
         src/video/VideoTransform.cpp
         src/vtr/VtrWire.cpp src/vtr/VtrReceiver.cpp
+        src/recorder/VtrJournal.cpp
         src/platform/UdpSocket.cpp src/platform/UdpSender.cpp
         src/render/GtRangeDashboard.cpp
         src/render/ImGuiTheme.cpp
@@ -931,6 +934,9 @@ if(REG_BUILD_TESTS AND WIN32)
         COMMAND reg_vtr_legend_snapshot
             "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml"
             "${CMAKE_CURRENT_BINARY_DIR}/vtr-gt-preview.bmp" gt)
+    add_test(NAME vtr_replay_snapshot COMMAND reg_vtr_legend_snapshot
+        "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml"
+        "${CMAKE_CURRENT_BINARY_DIR}/vtr-replay-preview.bmp" replay)
 endif()
 
 add_executable(reg_launcher WIN32
