@@ -867,11 +867,14 @@ if(REG_BUILD_TESTS AND WIN32)
         src/vtr/VtrWire.cpp src/vtr/VtrReceiver.cpp
         src/platform/UdpSocket.cpp src/platform/UdpSender.cpp
         src/render/GtRangeDashboard.cpp
-        src/render/ImGuiTheme.cpp)
+        src/render/ImGuiTheme.cpp
+        imgui/backends/imgui_impl_sdlrenderer3.cpp)
     target_include_directories(reg_vtr_legend_snapshot PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/src" "${REG_ZSTD_INCLUDE_DIR}")
     target_link_libraries(reg_vtr_legend_snapshot PRIVATE
-        reg_launcher_imgui reg_implot tomlplusplus::tomlplusplus SDL3::SDL3
+        # reg_imgui and reg_implot share ImDrawIdx (32-bit with NetImgui).
+        # Compile the software backend with the same ABI, not launcher ImGui.
+        reg_imgui reg_implot tomlplusplus::tomlplusplus SDL3::SDL3
         nlohmann_json::nlohmann_json ws2_32 ${REG_ZSTD_LIBRARY})
     target_compile_definitions(reg_vtr_legend_snapshot PRIVATE
         REG_FONT_DIR="${REG_FONT_OUTPUT_DIR}")

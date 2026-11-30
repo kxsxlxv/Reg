@@ -33,6 +33,13 @@ int main() {
     assert(defaults.netImguiPort == 8888);
     assert(!defaults.diagnosticApiEnabled);
     assert(defaults.diagnosticApiPort == 8765);
+    assert(defaults.vtrSession==0);
+    const auto vtr=parse({"probe","--url","rtsp://localhost/stream","--vtr-session","42",
+        "--vtr-catalog","catalog.toml","--disable-recorder"});
+    assert(vtr.vtrSession==42&&vtr.vtrCatalog=="catalog.toml"&&!vtr.recorderEnabled);
+    assert(fails({"probe","--url","rtsp://localhost/stream","--vtr-session","42"}));
+    assert(fails({"probe","--url","rtsp://localhost/stream","--vtr-session","0","--disable-recorder"}));
+    assert(fails({"probe","--url","rtsp://localhost/stream","--vtr-session","-1","--disable-recorder"}));
 
     const auto selected = parse({"probe", "--url", "rtsp://localhost/stream",
         "--raw-display", "3", "--overlay-display", "2",

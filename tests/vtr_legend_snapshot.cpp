@@ -223,6 +223,7 @@ int main(int argc,char** argv) {
             ImDrawData* data=ImGui::GetDrawData();
             std::printf("VTR screenshot frame=%d legend=%d vertices=%d\n",
                 frame,legendVisible?1:0,data!=nullptr?data->TotalVtxCount:0);
+            std::fflush(stdout);
             if (!SDL_SetRenderDrawColor(renderer,18,22,30,255) ||
                 !SDL_RenderClear(renderer)) {
                 std::fprintf(stderr,"SDL renderer: %s\n",SDL_GetError());
