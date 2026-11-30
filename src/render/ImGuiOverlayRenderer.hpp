@@ -2,7 +2,7 @@
 
 #include "render/OverlayPrimitives.hpp"
 #include "render/VideoOverlayRecorder.hpp"
-#include "vtr/VtrScene.hpp"
+#include "vtr/VtrFrame.hpp"
 
 #include <memory>
 
@@ -27,7 +27,7 @@ public:
         const OverlayScene& scene,
         const vulkan::Swapchain& swapchain);
 
-    bool prepareVtr(const vtr::Scene& scene,const vtr::Catalog& catalog,
+    bool prepareVtr(std::shared_ptr<const vtr::Frame> frame,const vtr::Catalog& catalog,
         media::FrameKey expected,const video::VideoTransform& transform,
         const vulkan::Swapchain& swapchain);
 
@@ -38,6 +38,7 @@ public:
         const vulkan::Swapchain& swapchain,
         const char* subtitle = nullptr);
 
+    void preRecord(VkCommandBuffer commandBuffer,std::size_t slot) override;
     void record(
         VkCommandBuffer commandBuffer,
         VkFormat colorAttachmentFormat,

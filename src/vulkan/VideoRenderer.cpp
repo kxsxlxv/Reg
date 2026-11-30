@@ -1253,6 +1253,8 @@ bool VideoRenderer::render(
             }
         }
 
+        if(overlay)overlay->preRecord(slot.commandBuffer,nextFrameSlot_);
+
         recordSwapchainToColorBarrier(
             slot.commandBuffer,
             swapchain.image(imageIndex),

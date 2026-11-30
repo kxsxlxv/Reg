@@ -2,13 +2,16 @@
 #include "vtr/VtrScene.hpp"
 #include "vtr/VtrDraw.hpp"
 #include "video/VideoTransform.hpp"
+#include <functional>
 
 namespace reg::vtr::draw {
 // Offline/reference raster adapter. Explicitly bounded: full-resolution
 // production raster resources need a texture/GPU adapter, never per-cell ImGui.
 inline constexpr std::size_t kReferenceRasterMaxCells=16384;
+// Texture adapter returns an uploaded texture with white RGB and coverage alpha.
+using RasterTexture=std::function<ImTextureID(const SceneRaster&)>;
 inline bool sceneReference(ImDrawList* d,const Scene& scene,const Catalog& catalog,
-                           media::FrameKey expected,ImVec2 min,ImVec2 max,bool boundedLive=false) {
+                           media::FrameKey expected,ImVec2 min,ImVec2 max,bool boundedLive=false,const RasterTexture& texture={}) {
     const auto plan=planScene(scene,catalog,expected);
     if(!d||!plan||!std::isfinite(min.x)||!std::isfinite(min.y)||
        !std::isfinite(max.x)||!std::isfinite(max.y)||max.x<=min.x||max.y<=min.y||
@@ -20,7 +23,7 @@ inline bool sceneReference(ImDrawList* d,const Scene& scene,const Catalog& catal
             ++rasterCount;cells+=r->samples.size();
         }
     }
-    if(!boundedLive&&cells>kReferenceRasterMaxCells)return false;
+    if(!texture&&!boundedLive&&cells>kReferenceRasterMaxCells)return false;
     const auto rasterBudget=kReferenceRasterMaxCells/std::max<std::size_t>(1,rasterCount);
     const float sx=(max.x-min.x)/static_cast<float>(scene.width);
     const float sy=(max.y-min.y)/static_cast<float>(scene.height);
@@ -63,6 +66,16 @@ inline bool sceneReference(ImDrawList* d,const Scene& scene,const Catalog& catal
             d->AddText(map(t->anchor),ink,t->text.c_str());
         } else if(const auto* r=std::get_if<SceneRaster>(&geometry)) {
             if(o.osd.alpha<=0) continue;
+            if(texture){
+                const auto id=texture(*r);
+                if(id!=ImTextureID_Invalid){
+                    auto& io=ImGui::GetPlatformIO();
+                    if(io.DrawCallback_SetSamplerNearest)d->AddCallback(io.DrawCallback_SetSamplerNearest,nullptr);
+                    d->AddImage(ImTextureRef(id),min,max,{0,0},{1,1},ink);
+                    if(io.DrawCallback_SetSamplerLinear)d->AddCallback(io.DrawCallback_SetSamplerLinear,nullptr);
+                }
+                continue; // unavailable optional GPU layer never hides vectors
+            }
             auto rw=r->width,rh=r->height;
             // Interim live adapter: bounded nearest sampling, never copy or
             // modify the received raster. Full-resolution GPU upload follows.
@@ -102,13 +115,13 @@ inline bool sceneReference(ImDrawList* d,const Scene& scene,const Catalog& catal
 // Same draw entry used by Vulkan live OSD and SDL acceptance snapshot.
 // The outer clip is the real aspect-fitted video viewport.
 inline bool sceneVideo(ImDrawList* d,const Scene& scene,const Catalog& catalog,
-                       media::FrameKey expected,const video::VideoTransform& transform) {
+                       media::FrameKey expected,const video::VideoTransform& transform,const RasterTexture& texture={}) {
     if(!d)return false;
     const auto v=transform.viewport();
     const auto a=transform.normalizedToScreen(video::Vec2{0,0});
     const auto b=transform.normalizedToScreen(video::Vec2{1,1});
     d->PushClipRect({v.x,v.y},{v.x+v.width,v.y+v.height},true);
-    const bool ok=sceneReference(d,scene,catalog,expected,{a.x,a.y},{b.x,b.y},true);
+    const bool ok=sceneReference(d,scene,catalog,expected,{a.x,a.y},{b.x,b.y},true,texture);
     d->PopClipRect();return ok;
 }
 } // namespace reg::vtr::draw

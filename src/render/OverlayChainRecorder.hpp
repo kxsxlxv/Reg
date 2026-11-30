@@ -13,6 +13,11 @@ public:
         VideoOverlayRecorder* second) noexcept
         : first_(first), second_(second) {}
 
+    void preRecord(VkCommandBuffer commandBuffer,std::size_t slot) override {
+        if(first_)first_->preRecord(commandBuffer,slot);
+        if(second_)second_->preRecord(commandBuffer,slot);
+    }
+
     void record(
         VkCommandBuffer commandBuffer,
         VkFormat colorAttachmentFormat,

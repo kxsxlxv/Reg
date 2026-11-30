@@ -1551,7 +1551,7 @@ int runApplication(
                                     extent.height);
 
                                 if(synchronized.vtrFrame){
-                                    if(!overlaySceneRenderer->prepareVtr(synchronized.vtrFrame->scene,*vtrCatalog,
+                                    if(!overlaySceneRenderer->prepareVtr(synchronized.vtrFrame,*vtrCatalog,
                                         synchronized.buffered.key,transform,overlayWindow->swapchain())){
                                         telemetryModel.log(reg::telemetry::Severity::Error,"VTR scene rejected by renderer");
                                         pendingOverlayFrame.reset();continue;

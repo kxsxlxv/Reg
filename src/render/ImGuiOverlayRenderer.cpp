@@ -2,6 +2,8 @@
 
 #include "render/ImGuiTheme.hpp"
 #include "vtr/VtrSceneDraw.hpp"
+#include "render/VtrRasterTextures.hpp"
+#include <iostream>
 #include "vulkan/Swapchain.hpp"
 #include "vulkan/VulkanContext.hpp"
 #include "vulkan/VulkanError.hpp"
@@ -245,6 +247,14 @@ struct ImGuiOverlayRenderer::Impl {
     const vulkan::VulkanContext& vulkan;
     ImGuiContext* context{nullptr};
     ImDrawData* drawData{nullptr};
+    std::unique_ptr<VtrRasterTextures> rasterTextures;
+    std::shared_ptr<const vtr::Frame> pendingVtr;
+    const vtr::Catalog* pendingCatalog{};
+    const vulkan::Swapchain* pendingSwapchain{};
+    std::optional<video::VideoTransform> pendingTransform;
+    media::FrameKey pendingKey{};
+    bool rasterErrorLogged{};
+    void clearPending(){pendingVtr.reset();pendingCatalog=nullptr;pendingSwapchain=nullptr;pendingTransform.reset();}
 
     bool backendInitialized{false};
     VkDescriptorPool descriptorPool{VK_NULL_HANDLE};
@@ -293,6 +303,7 @@ struct ImGuiOverlayRenderer::Impl {
     void shutdownBackend() {
         if (backendInitialized) {
             setCurrentContext();
+            rasterTextures.reset(); // both frame slots retired by caller
             ImGui_ImplVulkan_Shutdown();
             backendInitialized = false;
         }
@@ -535,6 +546,7 @@ ImGuiOverlayRenderer::~ImGuiOverlayRenderer() {
 void ImGuiOverlayRenderer::prepare(
     const OverlayScene& scene,
     const vulkan::Swapchain& swapchain) {
+    impl_->clearPending();
     ImDrawList* drawList = impl_->beginFrame(swapchain);
     for (const OverlayPrimitive& primitive : scene.primitives) {
         drawScenePrimitive(drawList, primitive);
@@ -542,16 +554,43 @@ void ImGuiOverlayRenderer::prepare(
     impl_->endFrame();
 }
 
-bool ImGuiOverlayRenderer::prepareVtr(const vtr::Scene& scene,const vtr::Catalog& catalog,
+bool ImGuiOverlayRenderer::prepareVtr(std::shared_ptr<const vtr::Frame> frame,const vtr::Catalog& catalog,
     media::FrameKey expected,const video::VideoTransform& transform,const vulkan::Swapchain& swapchain) {
-    auto* list=impl_->beginFrame(swapchain);
-    const bool ok=vtr::draw::sceneVideo(list,scene,catalog,expected,transform);
-    impl_->endFrame();return ok;
+    impl_->clearPending();impl_->drawData=nullptr;
+    if(!frame||!vtr::planScene(frame->scene,catalog,expected))return false;
+    impl_->pendingVtr=std::move(frame);impl_->pendingCatalog=&catalog;impl_->pendingSwapchain=&swapchain;
+    impl_->pendingKey=expected;impl_->pendingTransform=transform;return true;
+}
+void ImGuiOverlayRenderer::preRecord(VkCommandBuffer cmd,std::size_t slot){
+    if(!impl_->pendingVtr)return;
+    const auto& scene=impl_->pendingVtr->scene;
+    const auto& catalog=*impl_->pendingCatalog;
+    auto* list=impl_->beginFrame(*impl_->pendingSwapchain);
+    if(!impl_->rasterTextures)impl_->rasterTextures=std::make_unique<VtrRasterTextures>(
+        impl_->vulkan.physicalDevice(),impl_->vulkan.device());
+    const auto plan=vtr::planScene(scene,catalog,impl_->pendingKey);
+    std::size_t count=0;
+    for(const auto& e:*plan)
+        if(std::holds_alternative<vtr::SceneRaster>(scene.items[e.itemIndex].geometry)&&
+           catalog.outputs[e.outputIndex].osd.alpha>0)++count;
+    impl_->rasterTextures->beginSlot(slot,count);
+    const auto upload=[&](const vtr::SceneRaster& raster)->ImTextureID{
+        try{return impl_->rasterTextures->upload(cmd,raster);}
+        catch(const vulkan::DeviceLostError&){throw;}
+        catch(const std::exception& e){
+            if(!impl_->rasterErrorLogged){std::cerr<<"[vtr] optional raster texture skipped: "<<e.what()<<'\n';impl_->rasterErrorLogged=true;}
+            return ImTextureID_Invalid;
+        }
+    };
+    if(!vtr::draw::sceneVideo(list,scene,catalog,impl_->pendingKey,*impl_->pendingTransform,upload))
+        throw std::runtime_error("VTR GPU scene rejected");
+    impl_->endFrame();impl_->clearPending();
 }
 
 void ImGuiOverlayRenderer::prepareNoSignal(
     const vulkan::Swapchain& swapchain,
     const char* subtitle) {
+    impl_->clearPending();
     impl_->drawNoSignal(swapchain, subtitle);
 }
 

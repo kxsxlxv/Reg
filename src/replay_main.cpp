@@ -464,7 +464,7 @@ int main(
                             extent.height);
 
                     if(currentVtr){
-                        if(!overlaySceneRenderer.prepareVtr(currentVtr->frame->scene,*currentVtr->catalog,
+                        if(!overlaySceneRenderer.prepareVtr(currentVtr->frame,*currentVtr->catalog,
                             currentFrame->identity()->key,transform,overlayWindow.swapchain()))
                             throw std::runtime_error("VTR replay scene rejected");
                     }else{
