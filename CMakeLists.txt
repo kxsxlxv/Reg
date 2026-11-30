@@ -945,6 +945,27 @@ if(REG_BUILD_TESTS AND WIN32)
         target_link_libraries(reg_vtr_vulkan_snapshot PRIVATE reg_imgui Vulkan::Vulkan)
         add_test(NAME vtr_vulkan_snapshot COMMAND reg_vtr_vulkan_snapshot
             "${CMAKE_CURRENT_BINARY_DIR}/vtr-vulkan-preview.bmp")
+        find_package(Python3 REQUIRED COMPONENTS Interpreter)
+        add_executable(reg_vtr_rtsp_integration tests/vtr_rtsp_integration.cpp
+            src/media/RtspDecoder.cpp src/media/CompressedVideoPacket.cpp
+            src/media/VideoStreamDescriptor.cpp src/media/FrameIdentity.cpp
+            src/media/FrameIdentityAvFrame.cpp src/media/GtSei.cpp
+            src/video/VideoFrame.cpp src/video/OverlayFrameBuffer.cpp src/video/FrameSynchronizer.cpp
+            src/metadata/MetadataStore.cpp src/metadata/Protocol.cpp
+            src/recorder/BlackboxRecorder.cpp src/recorder/SegmentedMkvWriter.cpp
+            src/recorder/MetadataJournal.cpp src/recorder/VtrJournal.cpp
+            src/vtr/VtrCatalog.cpp src/vtr/VtrWire.cpp src/vtr/VtrReceiver.cpp
+            src/platform/UdpSocket.cpp)
+        target_include_directories(reg_vtr_rtsp_integration PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+        target_link_libraries(reg_vtr_rtsp_integration PRIVATE FFmpeg::avcodec FFmpeg::avformat FFmpeg::avutil
+            Vulkan::Vulkan tomlplusplus::tomlplusplus nlohmann_json::nlohmann_json ws2_32 Threads::Threads)
+        add_test(NAME vtr_rtsp_integration COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/vtr_synthetic_source.py"
+            --catalog "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml"
+            --probe "$<TARGET_FILE:reg_vtr_rtsp_integration>"
+            --evidence "${CMAKE_CURRENT_BINARY_DIR}/vtr-rtsp-metrics.json")
+        set_tests_properties(vtr_rtsp_integration PROPERTIES TIMEOUT 75)
+
     endif()
 endif()
 

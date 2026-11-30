@@ -51,6 +51,7 @@ if objdump -p "$build/reg_updater.exe" | grep -iE 'DLL Name:.*(libstdc\+\+|libgc
 fi
 snapshots=(vtr-vulkan-preview.bmp vtr-legend-preview.bmp vtr-primitives-preview.bmp vtr-bbox-raster.bmp vtr-editor-preview.bmp vtr-raster-editor-preview.bmp vtr-composite-preview.bmp vtr-scene-raster.bmp vtr-live-overlay.bmp vtr-gt-preview.bmp vtr-replay-preview.bmp)
 for f in "${snapshots[@]}"; do rm -f "$build/$f"; done
+rm -f "$build/vtr-rtsp-metrics.json"
 ctest --test-dir "$build" --output-on-failure --output-junit "$build/ctest.xml"
 cmake "-DREG_BUILD_DIR=$(cygpath -m "$build")" \
       "-DREG_FFMPEG_BIN=$(cygpath -m "$prefix/bin")" \
@@ -61,6 +62,8 @@ for f in "${snapshots[@]}"; do
     test -s "$build/$f"
     cp "$build/$f" "$root/local-ci-evidence/"
 done
+test -s "$build/vtr-rtsp-metrics.json"
+cp "$build/vtr-rtsp-metrics.json" "$root/local-ci-evidence/"
 cp "$build/ctest.xml" "$root/local-ci-evidence/"
 printf '%s\n' "$GITHUB_SHA" > "$root/local-ci-evidence/revision.txt"
 printf '%s\n' "$ffkey" "$key" > "$root/local-ci-evidence/cache-keys.txt"

@@ -185,3 +185,20 @@ retired slot over three frames. It does not test physical swapchain/RTSP.
 The SDL experimental texture path was removed after a pixel mismatch; the
 production Vulkan test is the texture acceptance oracle. Existing SDL
 reference snapshots remain unchanged.
+
+## Independent synthetic qualification source
+
+`python tools/vtr_synthetic_source.py --catalog config/vtr.toml` serves
+loopback RTSP/RTP UDP at 1920x1080@60, with canonical RGF1 and KGT1 SEI and
+independently encoded VTR VTF1/VTA1 on port 50010, session 42. A generated
+static IDR fixture avoids a runtime encoder dependency. The source expects
+catalogue outputs 1 (bbox_iou) and 10 (mask); it uses raw catalogue bytes for
+the hash. Every 17th core is absent, every 13th available core is empty and
+every 11th available raster loses one fragment. It is a qualification source,
+not a real detector or network simulator. Trusted GPU CI invokes the source
+on ephemeral loopback ports and exercises production RtspDecoder with an
+FFmpeg-created headless Vulkan device, UdpInput, Exact Sync, GT history,
+BlackboxRecorder, actual MKV file decoder and VTRJ index. A fixed 240-frame
+steady-state interval is scored against the known fault pattern; metrics
+include decode cadence and decoded-to-playout latency, not physical scanout
+or full compositor GPU throughput. No software fallback allowed.
