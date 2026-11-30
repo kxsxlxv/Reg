@@ -1,0 +1,11 @@
+{
+  "repository": "kxsxlxv/kernel-vision",
+  "commit": "a7f5651942b7a2d8e358ccc0ed258e56003c1c23",
+  "files": {
+    "source/vtr/Sender.hpp": "c95b968ef2658acd0de1d0822caea57f95cc3ccc",
+    "source/vtr/DetectionScene.hpp": "52bf9967bcc9eb62f15b07f816937133c98a9c2e",
+    "source/detection/detection.hpp": "946d4dfac93c9f87608e9bb6ab66fbb1f1674bd8",
+    "source/core/frameInfo.hpp": "d258760f34d477632f6e3479bfa3d2ddbc3ab5d7",
+    "tests/vtrSenderTest.cpp": "200261bb9754cfb248503a6cab730fd68c5fdf48"
+  }
+}

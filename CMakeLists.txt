@@ -719,6 +719,22 @@ if(REG_BUILD_TESTS)
         target_link_libraries(reg_vtr_wire_tests PRIVATE ws2_32)
     endif()
     add_test(NAME vtr_wire COMMAND reg_vtr_wire_tests)
+    # Byte-identical source snapshot of kernel-vision PR 14's portable sender.
+    # This proves codec interoperability; it is not a Jetson production build.
+    add_executable(reg_jetson_vtr_contract
+        tests/jetson-vtr-contract/tests/vtrSenderTest.cpp
+        src/vtr/VtrCatalog.cpp src/vtr/VtrWire.cpp src/vtr/VtrReceiver.cpp
+        src/platform/UdpSocket.cpp src/platform/UdpSender.cpp)
+    target_include_directories(reg_jetson_vtr_contract PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/jetson-vtr-contract/source"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(reg_jetson_vtr_contract PRIVATE tomlplusplus::tomlplusplus)
+    if(WIN32)
+        target_link_libraries(reg_jetson_vtr_contract PRIVATE ws2_32)
+    endif()
+    add_test(NAME jetson_vtr_contract COMMAND reg_jetson_vtr_contract
+        "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml")
+
     add_executable(reg_vtr_catalog_tests
         tests/vtr_catalog_tests.cpp src/vtr/VtrCatalog.cpp)
     target_include_directories(reg_vtr_catalog_tests PRIVATE
