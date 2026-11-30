@@ -120,3 +120,23 @@ remain pending. No legacy track-history trails are synthesized for VTR.
 Coincident VTR GT markers use nested sizes/outer outlines without moving the
 actual sample coordinates. Hover prefers a CV hit over an equal-distance GT
 point and lists other VTR outputs for the same frame (bounded to eight extras).
+
+## VTR journal and replay
+
+VTR mode supports the existing rolling recorder. The same catalogue byte snapshot
+is parsed for reception and stored in each journal; no mutable external TOML is
+required by replay. A bounded 64 MiB pending VTR queue shares the existing
+blackbox worker; recording does not perform disk I/O on the receiver thread.
+VTRJ v1 little-endian: 48 byte header (magic, u16 version, u16 header size,
+u64 Unix opening ns, session, epoch, catalog hash, u32 TOML size, u32 TOML CRC32C),
+then exact TOML bytes. Each record: u64 receive offset ns, u32 VTR1 length,
+u32 CRC32C of first 12 record-header bytes, canonical VTR1 payload including CRC.
+Rotate by epoch/session, time or 64 MiB. Publish only finalized .vtrj files;
+unfinished .part files are excluded. Current-process completed segments are
+pruned by age and 1 GiB budget (active segment and previous runs excluded).
+Replay validates all completed segments with one decoded frame at a time,
+indexes file offsets, and lazily decodes exact keys, preserving catalogue and
+receive offsets. Newer wrapping sequence wins; conflicting sessions/catalogues
+for the same key fail closed. Max scan 16 GiB / 1 million records. Replay uses
+VTR by default; --legacy-cvm1 temporarily selects old journals exclusively.
+No on-disk timing is interpreted as Reg steady_clock across process restarts.

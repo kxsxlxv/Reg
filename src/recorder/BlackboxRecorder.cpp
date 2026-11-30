@@ -16,6 +16,10 @@ BlackboxRecorder::BlackboxRecorder(
             "blackbox queue capacity must be greater than zero");
     }
 
+    if(!config_.vtrCatalogBytes.empty()){
+        if(!config_.vtrQueueBytes)throw std::invalid_argument("VTR queue byte limit");
+        vtrWriter_=std::make_unique<VtrJournalWriter>(config_.metadataJournal,config_.vtrCatalogBytes);
+    }
     worker_ = std::thread(
         [this] {
             workerMain();
@@ -42,7 +46,11 @@ void BlackboxRecorder::configure(
 
         // Descriptor boundaries are session boundaries. Dropping queued old
         // packets is safer than mixing packets from two codec configurations.
-        queue_.clear();
+        for(const auto& item:queue_){
+            if(std::holds_alternative<vtr::FramePtr>(item)||std::holds_alternative<metadata::FrameMetadata>(item))++metadataDroppedQueueFull_;
+            else if(std::holds_alternative<media::CompressedVideoPacketPtr>(item))++packetsDroppedQueueFull_;
+        }
+        queue_.clear();vtrPendingBytes_=0;
         queue_.emplace_back(
             std::move(descriptor));
     }
@@ -92,6 +100,7 @@ bool BlackboxRecorder::submit(
 
 bool BlackboxRecorder::submitMetadata(
     metadata::FrameMetadata metadata) noexcept {
+    if(vtrWriter_)return false;
     try {
         {
             std::scoped_lock lock(mutex_);
@@ -126,6 +135,21 @@ bool BlackboxRecorder::submitMetadata(
     }
 }
 
+bool BlackboxRecorder::submitVtr(vtr::FramePtr frame) noexcept {
+    if(!frame||!vtrWriter_)return false;
+    try{
+        const auto cost=vtr::FrameStore::ownedBytes(*frame);
+        {
+            std::scoped_lock lock(mutex_);
+            if(stopping_||failed_)return false;
+            if(queue_.size()>=config_.queueCapacity||cost>config_.vtrQueueBytes-vtrPendingBytes_){
+                ++metadataDroppedQueueFull_;return false;
+            }
+            queue_.emplace_back(std::move(frame));vtrPendingBytes_+=cost;++metadataAccepted_;
+        }
+        condition_.notify_one();return true;
+    }catch(...){++metadataDroppedQueueFull_;return false;}
+}
 void BlackboxRecorder::stop() noexcept {
     {
         std::scoped_lock lock(mutex_);
@@ -147,11 +171,13 @@ BlackboxRecorderStats
 BlackboxRecorder::stats() const noexcept {
     std::size_t depth = 0;
     bool failed = false;
+    std::size_t pendingBytes=0;
 
     {
         std::scoped_lock lock(mutex_);
         depth = queue_.size();
         failed = failed_;
+        pendingBytes=vtrPendingBytes_;
     }
 
     return BlackboxRecorderStats{
@@ -184,6 +210,7 @@ BlackboxRecorder::stats() const noexcept {
                 std::memory_order_relaxed),
         .queueDepth = depth,
         .failed = failed,
+        .vtrPendingBytes=pendingBytes,
     };
 }
 
@@ -216,6 +243,7 @@ void BlackboxRecorder::workerMain() noexcept {
                 item =
                     std::move(queue_.front());
                 queue_.pop_front();
+                if(const auto* f=std::get_if<vtr::FramePtr>(&item))vtrPendingBytes_-=vtr::FrameStore::ownedBytes(**f);
             }
 
             if (const auto* descriptor =
@@ -239,6 +267,9 @@ void BlackboxRecorder::workerMain() noexcept {
                 continue;
             }
 
+            if(const auto* f=std::get_if<vtr::FramePtr>(&item)){
+                vtrWriter_->write(**f);++metadataWritten_;continue;
+            }
             const auto& packet =
                 std::get<
                     media::CompressedVideoPacketPtr>(
@@ -272,6 +303,7 @@ void BlackboxRecorder::workerMain() noexcept {
 
         writer_.close();
         metadataWriter_.close();
+        if(vtrWriter_)vtrWriter_->close();
     } catch (const std::exception& error) {
         setFailure(error.what());
     } catch (...) {
@@ -290,7 +322,7 @@ void BlackboxRecorder::setFailure(
         std::scoped_lock lock(mutex_);
         failed_ = true;
         lastError_ = std::move(message);
-        queue_.clear();
+        queue_.clear();vtrPendingBytes_=0;
         stopping_ = true;
     }
 

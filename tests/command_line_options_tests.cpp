@@ -37,7 +37,7 @@ int main() {
     const auto vtr=parse({"probe","--url","rtsp://localhost/stream","--vtr-session","42",
         "--vtr-catalog","catalog.toml","--disable-recorder"});
     assert(vtr.vtrSession==42&&vtr.vtrCatalog=="catalog.toml"&&!vtr.recorderEnabled);
-    assert(fails({"probe","--url","rtsp://localhost/stream","--vtr-session","42"}));
+    assert(parse({"probe","--url","rtsp://localhost/stream","--vtr-session","42"}).recorderEnabled);
     assert(fails({"probe","--url","rtsp://localhost/stream","--vtr-session","0","--disable-recorder"}));
     assert(fails({"probe","--url","rtsp://localhost/stream","--vtr-session","-1","--disable-recorder"}));
 

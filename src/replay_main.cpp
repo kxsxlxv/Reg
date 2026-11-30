@@ -5,6 +5,7 @@
 #include "render/TargetOverlayBuilder.hpp"
 #include "replay/ReplayClock.hpp"
 #include "replay/ReplayMetadataIndex.hpp"
+#include "recorder/VtrJournal.hpp"
 #include "video/VideoTransform.hpp"
 #include "vulkan/RenderWindow.hpp"
 #include "vulkan/VideoRenderer.hpp"
@@ -39,6 +40,7 @@ struct ReplayOptions {
     std::filesystem::path metadataDirectory;
     double speed{1.0};
     bool validation{true};
+    bool legacyCvm1{false};
 };
 
 ReplayOptions parseOptions(
@@ -82,6 +84,8 @@ ReplayOptions parseOptions(
                 throw std::runtime_error(
                     "--speed must be positive");
             }
+        } else if (arg == "--legacy-cvm1") {
+            options.legacyCvm1=true;
         } else if (arg == "--no-validation") {
             options.validation = false;
         } else if (
@@ -89,7 +93,7 @@ ReplayOptions parseOptions(
             arg == "-h") {
             std::cout
                 << "Usage: reg_replay --video FILE.mkv "
-                   "--metadata-dir DIR [--speed N] [--no-validation]\n";
+                   "--metadata-dir DIR [--speed N] [--no-validation] [--legacy-cvm1]\n";
             std::exit(0);
         } else {
             throw std::runtime_error(
@@ -233,12 +237,13 @@ int main(
 
         reg::replay::ReplayMetadataIndex
             metadataIndex;
-        metadataIndex.loadDirectory(
-            options.metadataDirectory);
+        reg::recorder::VtrReplayIndex vtrIndex;
+        if(options.legacyCvm1)metadataIndex.loadDirectory(options.metadataDirectory);
+        else vtrIndex.loadDirectory(options.metadataDirectory);
 
         std::cout
             << "[replay] metadata records indexed: "
-            << metadataIndex.size()
+            << (options.legacyCvm1?metadataIndex.size():vtrIndex.size())
             << '\n';
 
         reg::platform::SDLPlatform platform;
@@ -378,6 +383,7 @@ int main(
 
         reg::video::VideoFramePtr currentFrame;
         reg::metadata::FrameMetadataPtr currentMetadata;
+        std::optional<reg::recorder::VtrReplayRecord> currentVtr;
         bool rawDone = false;
         bool overlayDone = false;
 
@@ -402,18 +408,21 @@ int main(
                     if (currentFrame) {
                         rawDone = false;
                         overlayDone = false;
-                        currentMetadata.reset();
+                        currentMetadata.reset();currentVtr.reset();
 
                         if (const auto identity =
                                 currentFrame->identity()) {
-                            currentMetadata =
-                                metadataIndex.find(
-                                    identity->key);
+                            if(options.legacyCvm1)currentMetadata=metadataIndex.find(identity->key);
+                            else{
+                                currentVtr=vtrIndex.find(identity->key);
+                                if(currentVtr&&(currentVtr->frame->scene.width!=static_cast<std::uint32_t>(currentFrame->width())||
+                                    currentVtr->frame->scene.height!=static_cast<std::uint32_t>(currentFrame->height())))currentVtr.reset();
+                            }
 
-                            if (!currentMetadata) {
+                            if (!currentMetadata&&!currentVtr) {
                                 ++missingMetadata;
                                 overlayDone = true;
-                            } else {
+                            } else if(currentMetadata) {
                                 trackHistory.update(
                                     *currentMetadata,
                                     std::chrono::steady_clock::now());
@@ -439,7 +448,7 @@ int main(
                 }
 
                 if (currentFrame &&
-                    currentMetadata &&
+                    (currentMetadata||currentVtr) &&
                     !overlayDone) {
                     const auto extent =
                         overlayWindow.swapchain()
@@ -454,15 +463,14 @@ int main(
                             extent.width,
                             extent.height);
 
-                    const auto scene =
-                        overlayBuilder.build(
-                            *currentMetadata,
-                            trackHistory,
-                            transform);
-
-                    overlaySceneRenderer.prepare(
-                        scene,
-                        overlayWindow.swapchain());
+                    if(currentVtr){
+                        if(!overlaySceneRenderer.prepareVtr(currentVtr->frame->scene,*currentVtr->catalog,
+                            currentFrame->identity()->key,transform,overlayWindow.swapchain()))
+                            throw std::runtime_error("VTR replay scene rejected");
+                    }else{
+                        const auto scene=overlayBuilder.build(*currentMetadata,trackHistory,transform);
+                        overlaySceneRenderer.prepare(scene,overlayWindow.swapchain());
+                    }
 
                     if (overlayRenderer.render(
                             currentFrame,
@@ -478,7 +486,7 @@ int main(
                     rawDone &&
                     overlayDone) {
                     currentFrame.reset();
-                    currentMetadata.reset();
+                    currentMetadata.reset();currentVtr.reset();
                     didWork = true;
                 }
 

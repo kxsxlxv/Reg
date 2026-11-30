@@ -244,6 +244,7 @@ add_executable(reg_probe
     src/recorder/SegmentedMkvWriter.cpp
     src/recorder/MetadataJournal.cpp
     src/recorder/BlackboxRecorder.cpp
+    src/recorder/VtrJournal.cpp
     src/recorder/GtAuJournal.cpp
 )
 
@@ -305,6 +306,9 @@ add_executable(reg_replay
     src/render/ImGuiOverlayRenderer.cpp
     src/recorder/MetadataJournal.cpp
     src/replay/ReplayMetadataIndex.cpp
+    src/recorder/VtrJournal.cpp
+    src/vtr/VtrCatalog.cpp
+    src/vtr/VtrWire.cpp
     src/replay/ReplayClock.cpp
 )
 
@@ -755,6 +759,14 @@ endif()
 
 # Graph styles/labels are user-editable at runtime, without rebuilding REG.
 target_link_libraries(reg_probe PRIVATE nlohmann_json::nlohmann_json tomlplusplus::tomlplusplus)
+target_link_libraries(reg_replay PRIVATE tomlplusplus::tomlplusplus)
+if(REG_BUILD_TESTS)
+    add_executable(reg_vtr_journal_tests tests/vtr_journal_tests.cpp
+        src/recorder/VtrJournal.cpp src/vtr/VtrCatalog.cpp src/vtr/VtrWire.cpp)
+    target_include_directories(reg_vtr_journal_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(reg_vtr_journal_tests PRIVATE tomlplusplus::tomlplusplus)
+    add_test(NAME vtr_journal COMMAND reg_vtr_journal_tests "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml")
+endif()
 add_custom_command(TARGET reg_probe POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:reg_probe>/config"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different

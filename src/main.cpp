@@ -225,6 +225,7 @@ int runApplication(
                 .extraHwFrames = options.extraHwFrames,
             });
 
+        const auto vtrCatalogBytes=options.vtrSession?reg::vtr::readCatalogBytes(options.vtrCatalog):std::string{};
         std::unique_ptr<reg::recorder::BlackboxRecorder>
             blackboxRecorder;
 
@@ -258,6 +259,7 @@ int runApplication(
                         .queueCapacity =
                             static_cast<std::size_t>(
                                 options.recordQueueCapacity),
+                        .vtrCatalogBytes=vtrCatalogBytes,
                     });
         }
 
@@ -282,8 +284,8 @@ int runApplication(
         reg::metadata::MetadataStore metadataStore(512);
         std::optional<reg::vtr::Catalog> vtrCatalog;
         std::unique_ptr<reg::vtr::UdpInput> vtrInput;
-        if(options.vtrSession&&(options.overlayEnabled||options.telemetryEnabled)){
-            vtrCatalog=reg::vtr::readCatalog(options.vtrCatalog);
+        if(options.vtrSession&&(options.overlayEnabled||options.telemetryEnabled||options.recorderEnabled)){
+            vtrCatalog=reg::vtr::parseCatalog(vtrCatalogBytes,options.vtrCatalog);
             vtrInput=std::make_unique<reg::vtr::UdpInput>(
                 options.metadataBindAddress,options.metadataPort,*vtrCatalog,options.vtrSession);
         }
@@ -832,6 +834,7 @@ int runApplication(
                             lastAcceptedMetadataNs.store(steadyNowNs(),std::memory_order_release);
                             exactSyncDiagnostics.metadataAccepted(accepted->scene.key,accepted->receivedAt,count);
                             telemetryModel.observeVtrForGt(*accepted,*vtrCatalog);
+                            if(blackboxRecorder)blackboxRecorder->submitVtr(accepted);
                         }
                     }else metadataReceiver->run();
                 } catch (...) {

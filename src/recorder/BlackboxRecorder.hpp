@@ -4,6 +4,7 @@
 #include "media/VideoStreamDescriptor.hpp"
 #include "metadata/FrameMetadata.hpp"
 #include "recorder/MetadataJournal.hpp"
+#include "recorder/VtrJournal.hpp"
 #include "recorder/SegmentedMkvWriter.hpp"
 
 #include <atomic>
@@ -22,6 +23,8 @@ struct BlackboxRecorderConfig {
     SegmentWriterConfig writer{};
     MetadataJournalConfig metadataJournal{};
     std::size_t queueCapacity{2048};
+    std::string vtrCatalogBytes;
+    std::size_t vtrQueueBytes{64U*1024U*1024U};
 };
 
 struct BlackboxRecorderStats {
@@ -36,6 +39,7 @@ struct BlackboxRecorderStats {
     std::uint64_t failures{};
     std::size_t queueDepth{};
     bool failed{};
+    std::size_t vtrPendingBytes{};
 };
 
 class BlackboxRecorder final {
@@ -63,6 +67,7 @@ public:
     bool submitMetadata(
         metadata::FrameMetadata metadata) noexcept;
 
+    bool submitVtr(vtr::FramePtr frame) noexcept;
     void stop() noexcept;
 
     BlackboxRecorderStats stats() const noexcept;
@@ -72,7 +77,8 @@ private:
     using QueueItem = std::variant<
         media::VideoStreamDescriptorPtr,
         media::CompressedVideoPacketPtr,
-        metadata::FrameMetadata>;
+        metadata::FrameMetadata,
+        vtr::FramePtr>;
 
     void workerMain() noexcept;
     void setFailure(std::string message) noexcept;
@@ -80,6 +86,8 @@ private:
     BlackboxRecorderConfig config_;
     SegmentedMkvWriter writer_;
     MetadataJournalWriter metadataWriter_;
+    std::unique_ptr<VtrJournalWriter> vtrWriter_;
+    std::size_t vtrPendingBytes_{};
 
     mutable std::mutex mutex_;
     std::condition_variable condition_;
