@@ -138,6 +138,17 @@ jobs:
         continue-on-error: true
         run: |
           if (-not (Get-Command wsl -ErrorAction SilentlyContinue)) { Write-Host 'WSL unavailable'; exit 0 }
-          & wsl -d Ubuntu-26.04 -- bash -lc 'uname -m; for x in git g++ cmake ninja pkg-config python3; do command -v "$x" || echo "MISSING $x"; done; pkg-config --modversion cairo || true; pkg-config --modversion vulkan || true'
-          if ($LASTEXITCODE -ne 0) { Write-Host 'WSL Ubuntu-26.04 check unavailable' }
-
+          & wsl -d Ubuntu-26.04 --exec uname -m
+          if ($LASTEXITCODE -ne 0) { throw 'WSL Ubuntu-26.04 unavailable' }
+          $missing = @()
+          foreach ($tool in @('git','g++','cmake','ninja','pkg-config','python3')) {
+            & wsl -d Ubuntu-26.04 --exec which $tool
+            if ($LASTEXITCODE -ne 0) { $missing += $tool }
+          }
+          foreach ($pkg in @('cairo','vulkan')) {
+            & wsl -d Ubuntu-26.04 --exec pkg-config --modversion $pkg
+            if ($LASTEXITCODE -ne 0) { $missing += "$pkg development package" }
+          }
+          if ($missing.Count) { Write-Host "::warning::WSL missing: $($missing -join ', ')" }
+          else { Write-Host 'WSL build prerequisites present' }
+          exit 0
