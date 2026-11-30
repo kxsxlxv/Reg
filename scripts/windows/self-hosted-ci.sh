@@ -36,6 +36,7 @@ submodules="$(git submodule status --recursive)"
 key="$(printf '%s\n' "$toolchain" "$ffkey" "$root" "$submodules" | sha256sum | cut -c1-20)"
 build="$cache/reg-$key"
 echo "Reg build directory: $build"
+export REG_TEST_VTR_VULKAN=1
 cmake -S "$root" -B "$build" -G Ninja \
     -DCMAKE_BUILD_TYPE=RelWithDebInfo \
     -DFFMPEG_ROOT="$(cygpath -m "$prefix")" \
@@ -48,7 +49,7 @@ if objdump -p "$build/reg_updater.exe" | grep -iE 'DLL Name:.*(libstdc\+\+|libgc
     echo "Updater must not depend on application-shipped MinGW DLLs"
     exit 1
 fi
-snapshots=(vtr-legend-preview.bmp vtr-primitives-preview.bmp vtr-bbox-raster.bmp vtr-editor-preview.bmp vtr-raster-editor-preview.bmp vtr-composite-preview.bmp vtr-scene-raster.bmp vtr-live-overlay.bmp vtr-gt-preview.bmp vtr-replay-preview.bmp vtr-texture-preview.bmp)
+snapshots=(vtr-vulkan-preview.bmp vtr-legend-preview.bmp vtr-primitives-preview.bmp vtr-bbox-raster.bmp vtr-editor-preview.bmp vtr-raster-editor-preview.bmp vtr-composite-preview.bmp vtr-scene-raster.bmp vtr-live-overlay.bmp vtr-gt-preview.bmp vtr-replay-preview.bmp vtr-texture-preview.bmp)
 for f in "${snapshots[@]}"; do rm -f "$build/$f"; done
 ctest --test-dir "$build" --output-on-failure --output-junit "$build/ctest.xml"
 cmake "-DREG_BUILD_DIR=$(cygpath -m "$build")" \

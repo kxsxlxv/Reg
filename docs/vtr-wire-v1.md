@@ -176,3 +176,8 @@ unavailable texture resources are skipped without hiding vectors. GPU textures
 are released after the retired slot or backend teardown. Software acceptance
 uses the same textured-quad draw path and full-resolution coverage via SDL;
 physical Vulkan rendering and real Jetson transport remain qualification gates.
+
+Trusted GPU CI also runs an offscreen Vulkan 1.3 framebuffer readback test.
+The test uses the production R8 texture upload and draw entry, checks
+single-pixel coverage and raster/vector/raster interleaving, and reuses a
+retired slot over three frames. It does not test physical swapchain/RTSP.

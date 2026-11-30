@@ -940,6 +940,15 @@ if(REG_BUILD_TESTS AND WIN32)
     add_test(NAME vtr_texture_snapshot COMMAND reg_vtr_legend_snapshot
         "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml"
         "${CMAKE_CURRENT_BINARY_DIR}/vtr-texture-preview.bmp" texture)
+    # A real Vulkan offscreen check is opt-in for runners with a graphics GPU.
+    if("$ENV{REG_TEST_VTR_VULKAN}" STREQUAL "1")
+        add_executable(reg_vtr_vulkan_snapshot tests/vtr_vulkan_snapshot.cpp
+            src/capture/BmpWriter.cpp src/video/VideoTransform.cpp)
+        target_include_directories(reg_vtr_vulkan_snapshot PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+        target_link_libraries(reg_vtr_vulkan_snapshot PRIVATE reg_imgui Vulkan::Vulkan)
+        add_test(NAME vtr_vulkan_snapshot COMMAND reg_vtr_vulkan_snapshot
+            "${CMAKE_CURRENT_BINARY_DIR}/vtr-vulkan-preview.bmp")
+    endif()
 endif()
 
 add_executable(reg_launcher WIN32
