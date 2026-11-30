@@ -41,7 +41,30 @@ std::string sampleLabel(std::string text) {
 // The scene below is synthetic UI evidence, never actual received CV data.
 Scene makePreviewScene(const Catalog& catalog) {
     Scene scene{{1,1},catalog.hash,1536,804,{}};
+    // Share the bounded software raster budget across visible outputs.
+    // Preview sampling only; received resources retain their own resolution.
+    const auto rasterCount=std::count_if(catalog.outputs.begin(),catalog.outputs.end(),
+        [](const Output& o){return o.visible&&isRasterGeometry(o.geometry);});
+    const auto perRaster=draw::kReferenceRasterMaxCells/
+        std::max<std::size_t>(1,static_cast<std::size_t>(rasterCount));
+    const auto rw=static_cast<std::uint32_t>(std::clamp(
+        std::floor(std::sqrt(static_cast<double>(perRaster)*1536.0/804.0)),1.0,160.0));
+    const auto rh=std::max(1U,rw*804U/1536U);
+    // Handpicked approximate outline of the reference photograph, not GT.
+    const std::vector<ScenePoint> contour{{140,650},{153,665},{674,404},
+        {708,392},{866,471},{902,477},{920,457},{892,417},{768,323},
+        {1105,65},{1081,59},{758,256},{541,123},{512,103},{443,199},
+        {474,237},{628,350},{604,370}};
+    const auto inside=[&](float x,float y) {
+        bool hit=false;
+        for(std::size_t i=0,j=contour.size()-1;i<contour.size();j=i++) {
+            const auto a=contour[i],b=contour[j];
+            if((a.y>y)!=(b.y>y) && x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x) hit=!hit;
+        }
+        return hit;
+    };
     for(const auto& o:catalog.outputs) {
+        if(!o.visible) continue; // synthetic preview has no hidden resources
         SceneGeometry geometry;
         if(o.geometry=="bbox") {
             const bool roi=o.semantic=="search_region";
@@ -49,31 +72,34 @@ Scene makePreviewScene(const Catalog& catalog) {
                 roi?ScenePoint{1191,735}:ScenePoint{1111,671},sampleLabel(o.label.text)};
         } else if(o.geometry=="line") geometry=ScenePath{{{155,660},{1105,65}}};
         else if(o.geometry=="arrow") geometry=ScenePath{{{630,290},{915,460}}};
-        else if(o.geometry=="polyline") geometry=ScenePath{{{140,650},{153,665},{674,404},
-            {708,392},{866,471},{902,477},{920,457},{892,417},{768,323},
-            {1105,65},{1081,59},{758,256},{541,123},{512,103},{443,199},
-            {474,237},{628,350},{604,370},{140,650}}};
+        else if(o.geometry=="polyline") {
+            auto path=contour;path.push_back(contour.front());
+            geometry=ScenePath{std::move(path)};
+        }
         else if(o.geometry=="polygon") geometry=ScenePath{{{520,325},{713,249},{915,455},{818,501},{594,410}}};
         else if(o.geometry=="circle"||o.geometry=="ellipse")
             geometry=SceneEllipse{{660,365},o.geometry=="circle"?60.0F:100.0F,o.geometry=="circle"?60.0F:50.0F};
         else if(o.geometry=="point") geometry=SceneMarker{{660,365}};
         else if(o.geometry=="text") geometry=SceneText{{570,195},"ТЕКСТ OSD"};
         else if(isRasterGeometry(o.geometry)) {
-            // Small actual U8 resource: 48 x 25 cells; full frame coordinates.
-            // Synthetic sky excludes the demo bbox; motion is a soft ellipse.
-            SceneRaster r{48,25,std::vector<std::uint8_t>(48*25)};
+            // Actual U8 coverage cells, with 2x2 subcell sampling of the
+            // illustrative silhouette / motion ellipse for a smoother edge.
+            SceneRaster r{rw,rh,std::vector<std::uint8_t>(static_cast<std::size_t>(rw)*rh)};
             for(std::uint32_t y=0;y<r.height;++y) for(std::uint32_t x=0;x<r.width;++x) {
-                const float px=(x+0.5F)*1536.0F/r.width,py=(y+0.5F)*804.0F/r.height;
-                unsigned value=0;
-                if(o.geometry=="mask"&&o.semantic=="sky")
-                    value=(px<130||px>=1111||py<55||py>=671)?255:0;
-                else {
-                    const float dx=(px-760)/230,dy=(py-390)/145;
-                    const float rr=dx*dx+dy*dy;
-                    if(o.geometry=="heatmap") value=static_cast<unsigned>(255*std::clamp(1.0F-rr,0.0F,1.0F));
-                    else value=rr<=1?255:0;
+                float sum=0;
+                for(float oy:{0.25F,0.75F}) for(float ox:{0.25F,0.75F}) {
+                    const float px=(x+ox)*1536.0F/r.width,py=(y+oy)*804.0F/r.height;
+                    if(o.geometry=="mask"&&o.semantic=="sky")
+                        sum+=inside(px,py)?0.0F:1.0F;
+                    else {
+                        const float dx=(px-760)/230,dy=(py-390)/145;
+                        const float rr=dx*dx+dy*dy;
+                        sum+=o.geometry=="heatmap"?std::clamp(1.0F-rr,0.0F,1.0F):
+                            (rr<=1?1.0F:0.0F);
+                    }
                 }
-                r.samples[static_cast<std::size_t>(y)*r.width+x]=static_cast<std::uint8_t>(value);
+                r.samples[static_cast<std::size_t>(y)*r.width+x]=
+                    static_cast<std::uint8_t>(std::lround(sum*63.75F));
             }
             geometry=std::move(r);
         } else continue;
@@ -157,30 +183,11 @@ void preview(ImDrawList* d,const Output& sample,ImVec2 min,ImVec2 max,
                    img(541,123),img(512,103),img(443,199),
                    img(474,237),img(628,350),img(604,370),
                    img(140,650)},o.osd,false);
-    } else if (geometry=="polygon" || geometry=="mask" ||
-               geometry=="heatmap") {
-        if (geometry=="mask" && o.semantic=="sky") {
-            // Illustrative sky region outside the annotated object extent;
-            // not a decoded per-pixel sky segmentation.
-            const ImU32 c=rgba(o.osd.stroke.color,o.osd.alpha);
-            d->AddRectFilled(photoMin,{photoMax.x,a.y},c);
-            d->AddRectFilled({photoMin.x,b.y},photoMax,c);
-            d->AddRectFilled({photoMin.x,a.y},{a.x,b.y},c);
-            d->AddRectFilled({b.x,a.y},{photoMax.x,b.y},c);
-        } else if (geometry=="heatmap") {
-            for (int i=4;i>=1;--i)
-                d->AddCircleFilled(img(810,437),10.0F*i,
-                    rgba(o.osd.stroke.color,o.osd.alpha*0.13F));
-        } else {
-            const ImVec2 points[]={
-                img(520,325),img(713,249),img(915,455),
-                img(818,501),img(594,410)};
-            const float alpha=geometry=="mask"?o.osd.alpha:o.osd.fillAlpha;
-            d->AddConvexPolyFilled(points,5,rgba(geometry=="mask"?o.osd.stroke.color:o.osd.fill.value_or(o.osd.stroke.color),alpha));
-            if (geometry=="polygon")
-                outline(d,{points[0],points[1],points[2],points[3],
-                           points[4]},o.osd,true);
-        }
+    } else if (geometry=="polygon") {
+        const std::vector<ImVec2> points{
+            img(520,325),img(713,249),img(915,455),img(818,501),img(594,410)};
+        filledPath(d,points,o.osd);
+        outline(d,points,o.osd,true);
     } else if (geometry=="circle"||geometry=="ellipse") {
         const auto points=geometry=="circle"?ellipsePath(center,30,30):ellipsePath(center,50,25);
         if(o.osd.fill) filledPath(d,points,o.osd);

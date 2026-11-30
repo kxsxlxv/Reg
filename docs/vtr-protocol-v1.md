@@ -207,10 +207,15 @@ ascending z_order, then ID, then insertion order for items sharing an ID.
 Limits: 1024 items, 4096 points per path, 65536 total points, 512 bytes per text,
 8192 maximum dimension and 16 MiB aggregate raster samples. These are in-memory
 validation ceilings, not network allocation permissions. The reference ImGui
-adapter accepts at most 4096 visible raster cells in total; production-resolution
+adapter accepts at most 16384 visible raster cells in total; production-resolution
 raster composition requires a texture/GPU adapter. No CVM1 or live frame path is
 modified. Synthetic editor fixtures use a UI-only key/hash, never the live join.
 The mixed preview consumes the typed scene; raster-only editor previews use actual
 small U8 resources. Added standalone scene tests plus raster editor, composite
 editor, and pixel-level ordering/opacity/exact-key rejection snapshots. Polygon
 fill remains convex-only. Jetson adoption and hardware qualification are pending.
+
+The illustrative preview divides the software raster cell budget among visible
+raster outputs and uses the existing approximate reference contour for the sky
+example. Subcell sampling produces fractional coverage on synthetic boundaries;
+it does not imply ground-truth segmentation or production interpolation.

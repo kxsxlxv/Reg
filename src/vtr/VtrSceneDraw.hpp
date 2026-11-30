@@ -5,7 +5,7 @@
 namespace reg::vtr::draw {
 // Offline/reference raster adapter. Explicitly bounded: full-resolution
 // production raster resources need a texture/GPU adapter, never per-cell ImGui.
-inline constexpr std::size_t kReferenceRasterMaxCells=4096;
+inline constexpr std::size_t kReferenceRasterMaxCells=16384;
 inline bool sceneReference(ImDrawList* d,const Scene& scene,const Catalog& catalog,
                            media::FrameKey expected,ImVec2 min,ImVec2 max) {
     const auto plan=planScene(scene,catalog,expected);
@@ -35,7 +35,7 @@ inline bool sceneReference(ImDrawList* d,const Scene& scene,const Catalog& catal
         } else if(const auto* p=std::get_if<ScenePath>(&geometry)) {
             std::vector<ImVec2> points;points.reserve(p->points.size());
             for(auto v:p->points) points.push_back(map(v));
-            if(o.geometry=="polygon"&&o.osd.fill) filledPath(d,points,o.osd);
+            if(o.geometry=="polygon") filledPath(d,points,o.osd);
             outline(d,points,o.osd,o.geometry=="polygon");
             if(o.geometry=="arrow"&&o.osd.stroke.pattern!="none") {
                 const auto a=points.front(),b=points.back();

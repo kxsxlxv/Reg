@@ -35,6 +35,14 @@ int main() {
             std::numeric_limits<float>::quiet_NaN();},"NaN");
         reject([](auto& b){std::get<SceneBox>(b.items[0].geometry).label.assign(kSceneMaxTextBytes+1,'x');},"oversize text");
         reject([](auto& b){std::get<ScenePath>(b.items[2].geometry).points.resize(kSceneMaxPoints+1);},"oversize path");
+        reject([](auto& b){std::get<SceneBox>(b.items[0].geometry).label=std::string("A\0B",3);},"embedded NUL");
+        reject([](auto& b){std::get<SceneBox>(b.items[0].geometry).max.x=
+            std::numeric_limits<float>::infinity();},"infinity");
+        reject([](auto& b){
+            b.items.clear();
+            for(int i=0;i<17;++i)
+                b.items.push_back({20,ScenePath{std::vector<ScenePoint>(kSceneMaxPoints)}});
+        },"aggregate point budget");
         reject([](auto& b){std::get<SceneRaster>(b.items[1].geometry).samples.pop_back();},"short raster");
         reject([](auto& b){std::get<SceneRaster>(b.items[4].geometry).width=0;},"invalid hidden resource");
         reject([](auto& b){b.items.resize(kSceneMaxItems+1);},"too many items");
