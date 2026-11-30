@@ -1,5 +1,6 @@
 #include "vtr/VtrLegend.hpp"
 #include "vtr/VtrDraw.hpp"
+#include "vtr/VtrSceneDraw.hpp"
 #include "vtr/VtrPhoto.hpp"
 #include <imgui.h>
 
@@ -36,6 +37,49 @@ std::string sampleLabel(std::string text) {
     text=replace(std::move(text),"{producer}","NN");
     text=replace(std::move(text),"{origin}","Canny");
     return text;
+}
+// The scene below is synthetic UI evidence, never actual received CV data.
+Scene makePreviewScene(const Catalog& catalog) {
+    Scene scene{{1,1},catalog.hash,1536,804,{}};
+    for(const auto& o:catalog.outputs) {
+        SceneGeometry geometry;
+        if(o.geometry=="bbox") {
+            const bool roi=o.semantic=="search_region";
+            geometry=SceneBox{roi?ScenePoint{50,10}:ScenePoint{130,55},
+                roi?ScenePoint{1191,735}:ScenePoint{1111,671},sampleLabel(o.label.text)};
+        } else if(o.geometry=="line") geometry=ScenePath{{{155,660},{1105,65}}};
+        else if(o.geometry=="arrow") geometry=ScenePath{{{630,290},{915,460}}};
+        else if(o.geometry=="polyline") geometry=ScenePath{{{140,650},{153,665},{674,404},
+            {708,392},{866,471},{902,477},{920,457},{892,417},{768,323},
+            {1105,65},{1081,59},{758,256},{541,123},{512,103},{443,199},
+            {474,237},{628,350},{604,370},{140,650}}};
+        else if(o.geometry=="polygon") geometry=ScenePath{{{520,325},{713,249},{915,455},{818,501},{594,410}}};
+        else if(o.geometry=="circle"||o.geometry=="ellipse")
+            geometry=SceneEllipse{{660,365},o.geometry=="circle"?60.0F:100.0F,o.geometry=="circle"?60.0F:50.0F};
+        else if(o.geometry=="point") geometry=SceneMarker{{660,365}};
+        else if(o.geometry=="text") geometry=SceneText{{570,195},"ТЕКСТ OSD"};
+        else if(isRasterGeometry(o.geometry)) {
+            // Small actual U8 resource: 48 x 25 cells; full frame coordinates.
+            // Synthetic sky excludes the demo bbox; motion is a soft ellipse.
+            SceneRaster r{48,25,std::vector<std::uint8_t>(48*25)};
+            for(std::uint32_t y=0;y<r.height;++y) for(std::uint32_t x=0;x<r.width;++x) {
+                const float px=(x+0.5F)*1536.0F/r.width,py=(y+0.5F)*804.0F/r.height;
+                unsigned value=0;
+                if(o.geometry=="mask"&&o.semantic=="sky")
+                    value=(px<130||px>=1111||py<55||py>=671)?255:0;
+                else {
+                    const float dx=(px-760)/230,dy=(py-390)/145;
+                    const float rr=dx*dx+dy*dy;
+                    if(o.geometry=="heatmap") value=static_cast<unsigned>(255*std::clamp(1.0F-rr,0.0F,1.0F));
+                    else value=rr<=1?255:0;
+                }
+                r.samples[static_cast<std::size_t>(y)*r.width+x]=static_cast<std::uint8_t>(value);
+            }
+            geometry=std::move(r);
+        } else continue;
+        scene.items.push_back({o.id,std::move(geometry)});
+    }
+    return scene;
 }
 void preview(ImDrawList* d,const Output& sample,ImVec2 min,ImVec2 max,
              int background=0,float zoom=1.0F,const std::vector<Output>* layers=nullptr) {
@@ -151,7 +195,19 @@ void preview(ImDrawList* d,const Output& sample,ImVec2 min,ImVec2 max,
     }
     };
     if(layers) {
-        for(const auto* o:visibleOutputsInDrawOrder(*layers)) drawLayer(*o);
+        Catalog sceneCatalog;sceneCatalog.outputs=*layers;
+        // Local draft catalogue has no on-wire identity. Use a reserved UI-only
+        // hash and synthetic key; never put these scenes into live frame joins.
+        sceneCatalog.hash=1;
+        const auto scene=makePreviewScene(sceneCatalog);
+        if(!draw::sceneReference(d,scene,sceneCatalog,scene.key,photoMin,photoMax))
+            d->AddText({min.x+8,min.y+8},IM_COL32(255,115,100,255),"Сцена недоступна");
+    } else if(isRasterGeometry(sample.geometry)) {
+        Catalog sceneCatalog;sceneCatalog.hash=1;sceneCatalog.outputs={sample};
+        sceneCatalog.outputs.front().visible=true; // single-output style preview
+        const auto scene=makePreviewScene(sceneCatalog);
+        if(!draw::sceneReference(d,scene,sceneCatalog,scene.key,photoMin,photoMax))
+            d->AddText({min.x+8,min.y+8},IM_COL32(255,115,100,255),"Сцена недоступна");
     } else drawLayer(sample);
     d->PopClipRect();
 }
@@ -162,7 +218,8 @@ void drawBbox(ImDrawList* draw,const Box& style,ImVec2 min,ImVec2 max) {
 }
 
 LegendPage drawLegend(Catalog& catalog, std::string& error,
-                const std::filesystem::path& path, bool selectPrimitives, bool selectEditor) {
+                const std::filesystem::path& path, bool selectPrimitives, bool selectEditor,
+                std::uint16_t initialOutputId, bool initialCombined) {
     // Draft is deliberately independent of the active catalogue. No changes
     // reach disk or Outputs until Save succeeds. A reload invalidates drafts.
     struct EditorState {
@@ -322,7 +379,12 @@ LegendPage drawLegend(Catalog& catalog, std::string& error,
             editor.selected=index;editor.draft=catalog.outputs[static_cast<std::size_t>(index)];
             editor.dirty=false;editor.status.clear();
         };
-        if(editor.selected<0||editor.selected>=static_cast<int>(catalog.outputs.size())) select(0);
+        if(editor.selected<0||editor.selected>=static_cast<int>(catalog.outputs.size())) {
+            const auto initial=std::find_if(catalog.outputs.begin(),catalog.outputs.end(),
+                [&](const Output& output){return output.id==initialOutputId;});
+            select(initial==catalog.outputs.end()?0:static_cast<int>(initial-catalog.outputs.begin()));
+            editor.combined=initialCombined;
+        }
         ImGui::SetNextItemWidth(std::min(340.0F,ImGui::GetContentRegionAvail().x));
         if(ImGui::BeginCombo("Выход",editor.draft.key.c_str())) {
             for(int i=0;i<static_cast<int>(catalog.outputs.size());++i) {

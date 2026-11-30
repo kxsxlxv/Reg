@@ -191,3 +191,26 @@ raster controls. The editor hides irrelevant line controls for these geometries.
 No format bump, new TOML field, live raster decoding or transport is introduced.
 The catalogue tests cover mixed layer order, hidden and empty layers, raster style
 parse/save and invalid opacity. Jetson adoption and hardware parity remain pending.
+
+### In-memory scene and reference compositor (Reg-side)
+
+`VtrScene.hpp` defines a renderer-independent owned scene: existing
+`media::FrameKey`, catalogue hash, source dimensions, typed geometry and Output ID.
+Coordinates are source pixels. The catalogue remains the style authority. Raster
+resources are tightly packed full-frame U8 coverage/intensity, with zero
+transparent and 255 equal to configured opacity. No wire layout or network
+receiver is specified here. The scene planner rejects mismatching exact frame
+keys or catalogue hashes, unknown IDs, geometry mismatches, invalid finite
+coordinates/dimensions, malformed resource sizes and bounded-resource violations.
+Hidden resources are validated too. An empty scene is valid. Plan ordering is
+ascending z_order, then ID, then insertion order for items sharing an ID.
+Limits: 1024 items, 4096 points per path, 65536 total points, 512 bytes per text,
+8192 maximum dimension and 16 MiB aggregate raster samples. These are in-memory
+validation ceilings, not network allocation permissions. The reference ImGui
+adapter accepts at most 4096 visible raster cells in total; production-resolution
+raster composition requires a texture/GPU adapter. No CVM1 or live frame path is
+modified. Synthetic editor fixtures use a UI-only key/hash, never the live join.
+The mixed preview consumes the typed scene; raster-only editor previews use actual
+small U8 resources. Added standalone scene tests plus raster editor, composite
+editor, and pixel-level ordering/opacity/exact-key rejection snapshots. Polygon
+fill remains convex-only. Jetson adoption and hardware qualification are pending.

@@ -2,6 +2,7 @@
 // Uses SDL's software surface renderer, so no RTSP/Jetson/Vulkan/GPU needed.
 #include "vtr/VtrCatalog.hpp"
 #include "vtr/VtrLegend.hpp"
+#include "vtr/VtrSceneDraw.hpp"
 #include "vtr/VtrPhoto.hpp"
 #include "render/ImGuiTheme.hpp"
 
@@ -19,7 +20,7 @@
 int main(int argc,char** argv) {
     try {
         if (argc != 3 && argc != 4) {
-            std::fprintf(stderr,"usage: vtr_legend_snapshot config/vtr.toml output.bmp [primitives|raster|editor]\n");
+            std::fprintf(stderr,"usage: vtr_legend_snapshot config/vtr.toml output.bmp [primitives|raster|editor|raster-editor|composite|scene]\n");
             return 2;
         }
         auto catalog=reg::vtr::readCatalog(argv[1]);
@@ -30,7 +31,14 @@ int main(int argc,char** argv) {
         constexpr int w=1100,h=1560;
         const bool primitives=argc==4 && std::string(argv[3])=="primitives";
         const bool raster=argc==4 && std::string(argv[3])=="raster";
-        const bool editor=argc==4 && std::string(argv[3])=="editor";
+        const bool rasterEditor=argc==4 && std::string(argv[3])=="raster-editor";
+        const bool composite=argc==4 && std::string(argv[3])=="composite";
+        const bool sceneTest=argc==4 && std::string(argv[3])=="scene";
+        const bool editor=(argc==4 && std::string(argv[3])=="editor")||rasterEditor||composite;
+        if(composite) {
+            // A readable mixed fixture, not 14 coincident illustrative boxes.
+            for(auto& o:catalog.outputs) o.visible=o.id==1||o.id==10||o.id==11||o.id==12;
+        }
         SDL_Surface* surface=SDL_CreateSurface(w,h,SDL_PIXELFORMAT_RGBA32);
         if(!surface) { std::fprintf(stderr,"SDL_CreateSurface: %s\n",SDL_GetError());return 2; }
         SDL_Renderer* renderer=SDL_CreateSoftwareRenderer(surface);
@@ -61,7 +69,26 @@ int main(int argc,char** argv) {
         for (int frame = 0; frame < 4; ++frame) {
             ImGui_ImplSDLRenderer3_NewFrame();
             ImGui::NewFrame();
-            if(raster) {
+            if(sceneTest) {
+                using namespace reg::vtr;
+                Catalog c;c.hash=7;
+                Output box;box.id=1;box.geometry="bbox";box.zOrder=10;
+                box.box.stroke.pattern="none";box.box.fill={0,1,0};box.box.fillAlpha=1;
+                Output mask;mask.id=2;mask.geometry="mask";mask.zOrder=0;
+                mask.osd.stroke.color={1,0,0};mask.osd.alpha=0.5F;
+                c.outputs={mask,box};
+                Scene scene{{4,5},7,100,100,{{1,SceneBox{{25,25},{75,75},""}},
+                    {2,SceneRaster{2,2,{255,0,128,255}}}}};
+                auto* draw=ImGui::GetForegroundDrawList();
+                draw->AddText({100,65},IM_COL32_WHITE,"Raster below vector");
+                draw->AddText({400,65},IM_COL32_WHITE,"Raster above vector");
+                draw->AddText({700,65},IM_COL32_WHITE,"Wrong FrameKey: empty");
+                if(!reg::vtr::draw::sceneReference(draw,scene,c,scene.key,{100,100},{300,300})) return 3;
+                c.outputs[0].zOrder=20;
+                if(!reg::vtr::draw::sceneReference(draw,scene,c,scene.key,{400,100},{600,300})) return 3;
+                if(reg::vtr::draw::sceneReference(draw,scene,c,{4,6},{700,100},{900,300})) return 3;
+                legendVisible=true;
+            } else if(raster) {
                 // Exercise actual ImGui/SDL raster output, not just vertices.
                 // Use exact integer/half-pixel centers for each width.
                 auto* draw=ImGui::GetForegroundDrawList();
@@ -104,7 +131,8 @@ int main(int argc,char** argv) {
                                         ImGuiTabItemFlags_SetSelected)) {
                     legendVisible = true;
                     std::string error;
-                    visiblePage=reg::vtr::drawLegend(catalog,error,argv[1],primitives,editor);
+                    visiblePage=reg::vtr::drawLegend(catalog,error,argv[1],primitives,editor,
+                        (rasterEditor||composite)?10:0,composite);
                     ImGui::EndTabItem();
                 } else {
                     legendVisible = false;
@@ -130,13 +158,29 @@ int main(int argc,char** argv) {
             }
         }
         const auto expectedPage=editor?reg::vtr::LegendPage::Editor:(primitives?reg::vtr::LegendPage::Primitives:reg::vtr::LegendPage::Outputs);
-        if (!legendVisible || (!raster && visiblePage!=expectedPage)) {
+        if (!legendVisible || (!raster && !sceneTest && visiblePage!=expectedPage)) {
             std::fprintf(stderr,"VTR tab was never visible; rejecting blank screenshot\n");
             return 3;
         }
         // Count pixels differing from the normal ImGui background in the
         // interior, ignoring borders. A blank shot must fail CI, not pass.
         const auto* pixels=static_cast<const std::uint8_t*>(surface->pixels);
+        if(sceneTest) {
+            const auto color=[&](int x,int y,int r,int g,int b) {
+                const auto* p=pixels+static_cast<std::size_t>(y)*surface->pitch+static_cast<std::size_t>(x)*4;
+                if(std::abs(int(p[0])-r)>4||std::abs(int(p[1])-g)>4||std::abs(int(p[2])-b)>4) {
+                    std::fprintf(stderr,"Scene pixel %d,%d = %d,%d,%d expected %d,%d,%d\n",x,y,p[0],p[1],p[2],r,g,b);
+                    return false;
+                }
+                return true;
+            };
+            // Same geometry, different z-order; partial coverage, transparent
+            // cell and exact-key rejection are independently sampled.
+            if(!color(175,175,0,255,0)||!color(475,175,128,127,0)||
+               !color(125,125,137,11,15)||!color(125,275,77,16,22)||
+               !color(275,125,18,22,30)||!color(775,175,18,22,30)) return 3;
+            std::puts("VTR mixed scene raster/vector pixel regression PASS");
+        }
         if(raster) {
             // RGBA32 guarantees byte order R,G,B,A. Check the entire
             // reference stroke, not just a few sample pixels.
@@ -203,7 +247,7 @@ int main(int argc,char** argv) {
             }
         }
         std::printf("VTR screenshot pixel diversity=%zu (sampled)\n",varied);
-        if (!raster && varied<1500) {
+        if (!raster && !sceneTest && varied<1500) {
             std::fprintf(stderr,"VTR screenshot blank; failing visual smoke test\n");
             return 3;
         }

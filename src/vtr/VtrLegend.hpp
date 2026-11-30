@@ -11,5 +11,6 @@ namespace reg::vtr {
 void drawBbox(ImDrawList* draw,const Box& style,ImVec2 min,ImVec2 max);
 enum class LegendPage { None, Outputs, Primitives, Editor };
 LegendPage drawLegend(Catalog& catalog, std::string& error,
-                const std::filesystem::path& path, bool selectPrimitives = false, bool selectEditor = false);
+                const std::filesystem::path& path, bool selectPrimitives = false, bool selectEditor = false,
+                std::uint16_t initialOutputId = 0, bool initialCombined = false);
 } // namespace reg::vtr

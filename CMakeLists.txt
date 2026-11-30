@@ -702,6 +702,9 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(tomlplusplus)
 
 if(REG_BUILD_TESTS)
+    add_executable(reg_vtr_scene_tests tests/vtr_scene_tests.cpp)
+    target_include_directories(reg_vtr_scene_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    add_test(NAME vtr_scene COMMAND reg_vtr_scene_tests)
     add_executable(reg_vtr_catalog_tests
         tests/vtr_catalog_tests.cpp src/vtr/VtrCatalog.cpp)
     target_include_directories(reg_vtr_catalog_tests PRIVATE
@@ -879,6 +882,18 @@ if(REG_BUILD_TESTS AND WIN32)
         COMMAND reg_vtr_legend_snapshot
             "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml"
             "${CMAKE_CURRENT_BINARY_DIR}/vtr-editor-preview.bmp" editor)
+    add_test(NAME vtr_raster_editor_snapshot
+        COMMAND reg_vtr_legend_snapshot
+            "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml"
+            "${CMAKE_CURRENT_BINARY_DIR}/vtr-raster-editor-preview.bmp" raster-editor)
+    add_test(NAME vtr_composite_snapshot
+        COMMAND reg_vtr_legend_snapshot
+            "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml"
+            "${CMAKE_CURRENT_BINARY_DIR}/vtr-composite-preview.bmp" composite)
+    add_test(NAME vtr_scene_raster
+        COMMAND reg_vtr_legend_snapshot
+            "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml"
+            "${CMAKE_CURRENT_BINARY_DIR}/vtr-scene-raster.bmp" scene)
 endif()
 
 add_executable(reg_launcher WIN32
