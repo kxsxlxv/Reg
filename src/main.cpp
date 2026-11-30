@@ -12,6 +12,8 @@
 #include "metadata/MetadataReceiver.hpp"
 #include "metadata/MetadataStore.hpp"
 #include "metadata/TrackHistory.hpp"
+#include "vtr/VtrUdpInput.hpp"
+#include "metadata/PacketSequenceTracker.hpp"
 #include "platform/SDLPlatform.hpp"
 #include "render/ImGuiOverlayRenderer.hpp"
 #include "render/ImGuiTelemetryRenderer.hpp"
@@ -278,9 +280,19 @@ int runApplication(
             std::chrono::milliseconds{options.overlayDelayMs},
             64);
         reg::metadata::MetadataStore metadataStore(512);
-        reg::video::FrameSynchronizer synchronizer(
-            overlayFrames,
-            metadataStore);
+        std::optional<reg::vtr::Catalog> vtrCatalog;
+        std::unique_ptr<reg::vtr::UdpInput> vtrInput;
+        if(options.vtrSession&&(options.overlayEnabled||options.telemetryEnabled)){
+            vtrCatalog=reg::vtr::readCatalog(options.vtrCatalog);
+            vtrInput=std::make_unique<reg::vtr::UdpInput>(
+                options.metadataBindAddress,options.metadataPort,*vtrCatalog,options.vtrSession);
+        }
+        reg::video::FrameSynchronizer synchronizer=vtrInput
+            ?reg::video::FrameSynchronizer(overlayFrames,vtrInput->store())
+            :reg::video::FrameSynchronizer(overlayFrames,metadataStore);
+        const auto clearMetadata=[&]{
+            if(vtrInput)vtrInput->store().clear();else metadataStore.clear();
+        };
 
         reg::vulkan::VideoRenderer rawRenderer(vulkan, true);
         auto rawSignalRenderer =
@@ -354,8 +366,8 @@ int runApplication(
         std::atomic<std::int64_t> lastAcceptedMetadataNs{0};
 
         std::unique_ptr<reg::metadata::MetadataReceiver> metadataReceiver;
-        // The GT/CV timeline uses accepted CVM1 even when Overlay is hidden.
-        if (options.overlayEnabled || options.telemetryEnabled) {
+        // Temporary mutually exclusive legacy baseline during cutover.
+        if (!vtrInput && (options.overlayEnabled || options.telemetryEnabled)) {
             metadataReceiver =
                 std::make_unique<reg::metadata::MetadataReceiver>(
                     metadataStore,
@@ -382,6 +394,23 @@ int runApplication(
                     });
         }
 
+        std::atomic_uint64_t vtrAccepted{0},vtrTargets{0},vtrStoreDuplicates{0},vtrStoreRejected{0},
+            vtrSequenceGaps{0},vtrOutOfOrder{0};
+        const auto readReceiverStats=[&] {
+            if(metadataReceiver)return metadataReceiver->stats();
+            reg::metadata::MetadataReceiverStats result{};
+            if(vtrInput){
+                const auto s=vtrInput->stats();
+                result.packetsReceived=s.datagrams;
+                result.packetsInvalid=s.invalid+s.foreignSession+s.conflict+vtrStoreRejected.load();
+                result.framesDecoded=s.completed;result.framesAccepted=vtrAccepted.load();
+                result.targetsAccepted=vtrTargets.load();
+                result.packetDuplicates=s.duplicate;result.frameDuplicates=vtrStoreDuplicates.load();
+                result.sequenceGaps=vtrSequenceGaps.load();result.packetsOutOfOrder=vtrOutOfOrder.load();
+                result.storeEvictions=vtrInput->store().evictions();
+            }
+            return result;
+        };
         std::atomic_uint64_t demuxedVideoPackets{0};
         std::atomic_uint64_t decodedFrames{0};
         std::atomic_uint64_t identityPresentFrames{0};
@@ -436,7 +465,7 @@ int runApplication(
                                         reg::media::GtStatus::Missing,
                                         std::memory_order_relaxed);
                                     overlayFrames.clear();
-                                    metadataStore.clear();
+                                    clearMetadata();
                                     telemetryModel.resetGtRanges();
                                     gtMapWorker.reset();
                                     exactSyncDiagnostics.clearPending();
@@ -783,10 +812,28 @@ int runApplication(
         });
 
         std::jthread metadataThread;
-        if (metadataReceiver) {
-            metadataThread = std::jthread([&] {
+        if (metadataReceiver||vtrInput) {
+            metadataThread = std::jthread([&](std::stop_token stop) {
                 try {
-                    metadataReceiver->run();
+                    if(vtrInput){
+                        reg::metadata::PacketSequenceTracker sequences;
+                        while(!stop.stop_requested()&&!shutdownRequested.load(std::memory_order_acquire)){
+                            reg::vtr::FramePtr accepted;
+                            const auto status=vtrInput->poll(&accepted);
+                            if(!status)continue;
+                            if(*status==reg::vtr::StoreResult::Duplicate){++vtrStoreDuplicates;continue;}
+                            if(!accepted){++vtrStoreRejected;continue;}
+                            const auto seq=sequences.observe(accepted->sequence);
+                            vtrSequenceGaps.fetch_add(seq.missingBefore);
+                            if(seq.outOfOrder)++vtrOutOfOrder;
+                            ++vtrAccepted;
+                            const auto count=reg::vtr::benchmarkObservations(*accepted,*vtrCatalog).size();
+                            vtrTargets.fetch_add(count);
+                            lastAcceptedMetadataNs.store(steadyNowNs(),std::memory_order_release);
+                            exactSyncDiagnostics.metadataAccepted(accepted->scene.key,accepted->receivedAt,count);
+                            telemetryModel.observeVtrForGt(*accepted,*vtrCatalog);
+                        }
+                    }else metadataReceiver->run();
                 } catch (...) {
                     const std::exception_ptr error =
                         std::current_exception();
@@ -1045,7 +1092,7 @@ int runApplication(
                     // render-thread cleanup is acknowledged.
                     rawMailbox.clear();
                     overlayFrames.clear();
-                    metadataStore.clear();
+                    clearMetadata();
                     exactSyncDiagnostics.clearPending();
                     lastAcceptedMetadataNs.store(
                         0,
@@ -1122,7 +1169,7 @@ int runApplication(
                     } else {
                         rawMailbox.clear();
                         overlayFrames.clear();
-                        metadataStore.clear();
+                        clearMetadata();
                         exactSyncDiagnostics.clearPending();
                         pendingOverlayFrame.reset();
                         lastRawPresented.reset();
@@ -1145,17 +1192,17 @@ int runApplication(
                     if (cvSignalPresent) {
                         telemetryModel.log(
                             reg::telemetry::Severity::Info,
-                            "CVM1 / Jetson signal restored");
+                            "CV / Jetson signal restored");
                     } else if (signalPresent) {
                         overlayFrames.clear();
-                        metadataStore.clear();
+                        clearMetadata();
                         exactSyncDiagnostics.clearPending();
                         pendingOverlayFrame.reset();
                         trackHistory.clear();
                         telemetryModel.clearTargets();
                         telemetryModel.log(
                             reg::telemetry::Severity::Warning,
-                            "NO SIGNAL: CVM1 metadata is not arriving");
+                            "NO SIGNAL: CV metadata is not arriving");
                     }
                 }
 
@@ -1455,24 +1502,24 @@ int runApplication(
                                             reg::video::SyncDecisionType::Present &&
                                         decision.frame) {
                                         const auto& pair = *decision.frame;
-                                        if (!exactSyncDiagnostics.exactPair(
-                                                pair.buffered.key,
-                                                *pair.metadata,
-                                                pair.buffered.decodedAt,
-                                                pair.buffered.deadline,
-                                                std::chrono::steady_clock::now())) {
+                                        const auto matchedAt=std::chrono::steady_clock::now();
+                                        const bool exact=pair.vtrFrame
+                                            ?exactSyncDiagnostics.exactPair(pair.buffered.key,pair.vtrFrame->scene.key,
+                                                pair.vtrFrame->receivedAt,reg::vtr::benchmarkObservations(*pair.vtrFrame,*vtrCatalog).size(),
+                                                pair.buffered.decodedAt,pair.buffered.deadline,matchedAt)
+                                            :exactSyncDiagnostics.exactPair(pair.buffered.key,*pair.metadata,
+                                                pair.buffered.decodedAt,pair.buffered.deadline,matchedAt);
+                                        if (!exact) {
                                             telemetryModel.log(
                                                 reg::telemetry::Severity::Error,
-                                                "Exact Sync: rejected mismatched video/CVM1 keys");
+                                                "Exact Sync: rejected mismatched video/CV keys");
                                             didWork = true;
                                             continue;
                                         }
-                                        trackHistory.update(
-                                            *decision.frame->metadata,
-                                            std::chrono::steady_clock::now());
-
-                                        telemetryModel.setTargets(
-                                            *decision.frame->metadata);
+                                        if(pair.metadata){
+                                            trackHistory.update(*pair.metadata,matchedAt);
+                                            telemetryModel.setTargets(*pair.metadata);
+                                        }
 
                                         pendingOverlayFrame =
                                             std::move(*decision.frame);
@@ -1496,15 +1543,16 @@ int runApplication(
                                     extent.width,
                                     extent.height);
 
-                                const reg::render::OverlayScene scene =
-                                    overlayBuilder.build(
-                                        *synchronized.metadata,
-                                        trackHistory,
-                                        transform);
-
-                                overlaySceneRenderer->prepare(
-                                    scene,
-                                    overlayWindow->swapchain());
+                                if(synchronized.vtrFrame){
+                                    if(!overlaySceneRenderer->prepareVtr(synchronized.vtrFrame->scene,*vtrCatalog,
+                                        synchronized.buffered.key,transform,overlayWindow->swapchain())){
+                                        telemetryModel.log(reg::telemetry::Severity::Error,"VTR scene rejected by renderer");
+                                        pendingOverlayFrame.reset();continue;
+                                    }
+                                }else{
+                                    const auto scene=overlayBuilder.build(*synchronized.metadata,trackHistory,transform);
+                                    overlaySceneRenderer->prepare(scene,overlayWindow->swapchain());
+                                }
 
                                 bool overlayPresented = false;
 
@@ -1520,7 +1568,7 @@ int runApplication(
 
                                     pendingOverlayFrame.reset();
                                     overlayFrames.clear();
-                                    metadataStore.clear();
+                                    clearMetadata();
                                     exactSyncDiagnostics.clearPending();
                                     trackHistory.clear();
                                     telemetryModel.clearTargets();
@@ -1547,7 +1595,7 @@ int runApplication(
                                             << " frame="
                                             << synchronized.buffered.key.frameId
                                             << " metadata_sequence="
-                                            << synchronized.metadata->sequence
+                                            << (synchronized.vtrFrame?synchronized.vtrFrame->sequence:synchronized.metadata->sequence)
                                             << '\n';
                                     }
 
@@ -1580,13 +1628,8 @@ int runApplication(
                     diagnosticRuntime &&
                     telemetryNow >= nextDiagnosticCountersAt;
                 if (renderTelemetryNow || sampleApiNow) {
-                    reg::metadata::MetadataReceiverStats
-                        receiverStats{};
-
-                    if (metadataReceiver) {
-                        receiverStats =
-                            metadataReceiver->stats();
-                    }
+                    const auto receiverStats=readReceiverStats();
+                    const auto vtrStats=vtrInput?vtrInput->stats():reg::vtr::ReceiverStats{};
 
                     reg::recorder::BlackboxRecorderStats
                         recorderStats{};
@@ -1745,9 +1788,14 @@ int runApplication(
                             .overlayBufferDepth =
                                 overlayFrames.size(),
                             .metadataStoreDepth =
-                                metadataStore.size(),
+                                vtrInput?vtrInput->store().size():metadataStore.size(),
                             .recorderQueueDepth =
                                 recorderStats.queueDepth,
+                            .vtrActive = static_cast<bool>(vtrInput),
+                            .vtrCatalogHash = vtrCatalog?vtrCatalog->hash:0,
+                            .vtrExpired = vtrStats.expired,
+                            .vtrReassemblyEvictions = vtrStats.evicted,
+                            .vtrStoreBytes = vtrInput?vtrInput->store().bytes():0,
                         },
                         telemetryNow);
 
@@ -1867,7 +1915,7 @@ int runApplication(
         }
 
         if (options.overlayEnabled) {
-            const auto receiverStats = metadataReceiver->stats();
+            const auto receiverStats = readReceiverStats();
 
             std::cout
                 << "[probe] overlay presented frames: "

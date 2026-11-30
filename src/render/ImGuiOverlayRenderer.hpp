@@ -2,6 +2,7 @@
 
 #include "render/OverlayPrimitives.hpp"
 #include "render/VideoOverlayRecorder.hpp"
+#include "vtr/VtrScene.hpp"
 
 #include <memory>
 
@@ -24,6 +25,10 @@ public:
 
     void prepare(
         const OverlayScene& scene,
+        const vulkan::Swapchain& swapchain);
+
+    bool prepareVtr(const vtr::Scene& scene,const vtr::Catalog& catalog,
+        media::FrameKey expected,const video::VideoTransform& transform,
         const vulkan::Swapchain& swapchain);
 
     // Prepares a centered Material Symbols + Roboto no-signal indication. The

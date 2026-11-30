@@ -29,6 +29,9 @@ struct CommandLineOptions {
 
     std::string metadataBindAddress{"0.0.0.0"};
     std::uint16_t metadataPort{50010};
+    // Temporary exclusive cutover qualification switch. 0 is old baseline.
+    std::uint64_t vtrSession{};
+    std::string vtrCatalog{"config/vtr.toml"};
     int overlayDelayMs{150};
     bool overlayEnabled{true};
 

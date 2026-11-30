@@ -1,6 +1,7 @@
 #include "render/ImGuiOverlayRenderer.hpp"
 
 #include "render/ImGuiTheme.hpp"
+#include "vtr/VtrSceneDraw.hpp"
 #include "vulkan/Swapchain.hpp"
 #include "vulkan/VulkanContext.hpp"
 #include "vulkan/VulkanError.hpp"
@@ -539,6 +540,13 @@ void ImGuiOverlayRenderer::prepare(
         drawScenePrimitive(drawList, primitive);
     }
     impl_->endFrame();
+}
+
+bool ImGuiOverlayRenderer::prepareVtr(const vtr::Scene& scene,const vtr::Catalog& catalog,
+    media::FrameKey expected,const video::VideoTransform& transform,const vulkan::Swapchain& swapchain) {
+    auto* list=impl_->beginFrame(swapchain);
+    const bool ok=vtr::draw::sceneVideo(list,scene,catalog,expected,transform);
+    impl_->endFrame();return ok;
 }
 
 void ImGuiOverlayRenderer::prepareNoSignal(

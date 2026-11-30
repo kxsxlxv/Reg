@@ -5,6 +5,10 @@
 #include "vtr/VtrSceneDraw.hpp"
 #include "vtr/VtrPhoto.hpp"
 #include "render/ImGuiTheme.hpp"
+#include "vtr/VtrUdpInput.hpp"
+#include "platform/UdpSender.hpp"
+#include "render/GtRangeDashboard.hpp"
+#include <implot.h>
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -20,7 +24,7 @@
 int main(int argc,char** argv) {
     try {
         if (argc != 3 && argc != 4) {
-            std::fprintf(stderr,"usage: vtr_legend_snapshot config/vtr.toml output.bmp [primitives|raster|editor|raster-editor|composite|scene]\n");
+            std::fprintf(stderr,"usage: vtr_legend_snapshot config/vtr.toml output.bmp [primitives|raster|editor|raster-editor|composite|scene|live|gt]\n");
             return 2;
         }
         auto catalog=reg::vtr::readCatalog(argv[1]);
@@ -34,6 +38,8 @@ int main(int argc,char** argv) {
         const bool rasterEditor=argc==4 && std::string(argv[3])=="raster-editor";
         const bool composite=argc==4 && std::string(argv[3])=="composite";
         const bool sceneTest=argc==4 && std::string(argv[3])=="scene";
+        const bool live=argc==4 && std::string(argv[3])=="live";
+        const bool gt=argc==4 && std::string(argv[3])=="gt";
         const bool editor=(argc==4 && std::string(argv[3])=="editor")||rasterEditor||composite;
         if(composite) {
             // A readable mixed fixture, not 14 coincident illustrative boxes.
@@ -43,8 +49,61 @@ int main(int argc,char** argv) {
         if(!surface) { std::fprintf(stderr,"SDL_CreateSurface: %s\n",SDL_GetError());return 2; }
         SDL_Renderer* renderer=SDL_CreateSoftwareRenderer(surface);
         if(!renderer) { std::fprintf(stderr,"SDL_CreateSoftwareRenderer: %s\n",SDL_GetError());return 2; }
+        // Receive the exact same frame through the native socket input before
+        // capturing the real live draw path on the offline backend.
+        reg::vtr::Catalog liveCatalog;liveCatalog.hash=9;
+        reg::vtr::FramePtr liveFrame;
+        if(live){
+            using namespace reg::vtr;
+            Output b;b.id=1;b.geometry="bbox";b.zOrder=10;
+            b.box.stroke.color={0,1,0};b.box.stroke.width=4;b.label.show=true;
+            b.label.backgroundAlpha=1;
+            Output mask;mask.id=2;mask.geometry="mask";mask.osd.stroke.color={1,0,0};mask.osd.alpha=.5F;
+            liveCatalog.outputs={mask,b};
+            Frame f;f.sessionId=9;
+            f.scene={{9,1},9,1920,1080,{{1,SceneBox{{480,270},{1440,810},"VTR exact frame"}},
+                {2,SceneRaster{1920,1080,std::vector<std::uint8_t>(1920*1080,255)}}}};
+            UdpInput input("127.0.0.1",0,liveCatalog,9,500);
+            reg::platform::UdpSender source("127.0.0.1",input.localPort());
+            for(const auto& packet:wire::fragment(f,liveCatalog)){
+                if(!source.trySend(packet))return 3;
+                input.poll();
+            }
+            liveFrame=input.store().take(f.scene.key);
+            if(!liveFrame)return 3;
+        }
+        reg::telemetry::GtRangeHistory history;
+        const auto gtAnchor=std::chrono::steady_clock::now();
+        if(gt){
+            using namespace reg::vtr;
+            Catalog c;c.hash=10;
+            Output a;a.id=1;a.key="channel_a";a.geometry="bbox";a.benchmark="bbox_iou";a.visible=false;
+            a.box.stroke.color={1,.55F,.2F};Output b=a;b.id=2;b.key="channel_b";b.visible=true;
+            b.box.stroke.color={.2F,1,.6F};b.box.stroke.pattern="dashed";
+            c.outputs={a,b};
+            for(unsigned i=0;i<80;++i){
+                auto time=gtAnchor-std::chrono::milliseconds((79-i)*500);
+                reg::media::GtMetadata g;g.status=reg::media::GtStatus::Ready;g.source.key={3,i+1};
+                g.videoWidth=1920;g.videoHeight=1080;
+                reg::media::GtObject o;o.id="GT-01";o.visible=true;o.validBox=true;o.validRange=true;
+                o.xyxyVideo={500,300,700,450};o.rangeM=800-i*4.0;g.objects.push_back(o);
+                history.observeGt(g,time);
+                Frame f;f.sessionId=4;f.receivedAt=time;f.scene={g.source.key,c.hash,1920,1080,{}};
+                if(i%4==0||i%4==1){f.scene.items.push_back({1,SceneBox{{500,300},{700,450},"A"}});
+                    f.observations.push_back({0,1,0,IdScope::FrameLocal,Lifecycle::Unspecified,GeometryState::Observed,true,false,false,.8F});}
+                if(i%4==0||i%4==2){auto index=static_cast<std::uint32_t>(f.scene.items.size());
+                    f.scene.items.push_back({2,SceneBox{{500,300},{700,450},"B"}});
+                    f.observations.push_back({index,2,0,IdScope::Persistent,Lifecycle::Confirmed,GeometryState::Observed,true,false,false,.9F});}
+                history.observeVtr(f,c);
+            }
+            if(history.diagnostics().matchedTargets!=80||history.diagnostics().joinedFrames!=80)return 3;
+        }
+        const auto gtTracks=history.snapshot(gtAnchor);
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
+        if(gt)ImPlot::CreateContext();
+        reg::render::GtRangeDashboard dashboard;
+        reg::render::GtRangeViewSettings gtView;
         ImGuiIO& io=ImGui::GetIO();
         io.IniFilename=nullptr;
         io.DisplaySize={static_cast<float>(w),static_cast<float>(h)};
@@ -69,7 +128,25 @@ int main(int argc,char** argv) {
         for (int frame = 0; frame < 4; ++frame) {
             ImGui_ImplSDLRenderer3_NewFrame();
             ImGui::NewFrame();
-            if(sceneTest) {
+            if(live){
+                auto* draw=ImGui::GetForegroundDrawList();
+                const reg::video::VideoTransform transform(1920,1080,w,h);
+                const auto v=transform.viewport();
+                draw->AddRectFilled({v.x,v.y},{v.x+v.width,v.y+v.height},IM_COL32(18,22,30,255));
+                if(!reg::vtr::draw::sceneVideo(draw,liveFrame->scene,liveCatalog,liveFrame->scene.key,transform))return 3;
+                draw->AddText({20,20},IM_COL32_WHITE,"Live VTR draw path / UDP / 1920x1080");
+                draw->AddText({20,45},IM_COL32_WHITE,"Full-HD mask (bounded display sampling), letterbox, BBOX");
+                legendVisible=true;
+            }else if(gt){
+                ImGui::SetNextWindowPos({0,0},ImGuiCond_Always);
+                ImGui::SetNextWindowSize({static_cast<float>(w),static_cast<float>(h)},ImGuiCond_Always);
+                ImGui::Begin("VTR GT",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoSavedSettings);
+                ImGui::TextUnformatted("VTR / GT: two benchmark outputs");
+                ImGui::TextColored({1,.55F,.2F,1},"#1 channel_a (OSD hidden)");
+                ImGui::SameLine();ImGui::TextColored({.2F,1,.6F,1},"#2 channel_b");
+                dashboard.draw(gtTracks,{},history.diagnostics(),gtAnchor,false,gtView);
+                ImGui::End();legendVisible=true;
+            }else if(sceneTest) {
                 using namespace reg::vtr;
                 Catalog c;c.hash=7;
                 Output box;box.id=1;box.geometry="bbox";box.zOrder=10;
@@ -158,13 +235,31 @@ int main(int argc,char** argv) {
             }
         }
         const auto expectedPage=editor?reg::vtr::LegendPage::Editor:(primitives?reg::vtr::LegendPage::Primitives:reg::vtr::LegendPage::Outputs);
-        if (!legendVisible || (!raster && !sceneTest && visiblePage!=expectedPage)) {
+        if (!legendVisible || (!raster && !sceneTest && !live && !gt && visiblePage!=expectedPage)) {
             std::fprintf(stderr,"VTR tab was never visible; rejecting blank screenshot\n");
             return 3;
         }
         // Count pixels differing from the normal ImGui background in the
         // interior, ignoring borders. A blank shot must fail CI, not pass.
         const auto* pixels=static_cast<const std::uint8_t*>(surface->pixels);
+        if(live){
+            const auto rgb=[&](int x,int y,int r,int g,int b){
+                const auto* p=pixels+static_cast<std::size_t>(y)*surface->pitch+static_cast<std::size_t>(x)*4;
+                return std::abs(int(p[0])-r)<=4&&std::abs(int(p[1])-g)<=4&&std::abs(int(p[2])-b)<=4;
+            };
+            if(!rgb(50,300,18,22,30)||!rgb(50,600,137,11,15)||!rgb(275,780,0,255,0))return 3;
+        }
+        if(gt){
+            // Distinct colors must actually reach the plot interior, not
+            // merely the labels above it. Tolerate backend quantization.
+            std::size_t orange=0,green=0;
+            for(int y=100;y<h-40;++y)for(int x=70;x<w-30;++x){
+                const auto* p=pixels+static_cast<std::size_t>(y)*surface->pitch+static_cast<std::size_t>(x)*4;
+                if(p[0]>220&&p[1]>100&&p[1]<180&&p[2]<80)++orange;
+                if(p[0]<90&&p[1]>210&&p[2]>100&&p[2]<190)++green;
+            }
+            if(orange<20||green<20)return 3;
+        }
         if(sceneTest) {
             const auto color=[&](int x,int y,int r,int g,int b) {
                 const auto* p=pixels+static_cast<std::size_t>(y)*surface->pitch+static_cast<std::size_t>(x)*4;
@@ -247,7 +342,7 @@ int main(int argc,char** argv) {
             }
         }
         std::printf("VTR screenshot pixel diversity=%zu (sampled)\n",varied);
-        if (!raster && !sceneTest && varied<1500) {
+        if (!raster && !sceneTest && !live && varied<1500) {
             std::fprintf(stderr,"VTR screenshot blank; failing visual smoke test\n");
             return 3;
         }
@@ -256,6 +351,7 @@ int main(int argc,char** argv) {
             return 2;
         }
         ImGui_ImplSDLRenderer3_Shutdown();
+        if(gt)ImPlot::DestroyContext();
         ImGui::DestroyContext();
         SDL_DestroyRenderer(renderer);
         SDL_DestroySurface(surface);

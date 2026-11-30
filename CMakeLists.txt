@@ -236,6 +236,8 @@ add_executable(reg_probe
     src/render/GtRangeDashboard.cpp
     src/render/Cvm1SemanticStyleConfig.cpp
     src/vtr/VtrCatalog.cpp
+    src/vtr/VtrWire.cpp
+    src/vtr/VtrReceiver.cpp
     src/vtr/VtrLegend.cpp
     src/vtr/VtrPhoto.cpp
     src/telemetry/TelemetryModel.cpp
@@ -861,12 +863,16 @@ if(REG_BUILD_TESTS AND WIN32)
         src/vtr/VtrCatalog.cpp
         src/vtr/VtrLegend.cpp
         src/vtr/VtrPhoto.cpp
+        src/video/VideoTransform.cpp
+        src/vtr/VtrWire.cpp src/vtr/VtrReceiver.cpp
+        src/platform/UdpSocket.cpp src/platform/UdpSender.cpp
+        src/render/GtRangeDashboard.cpp
         src/render/ImGuiTheme.cpp)
     target_include_directories(reg_vtr_legend_snapshot PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/src" "${REG_ZSTD_INCLUDE_DIR}")
     target_link_libraries(reg_vtr_legend_snapshot PRIVATE
-        reg_launcher_imgui tomlplusplus::tomlplusplus SDL3::SDL3
-        ${REG_ZSTD_LIBRARY})
+        reg_launcher_imgui reg_implot tomlplusplus::tomlplusplus SDL3::SDL3
+        nlohmann_json::nlohmann_json ws2_32 ${REG_ZSTD_LIBRARY})
     target_compile_definitions(reg_vtr_legend_snapshot PRIVATE
         REG_FONT_DIR="${REG_FONT_OUTPUT_DIR}")
     add_custom_command(TARGET reg_vtr_legend_snapshot POST_BUILD
@@ -902,6 +908,14 @@ if(REG_BUILD_TESTS AND WIN32)
         COMMAND reg_vtr_legend_snapshot
             "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml"
             "${CMAKE_CURRENT_BINARY_DIR}/vtr-scene-raster.bmp" scene)
+    add_test(NAME vtr_live_overlay_snapshot
+        COMMAND reg_vtr_legend_snapshot
+            "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml"
+            "${CMAKE_CURRENT_BINARY_DIR}/vtr-live-overlay.bmp" live)
+    add_test(NAME vtr_gt_snapshot
+        COMMAND reg_vtr_legend_snapshot
+            "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml"
+            "${CMAKE_CURRENT_BINARY_DIR}/vtr-gt-preview.bmp" gt)
 endif()
 
 add_executable(reg_launcher WIN32

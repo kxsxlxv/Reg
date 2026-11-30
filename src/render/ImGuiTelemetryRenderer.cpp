@@ -1126,11 +1126,11 @@ std::string localizeEventMessage(std::string_view message) {
     if (message == "NO SIGNAL: decoded video is not arriving") {
         return "НЕТ СИГНАЛА: декодированное видео не поступает";
     }
-    if (message == "CVM1 / Jetson signal restored") {
-        return "Сигнал CVM1 / Jetson восстановлен";
+    if (message == "CV / Jetson signal restored") {
+        return "Сигнал CV / Jetson восстановлен";
     }
-    if (message == "NO SIGNAL: CVM1 metadata is not arriving") {
-        return "НЕТ СИГНАЛА: метаданные CVM1 не поступают";
+    if (message == "NO SIGNAL: CV metadata is not arriving") {
+        return "НЕТ СИГНАЛА: метаданные CV не поступают";
     }
     if (message.starts_with("Raw surface lost: ")) {
         constexpr std::string_view prefix = "Raw surface lost: ";
@@ -1212,15 +1212,15 @@ void drawExactSyncDiagnostics(const telemetry::Counters& counters) {
         return;
     }
 
-    drawPipelineSectionHeader("EXACT SYNC / VIDEO + CVM1", kAccentBlue);
+    drawPipelineSectionHeader(counters.vtrActive?"EXACT SYNC / VIDEO + VTR":"EXACT SYNC / VIDEO + CV", kAccentBlue);
     if (!counters.videoSignalPresent) {
         ImGui::TextColored(kWarningAmber, "ОЖИДАНИЕ ВИДЕО");
     } else if (!counters.cvSignalPresent) {
         ImGui::TextColored(
-            kWarningAmber, "ОЖИДАНИЕ CVM1 — детекции не поступают");
+            kWarningAmber, "ОЖИДАНИЕ CV — детекции не поступают");
     } else if (sync.matchedPairs == 0U) {
         ImGui::TextColored(
-            kWarningAmber, "CVM1 есть, точных совпадений пока нет");
+            kWarningAmber, "CV есть, точных совпадений пока нет");
     } else {
         ImGui::TextColored(
             kSignalGreen, "Точные пары найдены по epoch + frame_id");
@@ -1228,7 +1228,7 @@ void drawExactSyncDiagnostics(const telemetry::Counters& counters) {
     ImGui::TextDisabled(
         "Последние ID показывают независимые потоки и не обязаны совпадать.");
     ImGui::TextDisabled(
-        "Ожидание CVM1 не считается ошибкой идентичности.");
+        "Ожидание CV не считается ошибкой идентичности.");
 
     const auto row = [](const char* label, const std::string& value) {
         ImGui::TableNextRow();
@@ -1254,7 +1254,7 @@ void drawExactSyncDiagnostics(const telemetry::Counters& counters) {
 
         row("Последний video epoch / frame",
             exactKeyLabel(sync.lastVideoKey));
-        row("Последний CVM1 epoch / frame",
+        row("Последний CV epoch / frame",
             exactKeyLabel(sync.lastMetadataKey));
         row("Последняя точная пара",
             exactKeyLabel(sync.lastMatchedKey));
@@ -1264,14 +1264,14 @@ void drawExactSyncDiagnostics(const telemetry::Counters& counters) {
         row("Декодировано видео", number(counters.decodedFrames));
         row("Video без SEI",
             number(counters.overlayMissingIdentity));
-        row("CVM1 получено", number(counters.metadataPackets));
-        row("CVM1 некорректных",
+        row("CV получено", number(counters.metadataPackets));
+        row("CV некорректных",
             number(counters.metadataInvalid));
-        row("CVM1 дубликатов",
+        row("CV дубликатов",
             number(counters.metadataDuplicates));
-        row("CVM1 не по порядку",
+        row("CV не по порядку",
             number(counters.metadataOutOfOrder));
-        row("Пропусков packet sequence",
+        row(counters.vtrActive?"Пропусков frame sequence (completion order)":"Пропусков packet sequence",
             number(counters.metadataSequenceGaps));
 
         row("Точных пар найдено",
@@ -1280,23 +1280,28 @@ void drawExactSyncDiagnostics(const telemetry::Counters& counters) {
             number(counters.overlayPresentedFrames));
         row("Отвергнуто неверных FrameKey",
             number(sync.rejectedKeyMismatches));
-        row("Видео без CVM1 к дедлайну",
+        row("Видео без CV к дедлайну",
             number(sync.dueWithoutMetadata));
         row("Видео вытеснено из буфера",
             number(counters.overlayBufferEvictions));
-        row("CVM1 после отброса кадра",
+        row("CV после отброса кадра",
             number(sync.metadataAfterDroppedFrame));
         row("Из них позже дедлайна",
             number(sync.metadataArrivedAfterDeadline));
-        row("Поздние CVM1 в точных парах",
+        row("Поздние CV в точных парах",
             number(sync.matchedAfterDeadline));
-        row("CVM1 вытеснено из хранилища",
+        row("CV вытеснено из хранилища",
             number(counters.metadataStoreEvictions));
 
         row("Буфер видео / вместимость",
             number(counters.overlayBufferDepth) + " / 64");
-        row("Хранилище CVM1",
+        row("Хранилище CV",
             number(counters.metadataStoreDepth));
+        if(counters.vtrActive){
+            row("VTR reassembly timeout",number(counters.vtrExpired));
+            row("VTR reassembly eviction",number(counters.vtrReassemblyEvictions));
+            row("VTR store bytes",number(counters.vtrStoreBytes));
+        }
         row("Задержка overlay",
             number(counters.configuredOverlayDelayMs) + " ms");
 
@@ -1305,7 +1310,7 @@ void drawExactSyncDiagnostics(const telemetry::Counters& counters) {
             std::snprintf(
                 buffer, sizeof(buffer), "%.2f ms",
                 sync.lastArrivalRelativeToDecodeMs);
-            row("CVM1 - local video decode", buffer);
+            row("CV - local video decode", buffer);
             std::snprintf(
                 buffer, sizeof(buffer), "%.2f ms",
                 sync.lastPlayoutWaitMs);
@@ -1316,7 +1321,7 @@ void drawExactSyncDiagnostics(const telemetry::Counters& counters) {
                 sync.arrivalDelayP50Ms,
                 sync.arrivalDelayP95Ms,
                 sync.arrivalDelayP99Ms);
-            row("Ожидание CVM1 P50/P95/P99", buffer);
+            row("Ожидание CV P50/P95/P99", buffer);
             row("Выборка последних пар",
                 number(sync.latencySampleCount));
         } else {
@@ -1327,8 +1332,8 @@ void drawExactSyncDiagnostics(const telemetry::Counters& counters) {
 
     ImGui::Spacing();
     ImGui::TextDisabled(
-        "Задержка CVM1 измерена относительно decode в Reg; "
-        "отрицательная разница означает CVM1 раньше видео.");
+        "Задержка CV измерена относительно decode в Reg; "
+        "отрицательная разница означает CV раньше видео.");
     ImGui::TextDisabled(
         "P50/P95/P99: max(0, receive_time - decode_time), "
         "последние 256 пар.");
@@ -1878,7 +1883,7 @@ struct ImGuiTelemetryRenderer::Impl final : VideoOverlayRecorder {
             ImGuiTableFlags_SizingStretchSame|ImGuiTableFlags_BordersInnerV))
             return;
         ImGui::TableNextColumn();
-        ImGui::SeparatorText("CVM1 / FrameKey");
+        ImGui::SeparatorText("CV / FrameKey");
         ImGui::Text("UDP / decoded: %llu / %llu",
             static_cast<unsigned long long>(counters.metadataPackets),
             static_cast<unsigned long long>(counters.metadataValidFrames));
@@ -1897,7 +1902,7 @@ struct ImGuiTelemetryRenderer::Impl final : VideoOverlayRecorder {
             static_cast<unsigned long long>(diagnostics.expiredCvFrames),
             static_cast<unsigned long long>(diagnostics.pendingCvFrames));
         if(counters.metadataPackets>0 && counters.metadataValidFrames==0)
-            ImGui::TextColored(kErrorRed,"CVM1 decoder rejected datagrams");
+            ImGui::TextColored(kErrorRed,"CV decoder rejected datagrams");
         else if(counters.metadataAcceptedFrames>0 && diagnostics.joinedFrames==0)
             ImGui::TextColored(kWarningAmber,"No exact GT FrameKey joins");
         else if(diagnostics.joinedFrames>0 && diagnostics.matchedTargets==0 &&
@@ -2107,7 +2112,8 @@ struct ImGuiTelemetryRenderer::Impl final : VideoOverlayRecorder {
         }
     }
 
-    void drawVtrTab() {
+    void drawVtrTab(const telemetry::Counters& counters) {
+        if(counters.vtrActive)ImGui::TextDisabled("VTR: активный каталог %s; изменения требуют перезапуска",vtr::hashHex(counters.vtrCatalogHash).c_str());
         if (!vtrLoaded) {
             vtrLoaded=true;
             std::error_code ec;
@@ -2220,7 +2226,7 @@ struct ImGuiTelemetryRenderer::Impl final : VideoOverlayRecorder {
                 app::setTelemetryPage(app::TelemetryPage::VtrLegend);
             }
             if (vtrOpen) {
-                drawVtrTab();
+                drawVtrTab(snapshot.counters);
                 ImGui::EndTabItem();
             }
 

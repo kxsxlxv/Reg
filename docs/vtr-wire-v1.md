@@ -96,3 +96,23 @@ is not yet wired to the live Reg application or recorder; one receiver thread
 owns the poll and stats, consumers can query the store concurrently. Tests
 send real UDP packets through this class, including sequence wrap, hidden
 benchmark observations, empty frames, wrong keys and store limits.
+
+## Live application qualification
+
+Run reg_probe with the existing RTSP/metadata arguments plus
+`--vtr-session N --vtr-catalog config/vtr.toml --disable-recorder`.
+The nonzero sender session is explicit. This is a mutually exclusive
+qualification path; CVM1 is not bound in the same process. Catalogue bytes
+are frozen at startup, and changing the editor catalogue requires restarting
+both sides with matching bytes. The recording guard is intentional until
+VTR journal/replay migration. Live exact sync uses the existing video
+buffer and exact-key diagnostics, with native immutable VTR snapshots. A
+source-dimension mismatch is dropped. Native GT matching is independent per
+benchmark output, even when OSD visibility is false; the existing range
+chart groups by output ID and catalogue style. Same-key updates replace a
+pending CV observation before GT join, but a completed join is not rewritten.
+The last 4096 joined keys prevent recent duplicate joins. The live draw entry
+shares the offline ImGui renderer, clips to aspect-fitted video, and bounds
+large raster display sampling to 16384 cells (original received data remains
+unchanged). GPU texture raster upload and live physical Vulkan qualification
+remain pending. No legacy track-history trails are synthesized for VTR.

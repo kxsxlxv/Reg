@@ -1,25 +1,27 @@
 #pragma once
 #include "vtr/VtrScene.hpp"
 #include "vtr/VtrDraw.hpp"
+#include "video/VideoTransform.hpp"
 
 namespace reg::vtr::draw {
 // Offline/reference raster adapter. Explicitly bounded: full-resolution
 // production raster resources need a texture/GPU adapter, never per-cell ImGui.
 inline constexpr std::size_t kReferenceRasterMaxCells=16384;
 inline bool sceneReference(ImDrawList* d,const Scene& scene,const Catalog& catalog,
-                           media::FrameKey expected,ImVec2 min,ImVec2 max) {
+                           media::FrameKey expected,ImVec2 min,ImVec2 max,bool boundedLive=false) {
     const auto plan=planScene(scene,catalog,expected);
     if(!d||!plan||!std::isfinite(min.x)||!std::isfinite(min.y)||
        !std::isfinite(max.x)||!std::isfinite(max.y)||max.x<=min.x||max.y<=min.y||
        !std::isfinite(max.x-min.x)||!std::isfinite(max.y-min.y)) return false;
     // Preflight all visible resources: failure leaves the draw list untouched.
-    std::size_t cells=0;
+    std::size_t cells=0,rasterCount=0;
     for(const auto& entry:*plan) {
         if(const auto* r=std::get_if<SceneRaster>(&scene.items[entry.itemIndex].geometry)) {
-            if(r->samples.size()>kReferenceRasterMaxCells-cells) return false;
-            cells+=r->samples.size();
+            ++rasterCount;cells+=r->samples.size();
         }
     }
+    if(!boundedLive&&cells>kReferenceRasterMaxCells)return false;
+    const auto rasterBudget=kReferenceRasterMaxCells/std::max<std::size_t>(1,rasterCount);
     const float sx=(max.x-min.x)/static_cast<float>(scene.width);
     const float sy=(max.y-min.y)/static_cast<float>(scene.height);
     const auto map=[&](ScenePoint p){return ImVec2{min.x+p.x*sx,min.y+p.y*sy};};
@@ -61,15 +63,32 @@ inline bool sceneReference(ImDrawList* d,const Scene& scene,const Catalog& catal
             d->AddText(map(t->anchor),ink,t->text.c_str());
         } else if(const auto* r=std::get_if<SceneRaster>(&geometry)) {
             if(o.osd.alpha<=0) continue;
-            const float dx=(max.x-min.x)/static_cast<float>(r->width);
-            const float dy=(max.y-min.y)/static_cast<float>(r->height);
+            auto rw=r->width,rh=r->height;
+            // Interim live adapter: bounded nearest sampling, never copy or
+            // modify the received raster. Full-resolution GPU upload follows.
+            if(boundedLive&&cells>kReferenceRasterMaxCells&&r->samples.size()>rasterBudget){
+                const auto ratio=std::sqrt(static_cast<double>(rasterBudget)/r->samples.size());
+                rw=std::max(1U,static_cast<std::uint32_t>(r->width*ratio));
+                rh=std::max(1U,static_cast<std::uint32_t>(r->height*ratio));
+                rw=std::min(rw,static_cast<std::uint32_t>(rasterBudget));
+                rh=std::min(rh,static_cast<std::uint32_t>(rasterBudget/rw));
+            }
+            const auto sample=[&](std::uint32_t x,std::uint32_t y){
+                const auto ix=std::min(r->width-1,static_cast<std::uint32_t>(
+                    (static_cast<std::uint64_t>(2*x+1)*r->width)/(2*rw)));
+                const auto iy=std::min(r->height-1,static_cast<std::uint32_t>(
+                    (static_cast<std::uint64_t>(2*y+1)*r->height)/(2*rh)));
+                return r->samples[static_cast<std::size_t>(iy)*r->width+ix];
+            };
+            const float dx=(max.x-min.x)/static_cast<float>(rw);
+            const float dy=(max.y-min.y)/static_cast<float>(rh);
             // Merge equal neighbouring samples within each row. No overlap,
             // no double alpha at run boundaries; nearest-cell reference.
-            for(std::uint32_t y=0;y<r->height;++y) {
-                for(std::uint32_t x=0;x<r->width;) {
-                    const auto value=r->samples[static_cast<std::size_t>(y)*r->width+x];
+            for(std::uint32_t y=0;y<rh;++y) {
+                for(std::uint32_t x=0;x<rw;) {
+                    const auto value=sample(x,y);
                     const auto start=x++;
-                    while(x<r->width&&r->samples[static_cast<std::size_t>(y)*r->width+x]==value) ++x;
+                    while(x<rw&&sample(x,y)==value) ++x;
                     if(value) d->AddRectFilled({min.x+start*dx,min.y+y*dy},
                         {min.x+x*dx,min.y+(y+1)*dy},
                         rgba(o.osd.stroke.color,o.osd.alpha*static_cast<float>(value)/255.0F));
@@ -79,5 +98,17 @@ inline bool sceneReference(ImDrawList* d,const Scene& scene,const Catalog& catal
     }
     d->PopClipRect();
     return true;
+}
+// Same draw entry used by Vulkan live OSD and SDL acceptance snapshot.
+// The outer clip is the real aspect-fitted video viewport.
+inline bool sceneVideo(ImDrawList* d,const Scene& scene,const Catalog& catalog,
+                       media::FrameKey expected,const video::VideoTransform& transform) {
+    if(!d)return false;
+    const auto v=transform.viewport();
+    const auto a=transform.normalizedToScreen(video::Vec2{0,0});
+    const auto b=transform.normalizedToScreen(video::Vec2{1,1});
+    d->PushClipRect({v.x,v.y},{v.x+v.width,v.y+v.height},true);
+    const bool ok=sceneReference(d,scene,catalog,expected,{a.x,a.y},{b.x,b.y},true);
+    d->PopClipRect();return ok;
 }
 } // namespace reg::vtr::draw

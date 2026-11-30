@@ -98,6 +98,9 @@ struct Counters {
     std::size_t overlayBufferDepth{};
     std::size_t metadataStoreDepth{};
     std::size_t recorderQueueDepth{};
+    bool vtrActive{};
+    std::uint64_t vtrCatalogHash{},vtrExpired{},vtrReassemblyEvictions{};
+    std::size_t vtrStoreBytes{};
 };
 
 struct Sample {

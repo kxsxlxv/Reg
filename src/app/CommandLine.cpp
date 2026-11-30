@@ -96,6 +96,12 @@ CommandLineOptions parseCommandLine(int argc, char** argv) {
                 throw std::runtime_error("--metadata-port must be <= 65535");
             }
             options.metadataPort = static_cast<std::uint16_t>(port);
+        } else if (arg == "--vtr-session") {
+            options.vtrSession=parseInteger<std::uint64_t>(
+                requireValue(i,argc,argv,"--vtr-session"),"--vtr-session");
+            if(!options.vtrSession)throw std::runtime_error("--vtr-session must be nonzero");
+        } else if (arg == "--vtr-catalog") {
+            options.vtrCatalog=requireValue(i,argc,argv,"--vtr-catalog");
         } else if (arg == "--overlay-delay-ms") {
             options.overlayDelayMs = parseInteger<int>(
                 requireValue(i, argc, argv, "--overlay-delay-ms"), "--overlay-delay-ms");
@@ -161,6 +167,8 @@ CommandLineOptions parseCommandLine(int argc, char** argv) {
     if (options.metadataPort == 0) {
         throw std::runtime_error("--metadata-port must be in [1,65535]");
     }
+    if(options.vtrSession&&(options.recorderEnabled||options.vtrCatalog.empty()))
+        throw std::runtime_error("VTR qualification requires --disable-recorder and a catalogue; VTR journal not migrated yet");
     if (options.overlayDelayMs < 0) {
         throw std::runtime_error("--overlay-delay-ms must be >= 0");
     }
@@ -214,6 +222,8 @@ void printUsage(const char* executableName) {
         << "  --identity-probe-frames N Validate N decoded frames then exit (implies --require-frame-identity)\n"
         << "  --metadata-bind ADDR     UDP metadata bind IPv4 address (default: 0.0.0.0)\n"
         << "  --metadata-port N        UDP metadata port (default: 50010)\n"
+        << "  --vtr-session N         Exclusive VTR qualification mode, sender session (nonzero; requires --disable-recorder)\n"
+        << "  --vtr-catalog PATH      Fixed shared catalogue for this process (default: config/vtr.toml)\n"
         << "  --overlay-delay-ms N     Exact-overlay playout delay (default: 150)\n"
         << "  --disable-overlay        Disable metadata receiver and overlay window\n"
         << "  --gt-capture-policy MODE Live or benchmark archive (default: live)\n"
