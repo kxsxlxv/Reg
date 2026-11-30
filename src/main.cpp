@@ -1803,6 +1803,9 @@ int runApplication(
                             .vtrExpired = vtrStats.expired,
                             .vtrReassemblyEvictions = vtrStats.evicted,
                             .vtrStoreBytes = vtrInput?vtrInput->store().bytes():0,
+                            .vtrRasterCompleted=vtrStats.rasterCompleted,
+                            .vtrRasterAttached=vtrStats.rasterAttached,
+                            .vtrRasterDropped=vtrStats.rasterExpired+vtrStats.rasterEvicted+vtrStats.rasterRejected,
                         },
                         telemetryNow);
 

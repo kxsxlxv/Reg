@@ -25,7 +25,7 @@
 int main(int argc,char** argv) {
     try {
         if (argc != 3 && argc != 4) {
-            std::fprintf(stderr,"usage: vtr_legend_snapshot config/vtr.toml output.bmp [primitives|raster|editor|raster-editor|composite|scene|live|gt|replay]\n");
+            std::fprintf(stderr,"usage: vtr_legend_snapshot config/vtr.toml output.bmp [primitives|raster|editor|raster-editor|composite|scene|live|gt|replay|texture]\n");
             return 2;
         }
         auto catalog=reg::vtr::readCatalog(argv[1]);
@@ -40,7 +40,8 @@ int main(int argc,char** argv) {
         const bool composite=argc==4 && std::string(argv[3])=="composite";
         const bool sceneTest=argc==4 && std::string(argv[3])=="scene";
         const bool replay=argc==4 && std::string(argv[3])=="replay";
-        const bool live=replay||(argc==4 && std::string(argv[3])=="live");
+        const bool texture=argc==4 && std::string(argv[3])=="texture";
+        const bool live=texture||replay||(argc==4 && std::string(argv[3])=="live");
         const bool gt=argc==4 && std::string(argv[3])=="gt";
         const int h=gt?720:1560;
         const bool editor=(argc==4 && std::string(argv[3])=="editor")||rasterEditor||composite;
@@ -83,7 +84,9 @@ osd={color="#FF0000",alpha=0.5}
                 {2,SceneRaster{1920,1080,std::vector<std::uint8_t>(1920*1080,255)}}}};
             UdpInput input("127.0.0.1",0,liveCatalog,9,500);
             reg::platform::UdpSender source("127.0.0.1",input.localPort());
-            for(const auto& packet:wire::fragment(f,liveCatalog)){
+            auto packets=wire::fragmentParts(f,liveCatalog);
+            packets.core.insert(packets.core.end(),packets.raster.begin(),packets.raster.end());
+            for(const auto& packet:packets.core){
                 if(!source.trySend(packet))return 3;
                 input.poll();
             }
@@ -126,6 +129,7 @@ osd={color="#FF0000",alpha=0.5}
             if(history.diagnostics().matchedTargets!=80||history.diagnostics().joinedFrames!=80)return 3;
         }
         const auto gtTracks=history.snapshot(gtAnchor);
+        SDL_Texture* maskTexture=nullptr;
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         if(gt)ImPlot::CreateContext();
@@ -161,9 +165,25 @@ osd={color="#FF0000",alpha=0.5}
                 const reg::video::VideoTransform transform(1920,1080,w,h);
                 const auto v=transform.viewport();
                 draw->AddRectFilled({v.x,v.y},{v.x+v.width,v.y+v.height},IM_COL32(18,22,30,255));
-                if(!reg::vtr::draw::sceneVideo(draw,liveFrame->scene,liveCatalog,liveFrame->scene.key,transform))return 3;
-                draw->AddText({20,20},IM_COL32_WHITE,replay?"Replay VTR draw path / VTRJ / 1920x1080":"Live VTR draw path / UDP / 1920x1080");
-                draw->AddText({20,45},IM_COL32_WHITE,"Full-HD mask (bounded display sampling), letterbox, BBOX");
+                reg::vtr::draw::RasterTexture adapter;
+                if(texture)adapter=[&](const reg::vtr::SceneRaster& raster)->ImTextureID{
+                    if(!maskTexture){
+                        // Software acceptance uses the same textured quad and
+                        // coverage semantics as R8-swizzled Vulkan, not cells.
+                        maskTexture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STATIC,
+                            static_cast<int>(raster.width),static_cast<int>(raster.height));
+                        if(!maskTexture)throw std::runtime_error(SDL_GetError());
+                        std::vector<std::uint8_t> rgba(raster.samples.size()*4,255);
+                        for(std::size_t i=0;i<raster.samples.size();++i)rgba[i*4+3]=raster.samples[i];
+                        if(!SDL_UpdateTexture(maskTexture,nullptr,rgba.data(),static_cast<int>(raster.width*4))||
+                           !SDL_SetTextureBlendMode(maskTexture,SDL_BLENDMODE_BLEND)||
+                           !SDL_SetTextureScaleMode(maskTexture,SDL_SCALEMODE_NEAREST))throw std::runtime_error(SDL_GetError());
+                    }
+                    return (ImTextureID)(intptr_t)maskTexture;
+                };
+                if(!reg::vtr::draw::sceneVideo(draw,liveFrame->scene,liveCatalog,liveFrame->scene.key,transform,adapter))return 3;
+                draw->AddText({20,20},IM_COL32_WHITE,texture?"VTR full resolution texture / 1920x1080":replay?"Replay VTR draw path / VTRJ / 1920x1080":"Live VTR draw path / UDP / 1920x1080");
+                draw->AddText({20,45},IM_COL32_WHITE,texture?"Full-HD mask (single textured quad), letterbox, BBOX":"Full-HD mask (bounded display sampling), letterbox, BBOX");
                 legendVisible=true;
             }else if(gt){
                 ImGui::SetNextWindowPos({0,0},ImGuiCond_Always);
@@ -384,6 +404,7 @@ osd={color="#FF0000",alpha=0.5}
         ImGui_ImplSDLRenderer3_Shutdown();
         if(gt)ImPlot::DestroyContext();
         ImGui::DestroyContext();
+        if(maskTexture)SDL_DestroyTexture(maskTexture);
         SDL_DestroyRenderer(renderer);
         SDL_DestroySurface(surface);
         SDL_Quit();

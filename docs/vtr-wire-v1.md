@@ -146,3 +146,33 @@ u32 CRC32C of first 12 bytes), including detection of whole-record truncation.
 Replay bounds the number of segments to 4096 and unique catalogues to 128;
 identical catalogue bytes are shared across segments. The asynchronous worker
 and UDP-to-journal-to-replay visual path have dedicated tests.
+
+## Split optional raster delivery and Vulkan composition
+
+The new sender API wire::fragmentParts emits essential VTF1 first and optional
+VTR1-magic fragment envelopes (raster channel; 44-byte header otherwise
+identical) second. The nested logical VTR1 message stays unchanged. Core
+contains only vector items, with observation indices remapped; raster batch
+contains only raster items and no observations. Legacy monolithic VTF1 remains
+accepted during qualification, not a second CV protocol. A complete core is
+published immediately even if the optional batch is lost. Each channel has
+its own reassembly budget/deadline. Early raster batches have a separate
+32 MiB/4-frame/150 ms cache; attached snapshots have a separate 64 MiB budget.
+Exact session, epoch, frame ID, sequence, hash, dimensions and CV timing must
+match. An optional batch never evicts a core. Late rasters after Exact Sync
+consumes a frame cannot resurrect it. One optional batch per revision; loss
+within the batch drops that batch, not core. Same-sequence journal augmentation
+is replayed preferentially if its core CRC matches; conflicting data reject.
+Analytical observations are counted once. This is still one UDP socket: link
+saturation and OS queue pressure must be measured, sender must prioritize core.
+
+Vulkan OSD now uses per-video-fence-slot reusable R8_UNORM sampled textures
+with view swizzle (1,1,1,R). Host-coherent staging copies are recorded into the
+existing video command buffer before dynamic rendering; no steady-state queue
+idle, no CPU RGBA expansion, no per-cell geometry. One textured quad per raster
+and shared z-order (including interleaving vectors), nearest sampling, exact
+video viewport clipping. Up to 16 visible raster layers per slot; excess or
+unavailable texture resources are skipped without hiding vectors. GPU textures
+are released after the retired slot or backend teardown. Software acceptance
+uses the same textured-quad draw path and full-resolution coverage via SDL;
+physical Vulkan rendering and real Jetson transport remain qualification gates.

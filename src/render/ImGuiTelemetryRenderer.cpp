@@ -1301,6 +1301,8 @@ void drawExactSyncDiagnostics(const telemetry::Counters& counters) {
             row("VTR reassembly timeout",number(counters.vtrExpired));
             row("VTR reassembly eviction",number(counters.vtrReassemblyEvictions));
             row("VTR store bytes",number(counters.vtrStoreBytes));
+            row("VTR raster complete / attached",number(counters.vtrRasterCompleted)+" / "+number(counters.vtrRasterAttached));
+            row("VTR raster drops / rejects",number(counters.vtrRasterDropped));
         }
         row("Задержка overlay",
             number(counters.configuredOverlayDelayMs) + " ms");

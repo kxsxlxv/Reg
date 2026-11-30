@@ -135,6 +135,49 @@ int main(){
         FrameStore tooSmall(c,55,10,1);
         require(tooSmall.insert(f)==StoreResult::Oversize,"store byte limit");
         auto other=f;other.sessionId=56;require(tiny.insert(other)==StoreResult::Invalid,"foreign store frame");
+        // Split transport: core does not wait for, or share reassembly budget
+        // with, optional rasters. Verify real socket delivery in both orders.
+        auto split=fragmentParts(f,c);
+        require(split.core.size()==1&&split.raster.size()>2,"split packet layout");
+        require(decodeFragment(split.core[0])->channel==Channel::Core&&
+            decodeFragment(split.raster[0])->channel==Channel::Raster,"channel tags");
+        UdpInput splitInput("127.0.0.1",0,c,55,500);
+        reg::platform::UdpSender splitSender("127.0.0.1",splitInput.localPort());
+        auto deliver=[&](const std::vector<Bytes>& datagrams,std::size_t count,FramePtr* accepted=nullptr){
+            std::optional<StoreResult> status;
+            for(std::size_t i=0;i<count;++i){
+                require(splitSender.trySend(datagrams[i]),"split send");
+                FramePtr ptr;auto v=splitInput.poll(&ptr);
+                if(v){status=v;if(accepted)*accepted=std::move(ptr);}
+            }
+            return status;
+        };
+        // Deliberately lose the rest of the raster batch.
+        deliver(split.raster,1);
+        FramePtr core;
+        require(deliver(split.core,split.core.size(),&core)==StoreResult::Inserted&&core&&
+            !hasRaster(*core)&&benchmarkObservations(*core,c).size()==1,"raster loss blocks core");
+        require(splitInput.store().take(f.scene.key)==core,"core exact take");
+        // New frame: raster first. Completion alone cannot publish an empty CV frame.
+        auto f2=f;f2.scene.key.frameId+=100;
+        auto p2=fragmentParts(f2,c);
+        require(!deliver(p2.raster,p2.raster.size())&&!splitInput.store().find(f2.scene.key),"orphan raster published");
+        FramePtr joined;
+        require(deliver(p2.core,p2.core.size(),&joined)==StoreResult::Inserted&&joined&&hasRaster(*joined),"early raster join");
+        // New frame: core first, optional augmentation is immutable.
+        auto f3=f;f3.scene.key.frameId+=101;auto p3=fragmentParts(f3,c);
+        FramePtr old;
+        require(deliver(p3.core,p3.core.size(),&old)==StoreResult::Inserted&&!hasRaster(*old),"immediate core");
+        require(deliver(p3.raster,p3.raster.size(),&joined)==StoreResult::Augmented&&hasRaster(*joined)&&!hasRaster(*old),"late raster augmentation");
+        require(encode(splitFrame(*joined).core,c)==encode(*old,c),"augmentation changed core");
+        require(splitInput.stats().rasterAttached==2&&splitInput.stats().completed==3,"separate stats");
+        auto parts=splitFrame(f);
+        FrameStore noAux(c,55,4,1024*1024,1);
+        require(noAux.insert(parts.core)==StoreResult::Inserted&&noAux.attachRaster(parts.raster)==StoreResult::Oversize&&
+            noAux.find(f.scene.key)&&!hasRaster(*noAux.find(f.scene.key)),"aux budget damaged core");
+        auto wrongRaster=parts.raster;wrongRaster.sequence++;
+        require(noAux.attachRaster(wrongRaster)==StoreResult::Invalid,"wrong sequence attached");
+        require(noAux.take(f.scene.key)&&noAux.attachRaster(parts.raster)==StoreResult::Missing,"consumed frame resurrected");
         std::cout<<"VTR1 codec, CRC, RLE, native observations, bounds, reassembly and real UDP loopback PASS\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

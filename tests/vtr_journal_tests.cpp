@@ -19,12 +19,13 @@ int main(int argc,char** argv){
             {mask->id,vtr::SceneRaster{1920,1080,std::vector<std::uint8_t>(1920*1080,255)}}}};
         f.observations={{0,123,4,vtr::IdScope::Persistent,vtr::Lifecycle::Confirmed,vtr::GeometryState::Observed,true,false,false,.8F}};
         recorder::VtrJournalWriter w({dir,50ms,2s},bytes);
-        w.write(f);f.sequence=0;f.receivedAt=now+20ms;f.observations[0].confidence=.9F;w.write(f);
+        w.write(f);f.sequence=0;f.receivedAt=now+20ms;f.observations[0].confidence=.9F;
+        w.write(vtr::wire::splitFrame(f).core);w.write(f);
         const auto expected=vtr::wire::encode(f,c);
         recorder::VtrReplayIndex index;index.loadDirectory(dir);require(index.size()==0,"active segment exposed");
         auto empty=f;empty.scene.key.frameId++;empty.scene.items.clear();empty.observations.clear();
         empty.receivedAt=now+80ms;w.write(empty);w.close();
-        require(w.stats().recordsWritten==3&&w.stats().segmentsCompleted==2,"rotation");
+        require(w.stats().recordsWritten==4&&w.stats().segmentsCompleted==2,"rotation");
         index.loadDirectory(dir);require(index.size()==2&&!index.find({8,42}),"exact index");
         auto record=index.find({7,42});require(record&&record->receiveOffsetNs==20000000&&
             vtr::wire::encode(*record->frame,*record->catalog)==expected,"lossless replay and sequence wrap");

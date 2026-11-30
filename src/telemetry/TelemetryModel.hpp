@@ -101,6 +101,7 @@ struct Counters {
     bool vtrActive{};
     std::uint64_t vtrCatalogHash{},vtrExpired{},vtrReassemblyEvictions{};
     std::size_t vtrStoreBytes{};
+    std::uint64_t vtrRasterCompleted{},vtrRasterAttached{},vtrRasterDropped{};
 };
 
 struct Sample {
