@@ -201,12 +201,13 @@ std::optional<Frame> decode(std::span<const std::uint8_t> b,const Catalog& c){
         return f;
     }catch(const BadWire&){return std::nullopt;}
 }
-std::vector<Bytes> fragment(const Frame& f,const Catalog& c){
+std::vector<Bytes> fragment(const Frame& f,const Catalog& c,Channel channel){
+    if(channel==Channel::Raster&&!rasterOnly(f))throw std::invalid_argument("VTR raster channel contains non-raster items");
     const auto b=encode(f,c);
     auto count=(b.size()+kChunkBytes-1)/kChunkBytes;
     std::vector<Bytes> result;result.reserve(count);
     for(std::size_t i=0;i<count;++i){
-        Writer w;w.bytes(fragMagic);w.u(version);w.u(std::uint16_t(kFragmentHeader));
+        Writer w;auto magic=fragMagic;if(channel==Channel::Raster)magic[2]='R';w.bytes(magic);w.u(version);w.u(std::uint16_t(kFragmentHeader));
         writeIdentity(w,{f.sessionId,f.scene.key,f.sequence});
         w.u(static_cast<std::uint32_t>(b.size()));w.u(static_cast<std::uint16_t>(i));w.u(static_cast<std::uint16_t>(count));
         auto offset=i*kChunkBytes;w.bytes(std::span<const std::uint8_t>(b).subspan(offset,std::min(kChunkBytes,b.size()-offset)));
@@ -218,13 +219,49 @@ std::optional<Fragment> decodeFragment(std::span<const std::uint8_t> b){
     if(b.size()<=kFragmentHeader+4||b.size()>kMaxDatagram||!checksum(b))return std::nullopt;
     try{
         Reader r{b.first(b.size()-4)};auto magic=r.take(4);
-        if(!std::equal(magic.begin(),magic.end(),fragMagic.begin())||r.u<std::uint16_t>()!=version||
+        auto rasterMagic=fragMagic;rasterMagic[2]='R';
+        const bool core=std::equal(magic.begin(),magic.end(),fragMagic.begin());
+        const bool raster=std::equal(magic.begin(),magic.end(),rasterMagic.begin());
+        if((!core&&!raster)||r.u<std::uint16_t>()!=version||
            r.u<std::uint16_t>()!=kFragmentHeader)return std::nullopt;
-        Fragment f;f.identity=readIdentity(r);f.total=r.u<std::uint32_t>();f.index=r.u<std::uint16_t>();f.count=r.u<std::uint16_t>();
+        Fragment f;f.channel=raster?Channel::Raster:Channel::Core;f.identity=readIdentity(r);f.total=r.u<std::uint32_t>();f.index=r.u<std::uint16_t>();f.count=r.u<std::uint16_t>();
         if(!f.identity.session||!f.identity.key.streamEpoch||f.total<kFrameHeader+4||
            f.total>kMaxFrameBytes||f.count!=(f.total+kChunkBytes-1)/kChunkBytes||f.index>=f.count)return std::nullopt;
         auto offset=std::size_t(f.index)*kChunkBytes;
         r.expect(std::min(kChunkBytes,std::size_t(f.total)-offset));f.payload=r.take(r.left());return f;
     }catch(const BadWire&){return std::nullopt;}
+}
+bool hasRaster(const Frame& f) noexcept{
+    return std::any_of(f.scene.items.begin(),f.scene.items.end(),[](const auto& i){return std::holds_alternative<SceneRaster>(i.geometry);});
+}
+bool rasterOnly(const Frame& f) noexcept{
+    return f.observations.empty()&&!f.scene.items.empty()&&
+        std::all_of(f.scene.items.begin(),f.scene.items.end(),[](const auto& i){return std::holds_alternative<SceneRaster>(i.geometry);});
+}
+Parts splitFrame(const Frame& f){
+    auto header=[&]{Frame out;out.sessionId=f.sessionId;out.sequence=f.sequence;
+        out.cvBeginNs=f.cvBeginNs;out.cvEndNs=f.cvEndNs;out.receivedAt=f.receivedAt;
+        out.scene.key=f.scene.key;out.scene.catalogHash=f.scene.catalogHash;
+        out.scene.width=f.scene.width;out.scene.height=f.scene.height;return out;};
+    Parts result{header(),header()};
+    std::vector<std::uint32_t> remap(f.scene.items.size());
+    for(std::size_t i=0;i<f.scene.items.size();++i){
+        const auto& item=f.scene.items[i];
+        if(std::holds_alternative<SceneRaster>(item.geometry))result.raster.scene.items.push_back(item);
+        else{remap[i]=static_cast<std::uint32_t>(result.core.scene.items.size());result.core.scene.items.push_back(item);}
+    }
+    for(auto o:f.observations){
+        if(o.itemIndex>=remap.size()||std::holds_alternative<SceneRaster>(f.scene.items[o.itemIndex].geometry))
+            throw std::invalid_argument("VTR split invalid observation");
+        o.itemIndex=remap[o.itemIndex];result.core.observations.push_back(o);
+    }
+    return result;
+}
+PacketParts fragmentParts(const Frame& f,const Catalog& c){
+    if(!validateFrame(f,c))throw std::invalid_argument("invalid VTR split frame");
+    auto parts=splitFrame(f);
+    PacketParts result;result.core=fragment(parts.core,c);
+    if(!parts.raster.scene.items.empty())result.raster=fragment(parts.raster,c,Channel::Raster);
+    return result;
 }
 } // namespace reg::vtr::wire

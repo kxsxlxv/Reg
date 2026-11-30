@@ -825,6 +825,10 @@ int runApplication(
                             if(!status)continue;
                             if(*status==reg::vtr::StoreResult::Duplicate){++vtrStoreDuplicates;continue;}
                             if(!accepted){++vtrStoreRejected;continue;}
+                            if(*status==reg::vtr::StoreResult::Augmented){
+                                if(blackboxRecorder)blackboxRecorder->submitVtr(accepted);
+                                continue; // same analytical observations, not a second CV frame
+                            }
                             const auto seq=sequences.observe(accepted->sequence);
                             vtrSequenceGaps.fetch_add(seq.missingBefore);
                             if(seq.outOfOrder)++vtrOutOfOrder;

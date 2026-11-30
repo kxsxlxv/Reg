@@ -24,7 +24,7 @@ std::optional<Frame> Receiver::ingest(std::span<const std::uint8_t> bytes,Clock:
     expire(now);
     ++stats_.datagrams;
     const auto f=wire::decodeFragment(bytes);
-    if(!f){++stats_.invalid;return std::nullopt;}
+    if(!f||f->channel!=channel_){++stats_.invalid;return std::nullopt;}
     if(f->identity.session!=session_){++stats_.foreignSession;return std::nullopt;}
     if(std::find(recent_.begin(),recent_.end(),f->identity)!=recent_.end()){
         ++stats_.duplicate;return std::nullopt;
@@ -55,6 +55,7 @@ std::optional<Frame> Receiver::ingest(std::span<const std::uint8_t> bytes,Clock:
     if(!frame||frame->sessionId!=id.session||frame->scene.key!=id.key||frame->sequence!=id.sequence){
         ++stats_.invalid;return std::nullopt;
     }
+    if(channel_==wire::Channel::Raster&&!wire::rasterOnly(*frame)){++stats_.invalid;return std::nullopt;}
     frame->receivedAt=now;++stats_.completed;return frame;
 }
 } // namespace reg::vtr

@@ -50,7 +50,8 @@ private:
         std::filesystem::path path;
         std::shared_ptr<const vtr::Catalog> catalog;
         std::uint64_t offset{},unixNs{},receiveNs{},session{};
-        std::uint32_t size{},sequence{},crc{};
+        std::uint32_t size{},sequence{},crc{},coreCrc{};
+        bool raster{};
     };
     std::map<media::FrameKey,Entry> records_;
 };

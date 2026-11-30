@@ -132,12 +132,20 @@ void VtrReplayIndex::loadDirectory(const std::filesystem::path& directory){
                 throw std::runtime_error("VTR journal frame invalid");
             Entry e{path,cat,off,unix,receive,session,static_cast<std::uint32_t>(size),f->sequence,
                 static_cast<std::uint32_t>(get(payload,payload.size()-4,4))};
+            auto parts=vtr::wire::splitFrame(*f);
+            auto core=vtr::wire::encode(parts.core,*cat);
+            e.coreCrc=static_cast<std::uint32_t>(get(core,core.size()-4,4));e.raster=vtr::wire::hasRaster(*f);
             auto [it,inserted]=next.try_emplace(f->scene.key,e);
             if(!inserted){
                 if(it->second.session!=session||it->second.catalog->hash!=hash)
                     throw std::runtime_error("Ambiguous VTR replay FrameKey across sessions/catalogues");
                 auto delta=e.sequence-it->second.sequence;
                 if(delta&&delta<0x80000000U)it->second=std::move(e);
+                else if(!delta){
+                    if(e.coreCrc!=it->second.coreCrc||(e.raster&&it->second.raster&&e.crc!=it->second.crc))
+                        throw std::runtime_error("Conflicting same-sequence VTR journal record");
+                    if(e.raster&&!it->second.raster)it->second=std::move(e);
+                }
             }
         }
         if(in.bad())throw std::runtime_error("VTR journal read failed");
