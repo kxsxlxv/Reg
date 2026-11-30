@@ -1,4 +1,5 @@
 #include "vtr/VtrReceiver.hpp"
+#include "vtr/VtrUdpInput.hpp"
 #include "platform/UdpSender.hpp"
 #include "platform/UdpSocket.hpp"
 #include <array>
@@ -44,12 +45,26 @@ int main(){
         auto bad=f;bad.observations.clear();require(!validateFrame(bad,c),"benchmark without observation");
         bad=f;bad.observations[0].confidence=std::numeric_limits<float>::quiet_NaN();require(!validateFrame(bad,c),"NaN confidence");
         bad=f;bad.observations.push_back(bad.observations[0]);require(!validateFrame(bad,c),"duplicate observation");
+        require(validWireText("Тест")&&validWireText("abc"),"valid UTF-8 rejected");
+        for(const auto* bytes:{"\xc0\xaf","\xed\xa0\x80","\xf4\x90\x80\x80","\xe2\x82"}) {
+            bad=f;std::get<SceneBox>(bad.scene.items[0].geometry).label=bytes;
+            require(!validateFrame(bad,c),"invalid UTF-8 accepted");
+        }
         auto wrong=c;wrong.hash++;require(!decode(b,wrong),"wrong catalogue");
         for(std::size_t n=0;n<b.size();++n)require(!decode(std::span<const std::uint8_t>(b).first(n),c),"truncated wire accepted");
         auto corrupt=b;corrupt.back()^=1;require(!decode(corrupt,c),"CRC");
         corrupt=b;corrupt[4]=2;fixCrc(corrupt);require(!decode(corrupt,c),"version");
         corrupt=b;corrupt[78]=99;fixCrc(corrupt);require(!decode(corrupt,c),"unknown geometry tag");
         corrupt=b;patch32(corrupt,80,0xffffffffU);fixCrc(corrupt);require(!decode(corrupt,c),"record size overflow");
+        corrupt=b;corrupt[94]=99;fixCrc(corrupt);require(!decode(corrupt,c),"invalid scope enum");
+        // First record body is 20-byte observation + 16-byte rect + 2+3 text.
+        // Second record is the compressed mask, codec after width/height.
+        constexpr std::size_t maskStart=76+8+20+16+2+3;
+        require(b[maskStart+8+8]==1,"mask RLE fixture");
+        corrupt=b;corrupt[maskStart+8+9]=0;corrupt[maskStart+8+10]=0;
+        fixCrc(corrupt);require(!decode(corrupt,c),"zero RLE run");
+        corrupt=b;patch32(corrupt,maskStart+8,0xffffffffU);
+        fixCrc(corrupt);require(!decode(corrupt,c),"oversize RLE expansion");
         auto packets=fragment(f,c);require(packets.size()>2,"fragment count");
         for(const auto& p:packets)require(p.size()<=kMaxDatagram&&decodeFragment(p).has_value(),"fragment validation");
         auto now=Receiver::Clock::now();Receiver recv(c,55);
@@ -86,6 +101,40 @@ int main(){
         Frame empty;empty.sessionId=55;empty.scene.key={7,43};empty.scene.catalogHash=c.hash;
         empty.scene.width=1920;empty.scene.height=1080;empty.sequence=0;
         require(decode(encode(empty,c),c).has_value(),"empty frame");
+        // Real UDP input and immutable native store, no CVM1 representation.
+        UdpInput input("127.0.0.1",0,c,55,500);
+        reg::platform::UdpSender source("127.0.0.1",input.localPort());
+        auto sendFrame=[&](const Frame& value){
+            std::optional<StoreResult> status;
+            for(const auto& packet:fragment(value,c)){
+                require(source.trySend(packet),"native input send");
+                if(auto result=input.poll())status=result;
+            }
+            return status;
+        };
+        require(sendFrame(f)==StoreResult::Inserted,"native receive/store");
+        auto stored=input.store().find(f.scene.key);
+        require(stored&&benchmarkObservations(*stored,c).size()==1&&
+            !input.store().find({8,42})&&!input.store().find({7,41}),"exact lookup or analytics");
+        auto newer=f;newer.sequence=0;newer.observations[0].confidence=0.9F;
+        require(sendFrame(newer)==StoreResult::Replaced,"same-key wrap sequence update");
+        require(stored->observations[0].confidence==0.75F&&
+            input.store().find(f.scene.key)->observations[0].confidence==0.9F,"immutable old snapshot");
+        require(sendFrame(empty)==StoreResult::Inserted,"empty frame is present, not loss");
+        auto taken=input.store().take(empty.scene.key);
+        require(taken&&taken->scene.items.empty()&&!input.store().find(empty.scene.key),"exact take");
+        // Oversized datagrams must not throw or enter the store.
+        require(source.trySend(Bytes(1400,0x55)),"oversize send");
+        require(!input.poll()&&input.stats().invalid==1,"oversize receive rejected");
+        FrameStore tiny(c,55,1,FrameStore::ownedBytes(f)*2);
+        require(tiny.insert(f)==StoreResult::Inserted&&tiny.insert(f)==StoreResult::Duplicate,
+            "store duplicate");
+        require(tiny.insert(empty)==StoreResult::Inserted&&tiny.evictions()==1&&
+            !tiny.find(f.scene.key),"store frame limit");
+        tiny.eraseEpoch(7);require(tiny.size()==0&&tiny.bytes()==0,"store epoch clear");
+        FrameStore tooSmall(c,55,10,1);
+        require(tooSmall.insert(f)==StoreResult::Oversize,"store byte limit");
+        auto other=f;other.sessionId=56;require(tiny.insert(other)==StoreResult::Invalid,"foreign store frame");
         std::cout<<"VTR1 codec, CRC, RLE, native observations, bounds, reassembly and real UDP loopback PASS\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

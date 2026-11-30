@@ -56,7 +56,13 @@ bool checksum(std::span<const std::uint8_t> b){
     return crc32c(b.first(b.size()-4))==r.u<std::uint32_t>();
 }
 std::uint8_t tag(const SceneGeometry& g) {
-    return static_cast<std::uint8_t>(g.index()+1); // stable explicit v1 tags below
+    if(std::holds_alternative<SceneBox>(g))return 1;
+    if(std::holds_alternative<ScenePath>(g))return 2;
+    if(std::holds_alternative<SceneEllipse>(g))return 3;
+    if(std::holds_alternative<SceneMarker>(g))return 4;
+    if(std::holds_alternative<SceneText>(g))return 5;
+    if(std::holds_alternative<SceneRaster>(g))return 6;
+    throw std::invalid_argument("invalid VTR geometry tag");
 }
 void encodeGeometry(Writer& w,const SceneGeometry& g){
     if(const auto* b=std::get_if<SceneBox>(&g)){w.point(b->min);w.point(b->max);w.text(b->label);}

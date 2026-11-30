@@ -40,8 +40,7 @@ arrow, polyline, convex polygon).
 6 raster: u32 width,height, u8 codec (0 raw U8, 1 RLE), remaining bytes.
 RLE is repeated u16 nonzero count and u8 value, row-major across rows;
 must expand exactly to width*height and be smaller than raw. Encoder chooses
-raw when RLE is not beneficial. Strings are bounded byte strings without NUL;
-valid UTF-8 is expected from sender (strict UTF-8 validation pending).
+raw when RLE is not beneficial. Strings are bounded, strictly validated Unicode scalar UTF-8 without NUL.
 All floats IEEE754 binary32. Source pixel geometry and existing catalogue
 visibility/order rules are used. Decoder checks limits before allocation,
 CRC, sizes, reserved fields, enum ranges and catalogue compatibility.
@@ -64,8 +63,7 @@ duplicates discard frame. Recent 128 completed/expired/evicted identities
 suppress retransmission; not a persistent anti-replay mechanism. Completed
 inner/outer identities must agree. No partial scene publication. Reset
 clears state and changes catalogue/session. CRC is not authentication; use
-controlled LAN only. Source endpoint authorization and receiver run-loop
-integration are pending.
+controlled LAN only. Source endpoint authorization and live Reg application wiring are pending.
 
 The packetization ceiling is a validation bound, not a throughput guarantee.
 FullHD raw U8 masks are expensive on UDP; RLE helps only spatially coherent
@@ -76,7 +74,7 @@ empty detections. No head-of-line retransmission in this candidate transport.
 
 ## Migration gates
 
-1. Native scene + observations through UDP loopback (implemented).
+1. Native scene + observations through UDP loopback and exact-key store (implemented).
 2. Replace live Reg store/synchronizer input with VTR Frame; same-key newer
    sequences replace pending snapshots; separate scene/analytics visibility.
 3. GT chart: use output identity and typed observations, retain exact KGT1 join.
@@ -84,3 +82,17 @@ empty detections. No head-of-line retransmission in this candidate transport.
    exact key and resource limits; no mandatory old CVM1 record reader.
 5. GPU texture compositor and Jetson sender; performance/hardware qualification.
 6. Delete CVM1 sender/receiver/protocol/style resolver only after parity.
+
+## Native receive/store checkpoint
+
+`UdpInput` polls a real UDP socket and inserts complete validated frames into
+`FrameStore`. Store queries are mutex-protected, immutable shared snapshots
+keyed by exact FrameKey; newer wrapping sequences replace same-key snapshots.
+A newer replacement is newest in insertion order. Defaults are 128 frames
+and 64 MiB estimated owned capacities (excluding external retained snapshots
+and allocator overhead). No CVM1 conversion. Oversized UDP datagrams are
+received into a full UDP-sized buffer and rejected by the parser. The input
+is not yet wired to the live Reg application or recorder; one receiver thread
+owns the poll and stats, consumers can query the store concurrently. Tests
+send real UDP packets through this class, including sequence wrap, hidden
+benchmark observations, empty frames, wrong keys and store limits.

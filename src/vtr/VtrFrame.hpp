@@ -27,6 +27,28 @@ struct Frame {
     std::vector<Observation> observations;
     std::chrono::steady_clock::time_point receivedAt{}; // receiver-local, not wire
 };
+// Strict Unicode scalar UTF-8: reject overlong, surrogates, out-of-range and
+// incomplete sequences. Text is already byte-bounded by the scene validator.
+inline bool validWireText(std::string_view s) noexcept {
+    for(std::size_t i=0;i<s.size();) {
+        auto b=static_cast<unsigned char>(s[i++]);
+        if(b==0)return false;
+        if(b<0x80)continue;
+        unsigned n=0,cp=0,min=0;
+        if(b>=0xc2&&b<=0xdf){n=1;cp=b&31;min=0x80;}
+        else if(b>=0xe0&&b<=0xef){n=2;cp=b&15;min=0x800;}
+        else if(b>=0xf0&&b<=0xf4){n=3;cp=b&7;min=0x10000;}
+        else return false;
+        if(n>s.size()-i)return false;
+        for(unsigned j=0;j<n;++j){
+            auto tail=static_cast<unsigned char>(s[i++]);
+            if((tail&0xc0)!=0x80)return false;
+            cp=(cp<<6)|(tail&63);
+        }
+        if(cp<min||cp>0x10ffff||(cp>=0xd800&&cp<=0xdfff))return false;
+    }
+    return true;
+}
 inline bool validateFrame(const Frame& f,const Catalog& catalog) {
     if(!f.sessionId || !f.scene.key.streamEpoch || !f.scene.catalogHash ||
        f.cvEndNs<f.cvBeginNs || f.observations.size()>f.scene.items.size() ||
@@ -49,6 +71,9 @@ inline bool validateFrame(const Frame& f,const Catalog& catalog) {
         seen[o.itemIndex]=true;
     }
     for(std::size_t i=0;i<f.scene.items.size();++i) {
+        const auto& g=f.scene.items[i].geometry;
+        if(const auto* b=std::get_if<SceneBox>(&g);b&&!validWireText(b->label))return false;
+        if(const auto* t=std::get_if<SceneText>(&g);t&&!validWireText(t->text))return false;
         const auto out=std::find_if(catalog.outputs.begin(),catalog.outputs.end(),
             [&](const Output& v){return v.id==f.scene.items[i].outputId;});
         if(out->benchmark=="bbox_iou"&&(!seen[i]||out->geometry!="bbox")) return false;
