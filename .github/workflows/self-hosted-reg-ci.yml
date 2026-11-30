@@ -1,0 +1,46 @@
+name: Reg trusted local Windows CI
+on:
+  push:
+    branches: [test/self-hosted-reg-ci]
+permissions:
+  contents: read
+concurrency:
+  group: reg-trusted-local-windows
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: [self-hosted, Windows, X64, gpu]
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File {0}
+    steps:
+      - name: Checkout trusted branch
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Build and test using persistent UCRT64 cache
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msys = 'C:\msys64'
+          if ($env:MSYS2_ROOT) { $msys = $env:MSYS2_ROOT }
+          $bash = Join-Path $msys 'usr\bin\bash.exe'
+          if (-not (Test-Path $bash)) { throw 'MSYS2 is missing' }
+          $env:REG_LOCAL_CACHE = Join-Path (Split-Path (Split-Path $env:RUNNER_WORKSPACE -Parent) -Parent) '_reg-cache'
+          $env:MSYSTEM = 'UCRT64'
+          $env:CHERE_INVOKING = '1'
+          $env:MSYS2_PATH_TYPE = 'inherit'
+          & $bash -lc 'bash scripts/windows/self-hosted-ci.sh'
+          if ($LASTEXITCODE -ne 0) { throw "Local build/test failed: $LASTEXITCODE" }
+      - name: Test manifest packager
+        run: |
+          python scripts/windows/test_package_update.py
+          if ($LASTEXITCODE -ne 0) { throw 'Packager tests failed' }
+      - name: Upload visual evidence only
+        uses: actions/upload-artifact@v4
+        with:
+          name: reg-local-ci-evidence
+          path: local-ci-evidence/
+          retention-days: 3
+          if-no-files-found: error
