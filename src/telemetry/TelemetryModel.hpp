@@ -144,6 +144,7 @@ public:
     void observeGtRange(const media::GtMetadata& gt,
                         std::chrono::steady_clock::time_point when);
     void observeCvForGt(const metadata::FrameMetadata& metadata);
+    void observeVtrForGt(const vtr::Frame& frame,const vtr::Catalog& catalog);
     void resetGtRanges();
 
     void log(

@@ -2,6 +2,8 @@
 
 #include "media/GtSei.hpp"
 #include "metadata/FrameMetadata.hpp"
+#include "vtr/VtrFrame.hpp"
+#include <set>
 
 #include <algorithm>
 #include <chrono>
@@ -24,6 +26,14 @@ struct GtRangePoint {
     double meters{};
 };
 
+struct VtrMarkerStyle {
+    std::uint16_t outputId{};
+    std::string name;
+    vtr::Color color;
+    bool dashed{},corners{};
+    vtr::IdScope scope{};
+};
+
 struct GtCvMatch {
     std::chrono::steady_clock::time_point time{};
     media::FrameKey frame{};
@@ -34,6 +44,7 @@ struct GtCvMatch {
     double meters{};
     double iou{};
     float confidence{};
+    std::optional<VtrMarkerStyle> vtrStyle;
 };
 
 struct GtRangeTrack {
@@ -65,6 +76,7 @@ public:
     void clear() {
         tracks_.clear();
         pending_.clear();
+        joined_.clear();joinedOrder_.clear();
         stats_ = {};
     }
 
@@ -85,6 +97,7 @@ public:
             return;
         }
         ++stats_.gtReadyFrames;
+        if(joined_.contains(gt.source.key))return;
 
         auto& frame = pending_[gt.source.key];
         if (frame.gtSeen)
@@ -135,15 +148,48 @@ public:
     void observeCv(const metadata::FrameMetadata& cv) {
         const auto when = cv.receivedAt == Clock::time_point{}
             ? Clock::now() : cv.receivedAt;
+        if(joined_.contains(cv.key))return;
         auto& frame = pending_[cv.key];
         if (frame.cvSeen)
             return;
         frame.cvSeen = true;
         if (frame.firstSeen == Clock::time_point{})
             frame.firstSeen = when;
-        frame.targets = cv.targets;
+        for(const auto& t:cv.targets)
+            frame.targets.push_back({t.id,t.classId,t.flags,t.confidence,t.bbox,std::nullopt});
         if (frame.gtSeen)
             matchAndRemove(cv.key, frame);
+        prune(when);
+    }
+
+    // Native VTR join; no legacy flag conversion. Independent output channels
+    // may each match the same GT object, but only once per output/frame.
+    void observeVtr(const vtr::Frame& cv,const vtr::Catalog& catalog) {
+        if(!vtr::validateFrame(cv,catalog)||joined_.contains(cv.scene.key))return;
+        const auto when=cv.receivedAt==Clock::time_point{}?Clock::now():cv.receivedAt;
+        auto& frame=pending_[cv.scene.key];
+        if(frame.cvSeen){
+            const auto delta=cv.sequence-frame.sequence;
+            if(!frame.native||!delta||delta>=0x80000000U)return;
+        }
+        frame.cvSeen=true;frame.native=true;frame.sequence=cv.sequence;
+        if(frame.firstSeen==Clock::time_point{})frame.firstSeen=when;
+        frame.targets.clear();
+        frame.sourceWidth=cv.scene.width;frame.sourceHeight=cv.scene.height;
+        for(const auto& obs:cv.observations){
+            const auto& item=cv.scene.items[obs.itemIndex];
+            const auto it=std::find_if(catalog.outputs.begin(),catalog.outputs.end(),
+                [&](const vtr::Output& o){return o.id==item.outputId;});
+            if(it->benchmark!="bbox_iou")continue;
+            const auto& box=std::get<vtr::SceneBox>(item.geometry);
+            const auto w=static_cast<float>(cv.scene.width),h=static_cast<float>(cv.scene.height);
+            frame.targets.push_back({obs.id,obs.classId,0,obs.confidence,
+                {box.min.x/w,box.min.y/h,(box.max.x-box.min.x)/w,(box.max.y-box.min.y)/h},
+                VtrMarkerStyle{it->id,it->key,it->box.stroke.color,
+                    it->box.stroke.pattern=="dashed"||it->box.stroke.pattern=="dash_dot",
+                    it->box.corners!="none",obs.scope}});
+        }
+        if(frame.gtSeen)matchAndRemove(cv.scene.key,frame);
         prune(when);
     }
 
@@ -172,14 +218,23 @@ private:
         double rangeM{};
     };
 
+    struct CvCandidate {
+        std::uint64_t id{};
+        std::uint16_t classId{},flags{};
+        float confidence{};
+        metadata::NormalizedRect bbox{};
+        std::optional<VtrMarkerStyle> style;
+    };
     struct Pending {
+        bool native{};
+        std::uint32_t sequence{},sourceWidth{},sourceHeight{};
         bool gtSeen{};
         bool cvSeen{};
         Clock::time_point firstSeen{};
         Clock::time_point gtAt{};
         std::uint64_t sourceTimeNs{};
         std::vector<Candidate> objects;
-        std::vector<metadata::TargetMetadata> targets;
+        std::vector<CvCandidate> targets;
     };
 
     struct Pair {
@@ -216,6 +271,8 @@ private:
         for (std::size_t g = 0; g < frame.objects.size(); ++g) {
             if (!frame.objects[g].hasRange)
                 continue;
+            if(frame.native&&(frame.objects[g].width!=frame.sourceWidth||
+                frame.objects[g].height!=frame.sourceHeight))continue;
             for (std::size_t c = 0; c < frame.targets.size(); ++c) {
                 const double iou = overlap(frame.objects[g],
                                            frame.targets[c].bbox);
@@ -226,12 +283,14 @@ private:
         std::sort(pairs.begin(), pairs.end(), [](const Pair& a, const Pair& b) {
             return a.overlap > b.overlap;
         });
-        std::vector<bool> usedGt(frame.objects.size(), false);
+        std::set<std::pair<std::uint16_t,std::size_t>> usedGt;
         std::vector<bool> usedCv(frame.targets.size(), false);
         for (const auto& pair : pairs) {
-            if (usedGt[pair.gt] || usedCv[pair.cv])
+            const auto& candidate=frame.targets[pair.cv];
+            const auto group=candidate.style?candidate.style->outputId:std::uint16_t{};
+            if (usedGt.contains({group,pair.gt}) || usedCv[pair.cv])
                 continue;
-            usedGt[pair.gt] = true;
+            usedGt.emplace(group,pair.gt);
             usedCv[pair.cv] = true;
             ++matched;
             const auto& gt = frame.objects[pair.gt];
@@ -242,7 +301,7 @@ private:
             // A matched marker is a GT measurement at the exact CVM1 FrameKey.
             it->second.matches.push_back(GtCvMatch{
                 frame.gtAt, key, frame.sourceTimeNs, cv.id, cv.flags,
-                cv.classId, gt.rangeM, pair.overlap, cv.confidence});
+                cv.classId, gt.rangeM, pair.overlap, cv.confidence,cv.style});
             if (it->second.matches.size() > 6000U)
                 it->second.matches.pop_front();
         }
@@ -253,6 +312,8 @@ private:
             stats_.unmatchedCvTargets += total - matched;
         }
         pending_.erase(key);
+        joined_.insert(key);joinedOrder_.push_back(key);
+        if(joinedOrder_.size()>4096){joined_.erase(joinedOrder_.front());joinedOrder_.pop_front();}
     }
 
     void prune(Clock::time_point now) {
@@ -295,6 +356,8 @@ private:
     double minimumIou_{0.30};
     std::map<std::string, GtRangeTrack> tracks_;
     std::map<media::FrameKey, Pending> pending_;
+    std::set<media::FrameKey> joined_;
+    std::deque<media::FrameKey> joinedOrder_;
 };
 
 } // namespace reg::telemetry

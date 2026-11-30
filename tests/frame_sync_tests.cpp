@@ -222,6 +222,22 @@ void synchronizerPresentsOnlyExactFrameKey() {
         "unexpected exact pair was presented");
 }
 
+void nativeVtrSynchronizer() {
+    using namespace reg::vtr;
+    const auto t0=std::chrono::steady_clock::time_point{5s};
+    Catalog cat;cat.hash=1;
+    FrameStore store(cat,9);
+    reg::video::OverlayFrameBuffer buffer(100ms,8);
+    reg::video::FrameSynchronizer sync(buffer,store);
+    Frame frame;frame.scene={{1,20},1,1920,1080,{}};frame.sessionId=9;
+    require(store.insert(frame)==StoreResult::Inserted,"native store");
+    buffer.push({1,19},{},t0);buffer.push({1,20},{},t0);
+    require(sync.next(t0+99ms).type==reg::video::SyncDecisionType::None,"native deadline");
+    require(sync.next(t0+100ms).type==reg::video::SyncDecisionType::DropMissingMetadata,"native neighbor matched");
+    const auto result=sync.next(t0+100ms);
+    require(result.frame&&result.frame->vtrFrame&&!result.frame->metadata&&
+        result.frame->vtrFrame->scene.key==reg::media::FrameKey{1,20},"native empty exact frame");
+}
 void packetSequenceTrackerHandlesLossReorderAndWrap() {
     reg::metadata::PacketSequenceTracker tracker;
 
@@ -280,6 +296,7 @@ int main() {
         overlayBufferHonorsDeadlineAndCapacity();
         synchronizerPresentsOnlyExactFrameKey();
         packetSequenceTrackerHandlesLossReorderAndWrap();
+        nativeVtrSynchronizer();
         changingDelayRecomputesBufferedDeadlines();
 
         std::cout << "frame_sync_tests: PASS\n";

@@ -11,8 +11,12 @@ SyncDecision FrameSynchronizer::next(
         return {};
     }
 
-    auto metadata = metadata_.take(due->key);
-    if (!metadata) {
+    auto metadata = metadata_?metadata_->take(due->key):metadata::FrameMetadataPtr{};
+    auto scene = vtr_?vtr_->take(due->key):vtr::FramePtr{};
+    if(scene && due->video &&
+       (scene->scene.width!=static_cast<std::uint32_t>(due->video->width())||
+        scene->scene.height!=static_cast<std::uint32_t>(due->video->height())))scene.reset();
+    if (!metadata&&!scene) {
         return SyncDecision{
             .type = SyncDecisionType::DropMissingMetadata,
             .frame = std::nullopt,
@@ -26,6 +30,7 @@ SyncDecision FrameSynchronizer::next(
         .frame = SynchronizedFrame{
             .buffered = std::move(*due),
             .metadata = std::move(metadata),
+            .vtrFrame = std::move(scene),
         },
         .droppedKey = std::nullopt,
         .droppedDeadline = std::nullopt,

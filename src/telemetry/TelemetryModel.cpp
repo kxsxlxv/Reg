@@ -106,6 +106,11 @@ void TelemetryModel::observeCvForGt(
         gtRanges_.observeCv(metadata);
 }
 
+void TelemetryModel::observeVtrForGt(const vtr::Frame& frame,const vtr::Catalog& catalog) {
+    std::unique_lock lock(gtRangeMutex_,std::try_to_lock);
+    if(lock.owns_lock())gtRanges_.observeVtr(frame,catalog);
+}
+
 void TelemetryModel::resetGtRanges() {
     std::scoped_lock lock(gtRangeMutex_);
     gtRanges_.clear();

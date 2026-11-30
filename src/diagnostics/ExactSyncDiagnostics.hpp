@@ -138,27 +138,31 @@ public:
     }
 
     void metadataAccepted(const metadata::FrameMetadata& value) {
+        metadataAccepted(value.key,value.receivedAt,value.targets.size());
+    }
+
+    void metadataAccepted(media::FrameKey key,TimePoint receivedAt,std::size_t count) {
         std::scoped_lock lock(mutex_);
-        state_.lastMetadataKey = value.key;
-        auto& entry = getOrCreate(value.key);
+        state_.lastMetadataKey = key;
+        auto& entry = getOrCreate(key);
         if (entry.metadataAt) {
             ++state_.metadataDuplicateTotal;
             return;
         }
-        entry.metadataAt = value.receivedAt;
+        entry.metadataAt = receivedAt;
         if (entry.decision == Decision::Missing || entry.decision == Decision::Evicted) {
             entry.metadataArrivedAfterDrop = true;
             ++state_.metadataAfterDroppedFrame;
-            if (entry.deadline && value.receivedAt > *entry.deadline) {
+            if (entry.deadline && receivedAt > *entry.deadline) {
                 ++state_.metadataArrivedAfterDeadline;
             }
         }
         ++state_.metadataObservedTotal;
-        if (value.targets.empty()) {
+        if (count==0) {
             ++state_.validEmptyDetectionsTotal;
         }
         if (state_.lastVideoKey &&
-            state_.lastVideoKey->streamEpoch != value.key.streamEpoch) {
+            state_.lastVideoKey->streamEpoch != key.streamEpoch) {
             ++state_.metadataOtherEpochTotal;
         }
         classifyMetadata(entry);
@@ -198,8 +202,13 @@ public:
     // Return value remains the exact-key test, independent of diagnostics.
     bool exactPair(media::FrameKey videoKey, const metadata::FrameMetadata& value,
                    TimePoint decodedAt, TimePoint deadline, TimePoint matchedAt) {
+        return exactPair(videoKey,value.key,value.receivedAt,value.targets.size(),
+                         decodedAt,deadline,matchedAt);
+    }
+    bool exactPair(media::FrameKey videoKey,media::FrameKey key,TimePoint receivedAt,
+                   std::size_t count,TimePoint decodedAt,TimePoint deadline,TimePoint matchedAt) {
         std::scoped_lock lock(mutex_);
-        if (videoKey != value.key) {
+        if (videoKey != key) {
             ++state_.rejectedKeyMismatches;
             return false;
         }
@@ -207,9 +216,9 @@ public:
         admitAtDecision(entry, deadline);
         if (!entry.decodedAt) entry.decodedAt = decodedAt;
         if (!entry.metadataAt) {
-            entry.metadataAt = value.receivedAt;
+            entry.metadataAt = receivedAt;
             ++state_.metadataObservedTotal;
-            if (value.targets.empty()) ++state_.validEmptyDetectionsTotal;
+            if (count==0) ++state_.validEmptyDetectionsTotal;
         }
         classifyMetadata(entry);
         if (entry.decision != Decision::None) {
@@ -220,13 +229,13 @@ public:
         ++state_.matchedPairs;
         ++state_.presentedExactTotal;
         state_.lastMatchedKey = videoKey;
-        state_.lastMatchedTargetCount = static_cast<std::uint32_t>(value.targets.size());
+        state_.lastMatchedTargetCount = static_cast<std::uint32_t>(count);
         state_.lastArrivalRelativeToDecodeMs =
-            std::chrono::duration<double, std::milli>(value.receivedAt - decodedAt).count();
+            std::chrono::duration<double, std::milli>(receivedAt - decodedAt).count();
         state_.lastPlayoutWaitMs =
             std::chrono::duration<double, std::milli>(matchedAt - decodedAt).count();
         state_.hasTimingSample = true;
-        if (value.receivedAt > deadline) ++state_.matchedAfterDeadline;
+        if (receivedAt > deadline) ++state_.matchedAfterDeadline;
         if (arrivalWaitMs_.size() == kHistoryCapacity) arrivalWaitMs_.pop_front();
         arrivalWaitMs_.push_back(std::max(0.0, state_.lastArrivalRelativeToDecodeMs));
         return true;

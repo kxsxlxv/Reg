@@ -22,6 +22,7 @@ void Receiver::reset(Catalog catalog,std::uint64_t session){
 }
 std::optional<Frame> Receiver::ingest(std::span<const std::uint8_t> bytes,Clock::time_point now){
     expire(now);
+    ++stats_.datagrams;
     const auto f=wire::decodeFragment(bytes);
     if(!f){++stats_.invalid;return std::nullopt;}
     if(f->identity.session!=session_){++stats_.foreignSession;return std::nullopt;}

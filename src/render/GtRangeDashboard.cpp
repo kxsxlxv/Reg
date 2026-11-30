@@ -15,6 +15,7 @@
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -240,6 +241,7 @@ struct GtRangeDashboard::Impl {
                      group < cvm1::kStyleCount; ++group) {
                     std::vector<double> mx, my;
                     for (const auto& m : track.matches) {
+                        if(m.vtrStyle)continue;
                         if(view.frameAxis && m.frame.streamEpoch!=activeEpoch)
                             continue;
                         const double x=view.frameAxis
@@ -272,6 +274,28 @@ struct GtRangeDashboard::Impl {
                         "##cv_group_" + std::to_string(group);
                     ImPlot::PlotScatter(label.c_str(),
                         mx.data(), my.data(), static_cast<int>(mx.size()), marker);
+                }
+
+                struct Series {const telemetry::VtrMarkerStyle* style{};std::vector<double> x,y;};
+                std::map<std::uint16_t,Series> series;
+                for(const auto& m:track.matches) {
+                    if(!m.vtrStyle||(view.frameAxis&&m.frame.streamEpoch!=activeEpoch))continue;
+                    const double x=view.frameAxis?frameOffset(m.frame.frameId,frameOrigin):secondsBetween(m.time,anchor);
+                    if(!view.manual&&(view.frameAxis?(x < -static_cast<double>(view.windowFrames)||x>0):
+                        (x < -view.windowSeconds||x>0)))continue;
+                    auto& group=series[m.vtrStyle->outputId];group.style=&*m.vtrStyle;
+                    group.x.push_back(x);group.y.push_back(m.meters);
+                }
+                for(const auto& [id,group]:series){
+                    const auto& style=*group.style;
+                    const ImVec4 color(style.color.r,style.color.g,style.color.b,1);
+                    ImPlotSpec marker;
+                    marker.LineColor=color;marker.MarkerLineColor=color;marker.MarkerFillColor=color;
+                    marker.Marker=style.dashed?ImPlotMarker_Cross:style.corners?ImPlotMarker_Square:ImPlotMarker_Diamond;
+                    marker.MarkerSize=4.0F;marker.Flags=ImPlotItemFlags_NoLegend;
+                    const auto name="##vtr_output_"+std::to_string(id);
+                    ImPlot::PlotScatter(name.c_str(),group.x.data(),group.y.data(),static_cast<int>(group.x.size()),marker);
+                    markersDrawnLastFrame+=group.x.size();
                 }
 
                 if (paused && ImPlot::IsPlotHovered() &&
@@ -398,11 +422,18 @@ struct GtRangeDashboard::Impl {
                         ImGui::BeginTooltip();
                         ImGui::TextUnformatted(track.id.c_str());
                         if (nearestHit) {
-                            const auto& style = cvm1::current()->style(nearestHit->flags);
-                            ImGui::TextColored(ImVec4(style.color.r, style.color.g,
-                                style.color.b, style.color.a), "%s", style.label.c_str());
+                            if(nearestHit->vtrStyle){
+                                const auto& style=*nearestHit->vtrStyle;
+                                ImGui::TextColored(ImVec4(style.color.r,style.color.g,style.color.b,1),
+                                    "#%u %s",static_cast<unsigned>(style.outputId),style.name.c_str());
+                            }else{
+                                const auto& style = cvm1::current()->style(nearestHit->flags);
+                                ImGui::TextColored(ImVec4(style.color.r, style.color.g,
+                                    style.color.b, style.color.a), "%s", style.label.c_str());
+                            }
                             ImGui::Text("GT: %.2f м", nearestHit->meters);
-                            if (cvm1::isEphemeralId(nearestHit->trackId))
+                            if (nearestHit->vtrStyle?nearestHit->vtrStyle->scope==vtr::IdScope::FrameLocal:
+                                cvm1::isEphemeralId(nearestHit->trackId))
                                 ImGui::Text("CV frame-local ID  class: %u",
                                     static_cast<unsigned>(nearestHit->classId));
                             else

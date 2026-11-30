@@ -36,7 +36,8 @@ public:
         }
         return n;
     }
-    StoreResult insert(Frame f) {
+    StoreResult insert(Frame f,FramePtr* accepted=nullptr) {
+        if(accepted)accepted->reset();
         if(f.sessionId!=session_||!validateFrame(f,catalog_))return StoreResult::Invalid;
         const auto cost=ownedBytes(f);
         if(cost>maxBytes_)return StoreResult::Oversize;
@@ -55,7 +56,8 @@ public:
         while(entries_.size()>=maxFrames_||cost>maxBytes_-bytes_) {
             bytes_-=entries_.front().bytes;entries_.pop_front();++evictions_;
         }
-        entries_.push_back({std::move(ptr),cost});bytes_+=cost;
+        entries_.push_back({ptr,cost});bytes_+=cost;
+        if(accepted)*accepted=std::move(ptr);
         return replacing?StoreResult::Replaced:StoreResult::Inserted;
     }
     FramePtr find(media::FrameKey key) const {

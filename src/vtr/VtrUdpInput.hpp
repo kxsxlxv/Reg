@@ -17,20 +17,24 @@ public:
         :socket_(bindAddress,port,timeoutMs),receiver_(catalog,session),
          store_(std::move(catalog),session){}
     std::uint16_t localPort() const{return socket_.localPort();}
-    std::optional<StoreResult> poll(){
+    std::optional<StoreResult> poll(FramePtr* accepted=nullptr){
+        if(accepted)accepted->reset();
         auto n=socket_.receive(buffer_);
         auto now=Receiver::Clock::now();
-        if(!n){receiver_.expire(now);return std::nullopt;}
-        auto frame=receiver_.ingest({buffer_.data(),n},now);
+        if(!n)receiver_.expire(now);
+        auto frame=n?receiver_.ingest({buffer_.data(),n},now):std::optional<Frame>{};
+        {std::scoped_lock lock(statsMutex_);statsSnapshot_=receiver_.stats();}
         if(!frame)return std::nullopt;
-        return store_.insert(std::move(*frame));
+        return store_.insert(std::move(*frame),accepted);
     }
     FrameStore& store() noexcept{return store_;}
-    const ReceiverStats& stats() const noexcept{return receiver_.stats();}
+    ReceiverStats stats() const {std::scoped_lock lock(statsMutex_);return statsSnapshot_;}
 private:
     platform::UdpSocket socket_;
     Receiver receiver_;
     FrameStore store_;
+    mutable std::mutex statsMutex_;
+    ReceiverStats statsSnapshot_{};
     std::array<std::uint8_t,65536> buffer_{};
 };
 } // namespace reg::vtr

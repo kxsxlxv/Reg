@@ -144,6 +144,41 @@ void lowIouIgnoredAndReset() {
     history.clear();
     require(history.snapshot(base + 20ms).empty(), "session reset kept GT ID");
 }
+void nativeVtrIndependentChannels() {
+    using namespace reg::vtr;
+    reg::telemetry::GtRangeHistory history;
+    const auto base=std::chrono::steady_clock::now();
+    Catalog cat;cat.hash=99;
+    Output a;a.id=1;a.key="detector_a";a.geometry="bbox";a.benchmark="bbox_iou";a.visible=false;
+    Output b=a;b.id=2;b.key="detector_b";b.visible=true;
+    Output roi=a;roi.id=3;roi.benchmark="none";
+    cat.outputs={a,b,roi};
+    Frame frame;frame.scene={{7,90},99,1920,1080,{
+        {1,SceneBox{{500,300},{700,450},"A"}},
+        {2,SceneBox{{500,300},{700,450},"B"}},
+        {3,SceneBox{{500,300},{700,450},"ROI"}}}};
+    frame.sessionId=9;frame.sequence=1;frame.receivedAt=base;
+    frame.observations={{0,4,0,IdScope::FrameLocal,Lifecycle::Unspecified,GeometryState::Observed,true,false,false,0.8F},
+        {1,5,0,IdScope::Persistent,Lifecycle::Confirmed,GeometryState::Observed,true,false,false,0.9F}};
+    history.observeVtr(frame,cat);
+    frame.sequence++;frame.observations[0].confidence=0.95F;
+    history.observeVtr(frame,cat);
+    history.observeGt(gt(90,500,base,7),base);
+    auto rows=history.snapshot(base);
+    require(rows.size()==1&&rows[0].matches.size()==2,"VTR channels compete or hidden output excluded");
+    bool seenA=false,seenB=false;
+    for(const auto& match:rows[0].matches){
+        require(match.vtrStyle.has_value()&&match.iou>0.99,"native style/IoU");
+        if(match.vtrStyle->outputId==1)seenA=match.confidence==0.95F&&match.vtrStyle->scope==IdScope::FrameLocal;
+        if(match.vtrStyle->outputId==2)seenB=match.vtrStyle->scope==IdScope::Persistent;
+    }
+    require(seenA&&seenB,"native update or scope");
+    history.observeGt(gt(90,500,base,7),base);history.observeVtr(frame,cat);
+    require(history.snapshot(base)[0].matches.size()==2,"rejoined duplicate");
+    frame.scene.key.frameId=91;frame.scene.width=960;
+    history.observeVtr(frame,cat);history.observeGt(gt(91,499,base,7),base);
+    require(history.snapshot(base)[0].matches.size()==2,"wrong source dimensions joined");
+}
 } // namespace
 
 int main() {
@@ -152,6 +187,7 @@ int main() {
         exactFrameJoinBothArrivalOrders();
         denseFrameHistoryUsesRealIds();
         lowIouIgnoredAndReset();
+        nativeVtrIndependentChannels();
         std::cout << "gt range history: OK\n";
         return 0;
     } catch (const std::exception& e) {

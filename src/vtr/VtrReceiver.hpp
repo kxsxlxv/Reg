@@ -5,7 +5,7 @@
 
 namespace reg::vtr {
 struct ReceiverStats {
-    std::uint64_t invalid{},foreignSession{},duplicate{},conflict{},expired{},evicted{},completed{};
+    std::uint64_t invalid{},foreignSession{},duplicate{},conflict{},expired{},evicted{},completed{},datagrams{};
 };
 // Single-threaded per stream; one explicitly selected sender session.
 // No arrival-time frame matching, no partial frame publication.
