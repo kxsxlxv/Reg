@@ -178,3 +178,16 @@ outputs with a dirty draft requires an explicit Save / Discard / Cancel choice;
 failed saves do not switch. Reload is disabled while the draft is dirty. Label
 anchors use the snapped outer edge/corner stroke footprint including outline;
 detached external markers do not change the label anchor.
+
+### Shared layer policy (Reg-side checkpoint)
+
+The shared catalogue header exposes `visibleOutputsInDrawOrder`: exclude hidden
+outputs, draw ascending `z_order`, and break ties by ascending numeric output ID
+regardless of input order. The returned pointers borrow the input vector and must
+not outlive it or a mutation. The Reg composite preview now consumes this helper.
+For mask/heatmap, the existing `osd.color` (#RRGGBB) and `osd.alpha` (0..1) are
+the raster tint and opacity contract; vector width, pattern and box fill are not
+raster controls. The editor hides irrelevant line controls for these geometries.
+No format bump, new TOML field, live raster decoding or transport is introduced.
+The catalogue tests cover mixed layer order, hidden and empty layers, raster style
+parse/save and invalid opacity. Jetson adoption and hardware parity remain pending.

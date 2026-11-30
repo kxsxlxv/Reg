@@ -1,5 +1,7 @@
 #pragma once
+#include <algorithm>
 #include <cstdint>
+#include <string_view>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -83,6 +85,26 @@ struct Catalog {
     std::uint64_t hash{}; // FNV-1a 64 of exact TOML bytes; NOT a security checksum
     std::vector<Output> outputs;
 };
+
+// Shared compositor policy. Raster outputs use the existing osd.color
+// and osd.alpha fields, not box fill or vector stroke width.
+inline bool isRasterGeometry(std::string_view geometry) noexcept {
+    return geometry == "mask" || geometry == "heatmap";
+}
+// Borrowed pointers remain valid only while the input vector is unchanged.
+// Low z_order is drawn first; equal z_order uses ascending output ID,
+// independently of input order. Hidden outputs are excluded.
+inline std::vector<const Output*> visibleOutputsInDrawOrder(const std::vector<Output>& outputs) {
+    std::vector<const Output*> ordered;
+    ordered.reserve(outputs.size());
+    for (const auto& output : outputs)
+        if (output.visible) ordered.push_back(&output);
+    std::stable_sort(ordered.begin(), ordered.end(), [](const Output* a, const Output* b) {
+        if (a->zOrder != b->zOrder) return a->zOrder < b->zOrder;
+        return a->id < b->id;
+    });
+    return ordered;
+}
 
 // Throws on invalid TOML, unknown geometry, duplicate IDs or unsupported format.
 // Consumers should keep the last valid snapshot on a failed manual reload.

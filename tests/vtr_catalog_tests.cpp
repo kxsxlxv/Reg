@@ -147,6 +147,55 @@ int main() {
     require(savedPrimitive.outputs[0].osd.outlineAlpha==0.5F&&
         savedPrimitive.outputs[0].osd.dashPx==9&&savedPrimitive.outputs[0].osd.dotPx==3,
         "OSD primitive style round trip failed");
+    // Mix raster and vector outputs in deliberately non-catalogue order.
+    std::vector<Output> layers(6);
+    layers[0].id=50;layers[0].geometry="bbox";layers[0].zOrder=10;
+    layers[1].id=12;layers[1].geometry="mask";layers[1].zOrder=10;
+    layers[2].id=8;layers[2].geometry="heatmap";layers[2].zOrder=-5;
+    layers[3].id=1;layers[3].geometry="line";layers[3].zOrder=-10;layers[3].visible=false;
+    layers[4].id=3;layers[4].geometry="polygon";layers[4].zOrder=10;
+    layers[5].id=2;layers[5].geometry="mask";layers[5].zOrder=20;
+    const auto ordered=visibleOutputsInDrawOrder(layers);
+    require(ordered.size()==5&&ordered[0]->id==8&&ordered[1]->id==3&&
+        ordered[2]->id==12&&ordered[3]->id==50&&ordered[4]->id==2,
+        "Mixed layer ordering or visibility failed");
+    require(layers[0].id==50&&layers[1].id==12,"Ordering mutated input");
+    require(visibleOutputsInDrawOrder({}).empty(),"Empty layer ordering failed");
+    for(auto& layer:layers) layer.visible=false;
+    require(visibleOutputsInDrawOrder(layers).empty(),"Hidden layers were returned");
+    require(isRasterGeometry("mask")&&isRasterGeometry("heatmap")&&
+        !isRasterGeometry("bbox")&&!isRasterGeometry("polygon")&&!isRasterGeometry(""),
+        "Raster geometry classification failed");
+
+    write(tmp,"format=1\n[output.a]\nid=10\nsemantic='example'\ngeometry='mask'\n"
+              "osd={color='#408CFF',alpha=0.25,custom_raster=7}\n"
+              "[output.b]\nid=11\nsemantic='example'\ngeometry='heatmap'\n"
+              "osd={color='#FF8E40',alpha=1.0}\n");
+    const auto rasters=readCatalog(tmp);
+    require(rasters.outputs[0].osd.alpha==0.25F&&
+        rasters.outputs[0].osd.stroke.color.r==64.0F/255.0F&&
+        rasters.outputs[0].osd.stroke.color.b==1.0F&&
+        rasters.outputs[1].osd.alpha==1.0F,"Raster style parse failed");
+    auto rasterDraft=rasters.outputs[0];
+    rasterDraft.osd.alpha=0.0F;rasterDraft.osd.stroke.color=Color{0,1,0};
+    rasterDraft.zOrder=100;rasterDraft.visible=false;
+    const auto savedRaster=saveOutputStyle(tmp,rasters.hash,rasterDraft);
+    require(savedRaster.outputs[0].osd.alpha==0.0F&&
+        savedRaster.outputs[0].osd.stroke.color.g==1.0F&&
+        !savedRaster.outputs[0].visible&&savedRaster.outputs[0].zOrder==100&&
+        savedRaster.outputs[1].osd.alpha==1.0F,"Raster style round trip failed");
+    {
+        std::ifstream in(tmp);std::string bytes((std::istreambuf_iterator<char>(in)),{});
+        require(bytes.find("custom_raster")!=std::string::npos,"Raster custom key lost");
+    }
+    for(const char* alpha:{"-0.01","1.01","nan"}) {
+        const std::string fixture="format=1\n[output.a]\nid=1\nsemantic='example'\ngeometry='mask'\nosd={alpha="+
+            std::string(alpha)+"}\n";
+        write(tmp,fixture.c_str());
+        rejected=false;
+        try { (void)readCatalog(tmp); } catch(const std::exception&) { rejected=true; }
+        require(rejected,"Invalid raster opacity accepted");
+    }
     std::filesystem::remove(bak);
     std::filesystem::remove(tmp);
     std::cout<<"VTR TOML catalogue: PASS\n";

@@ -151,10 +151,7 @@ void preview(ImDrawList* d,const Output& sample,ImVec2 min,ImVec2 max,
     }
     };
     if(layers) {
-        std::vector<const Output*> ordered;
-        for(const auto& o:*layers) if(o.visible) ordered.push_back(&o);
-        std::stable_sort(ordered.begin(),ordered.end(),[](auto a,auto b){return a->zOrder<b->zOrder;});
-        for(const auto* o:ordered) drawLayer(*o);
+        for(const auto* o:visibleOutputsInDrawOrder(*layers)) drawLayer(*o);
     } else drawLayer(sample);
     d->PopClipRect();
 }
@@ -464,6 +461,8 @@ LegendPage drawLegend(Catalog& catalog, std::string& error,
             if(o.geometry!="bbox") {
                 colorEdit("Цвет",o.osd.stroke.color);
                 slider("Непрозрачность",o.osd.alpha,0,1,"%.2f");
+                // Raster samples are color/alpha layers; line controls have no effect.
+                if(isRasterGeometry(o.geometry)) return;
                 slider("Толщина",o.osd.stroke.width,0.5F,16);
                 pattern("Тип линии",o.osd.stroke.pattern);
                 if(o.geometry=="line"||o.geometry=="arrow"||o.geometry=="polyline"||
