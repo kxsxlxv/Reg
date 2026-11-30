@@ -286,13 +286,20 @@ struct GtRangeDashboard::Impl {
                     auto& group=series[m.vtrStyle->outputId];group.style=&*m.vtrStyle;
                     group.x.push_back(x);group.y.push_back(m.meters);
                 }
+                std::size_t remaining=series.size();
                 for(const auto& [id,group]:series){
+                    --remaining;
                     const auto& style=*group.style;
                     const ImVec4 color(style.color.r,style.color.g,style.color.b,1);
                     ImPlotSpec marker;
-                    marker.LineColor=color;marker.MarkerLineColor=color;marker.MarkerFillColor=color;
+                    marker.LineColor=color;marker.MarkerLineColor=color;
+                    // Independent outputs can share exactly the same x/y.
+                    // Outer outlines remain visible around smaller inner
+                    // markers; never jitter a true frame/time/range sample.
+                    marker.MarkerFillColor=remaining?ImVec4(color.x,color.y,color.z,0):color;
                     marker.Marker=style.dashed?ImPlotMarker_Cross:style.corners?ImPlotMarker_Square:ImPlotMarker_Diamond;
-                    marker.MarkerSize=4.0F;marker.Flags=ImPlotItemFlags_NoLegend;
+                    marker.MarkerSize=4.0F+2.0F*static_cast<float>(std::min<std::size_t>(remaining,3));
+                    marker.Flags=ImPlotItemFlags_NoLegend;
                     const auto name="##vtr_output_"+std::to_string(id);
                     ImPlot::PlotScatter(name.c_str(),group.x.data(),group.y.data(),static_cast<int>(group.x.size()),marker);
                     markersDrawnLastFrame+=group.x.size();
@@ -412,7 +419,9 @@ struct GtRangeDashboard::Impl {
                         const ImVec2 pix = ImPlot::PlotToPixels(t, hit.meters);
                         const double dx = pix.x - mouse.x, dy = pix.y - mouse.y;
                         const double d = dx * dx + dy * dy;
-                        if (d < nearest) {
+                        // A CV marker lies exactly on a GT measurement:
+                        // prefer the marker over the equal-distance GT point.
+                        if (d <= nearest) {
                             nearest = d;
                             nearestPoint = nullptr;
                             nearestHit = &hit;
@@ -444,6 +453,18 @@ struct GtRangeDashboard::Impl {
                                 nearestHit->iou, static_cast<double>(nearestHit->confidence));
                             ImGui::Text("Кадр: %llu",
                                 static_cast<unsigned long long>(nearestHit->frame.frameId));
+                            if(nearestHit->vtrStyle){
+                                std::size_t extra=0;
+                                for(const auto& other:track.matches){
+                                    if(&other==nearestHit||!other.vtrStyle||other.frame!=nearestHit->frame)continue;
+                                    if(extra++>=8)continue;
+                                    const auto& style=*other.vtrStyle;
+                                    ImGui::TextColored(ImVec4(style.color.r,style.color.g,style.color.b,1),
+                                        "#%u %s  IoU %.2f / conf %.2f",static_cast<unsigned>(style.outputId),
+                                        style.name.c_str(),other.iou,static_cast<double>(other.confidence));
+                                }
+                                if(extra>8)ImGui::TextDisabled("+%zu",extra-8);
+                            }
                         } else if (nearestPoint) {
                             ImGui::Text("GT: %.2f м", nearestPoint->meters);
                             ImGui::Text("Кадр: %llu",

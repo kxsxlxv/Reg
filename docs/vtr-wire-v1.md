@@ -116,3 +116,7 @@ shares the offline ImGui renderer, clips to aspect-fitted video, and bounds
 large raster display sampling to 16384 cells (original received data remains
 unchanged). GPU texture raster upload and live physical Vulkan qualification
 remain pending. No legacy track-history trails are synthesized for VTR.
+
+Coincident VTR GT markers use nested sizes/outer outlines without moving the
+actual sample coordinates. Hover prefers a CV hit over an equal-distance GT
+point and lists other VTR outputs for the same frame (bounded to eight extras).

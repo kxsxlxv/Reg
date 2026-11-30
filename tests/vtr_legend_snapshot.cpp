@@ -32,7 +32,7 @@ int main(int argc,char** argv) {
             std::fprintf(stderr,"SDL_Init: %s\n",SDL_GetError());
             return 2;
         }
-        constexpr int w=1100,h=1560;
+        constexpr int w=1100;
         const bool primitives=argc==4 && std::string(argv[3])=="primitives";
         const bool raster=argc==4 && std::string(argv[3])=="raster";
         const bool rasterEditor=argc==4 && std::string(argv[3])=="raster-editor";
@@ -40,6 +40,7 @@ int main(int argc,char** argv) {
         const bool sceneTest=argc==4 && std::string(argv[3])=="scene";
         const bool live=argc==4 && std::string(argv[3])=="live";
         const bool gt=argc==4 && std::string(argv[3])=="gt";
+        const int h=gt?720:1560;
         const bool editor=(argc==4 && std::string(argv[3])=="editor")||rasterEditor||composite;
         if(composite) {
             // A readable mixed fixture, not 14 coincident illustrative boxes.
@@ -82,7 +83,7 @@ int main(int argc,char** argv) {
             b.box.stroke.color={.2F,1,.6F};b.box.stroke.pattern="dashed";
             c.outputs={a,b};
             for(unsigned i=0;i<80;++i){
-                auto time=gtAnchor-std::chrono::milliseconds((79-i)*500);
+                auto time=gtAnchor-std::chrono::milliseconds((79-i)*250);
                 reg::media::GtMetadata g;g.status=reg::media::GtStatus::Ready;g.source.key={3,i+1};
                 g.videoWidth=1920;g.videoHeight=1080;
                 reg::media::GtObject o;o.id="GT-01";o.visible=true;o.validBox=true;o.validRange=true;
@@ -104,6 +105,7 @@ int main(int argc,char** argv) {
         if(gt)ImPlot::CreateContext();
         reg::render::GtRangeDashboard dashboard;
         reg::render::GtRangeViewSettings gtView;
+        gtView.windowSeconds=20.0;
         ImGuiIO& io=ImGui::GetIO();
         io.IniFilename=nullptr;
         io.DisplaySize={static_cast<float>(w),static_cast<float>(h)};
