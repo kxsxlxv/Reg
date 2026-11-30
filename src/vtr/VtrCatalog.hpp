@@ -110,6 +110,8 @@ inline std::vector<const Output*> visibleOutputsInDrawOrder(const std::vector<Ou
 // Throws on invalid TOML, unknown geometry, duplicate IDs or unsupported format.
 // Consumers should keep the last valid snapshot on a failed manual reload.
 Catalog readCatalog(const std::filesystem::path& path);
+Catalog parseCatalog(const std::string& bytes,const std::filesystem::path& path="embedded");
+std::string readCatalogBytes(const std::filesystem::path& path);
 Catalog factoryCatalog();
 // Never overwrites an existing user file, including invalid files.
 bool seedFactoryCatalog(const std::filesystem::path& path);

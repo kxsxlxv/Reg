@@ -184,7 +184,7 @@ bool supported(std::string_view s) {
 }
 } // namespace
 
-static Catalog parseCatalog(const std::string& bytes,const std::filesystem::path& path) {
+Catalog parseCatalog(const std::string& bytes,const std::filesystem::path& path) {
     if (bytes.size() > 256U * 1024U)
         throw std::runtime_error("VTR catalogue exceeds 256 KiB");
     const toml::table document = toml::parse(bytes, path.string());
@@ -248,11 +248,16 @@ static Catalog parseCatalog(const std::string& bytes,const std::filesystem::path
     return result;
 }
 
-Catalog readCatalog(const std::filesystem::path& path) {
+std::string readCatalogBytes(const std::filesystem::path& path) {
     std::ifstream file(path,std::ios::binary);
     if(!file) throw std::runtime_error("VTR config not found: "+path.string());
-    const std::string bytes{std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>()};
-    return parseCatalog(bytes,path);
+    std::string bytes(256U*1024U+1,'\0');
+    file.read(bytes.data(),static_cast<std::streamsize>(bytes.size()));
+    if(file.bad()||file.gcount()>256U*1024U)throw std::runtime_error("Invalid or oversized VTR catalogue");
+    bytes.resize(static_cast<std::size_t>(file.gcount()));return bytes;
+}
+Catalog readCatalog(const std::filesystem::path& path) {
+    return parseCatalog(readCatalogBytes(path),path);
 }
 std::string hashHex(std::uint64_t hash) {
     std::ostringstream text;
