@@ -1,0 +1,86 @@
+# VTR v1 transport — candidate replacement for CVM1
+
+Status: Reg-side codec and bounded receiver core; test-only UDP loopback.
+VTR is the sole intended production CV data protocol. CVM1 remains the
+working baseline until the live viewer, analytics, journal/replay and Jetson
+sender are qualified; no permanent dual mode or CVM1 translation is planned.
+KGT1 and source FrameKey identity are unchanged.
+
+## Logical frame (little endian)
+
+VTR1 magic, u16 version=1, u16 header size=76, u32 total size including CRC;
+u64 sender session, u64 stream_epoch, u64 frame_id, u32 sequence;
+u64 exact catalogue hash, u64 CV begin ns, u64 CV end ns; u32 source width,
+u32 source height, u16 item count, u16 reserved=0. Final u32 CRC32C.
+Session is nonzero and changes when the sender restarts. Stream epoch is
+nonzero. Sequence wraps independently of FrameKey and is not correspondence.
+Timing is diagnostic only. A complete empty scene is distinct from loss.
+
+Each item: u16 Output ID, u8 geometry tag, u8 flags (0/1 observation
+present), u32 body byte length, body. If present, observation precedes
+geometry: u64 ID, u16 class, u8 scope (0 frame-local, 1 persistent),
+u8 lifecycle (0 unspecified, 1 tentative, 2 confirmed, 3 lost),
+u8 geometry state (0 observed, 1 propagated, 2 predicted, 3 held),
+u8 attributes (bit0 detector provenance, bit1 selected, bit2 weak),
+u16 reserved=0, f32 confidence [0,1]. Scope is explicit, not ID bit encoding.
+An observation is attached to one BBOX item. Benchmark bbox_iou requires
+observation metadata and an in-frame rectangle; diagnostic BBOX need not
+have an observation. Hidden outputs still participate in analytics.
+No CVM1 bits or algorithm names in this contract. The current Reg analytics
+adapter is not yet migrated; semantic mapping to its chart categories
+must be tested before cutover.
+
+Geometry tags:
+1 BBOX: four f32 (min x,y,max x,y), u16 label byte count and bytes.
+2 path: u16 count followed by f32 x,y pairs (catalogue distinguishes line,
+arrow, polyline, convex polygon).
+3 ellipse/circle: f32 center x,y,rx,ry.
+4 marker: f32 x,y.
+5 text: f32 x,y then u16 text byte count and bytes.
+6 raster: u32 width,height, u8 codec (0 raw U8, 1 RLE), remaining bytes.
+RLE is repeated u16 nonzero count and u8 value, row-major across rows;
+must expand exactly to width*height and be smaller than raw. Encoder chooses
+raw when RLE is not beneficial. Strings are bounded byte strings without NUL;
+valid UTF-8 is expected from sender (strict UTF-8 validation pending).
+All floats IEEE754 binary32. Source pixel geometry and existing catalogue
+visibility/order rules are used. Decoder checks limits before allocation,
+CRC, sizes, reserved fields, enum ranges and catalogue compatibility.
+Frame ceiling 18 MiB, expanded raster budget 16 MiB, scene limits unchanged.
+
+## UDP fragment envelope (VTF1)
+
+Every datagram is <=1200 bytes (including 44-byte header and CRC).
+Magic VTF1, u16 version=1, u16 header size=44, u64 session,
+u64 epoch, u64 frame ID, u32 sequence, u32 total logical frame size,
+u16 zero-based chunk index, u16 chunk count. Chunk payload up to 1152 bytes,
+last chunk exact remainder, trailing u32 CRC32C. CRC32C known vector
+"123456789" = E3069283. No native struct serialization or IP fragmentation.
+
+Receiver is single-threaded per explicitly configured session. Up to four
+pending frames and 32 MiB of compressed frame buffers; oldest pending evicted
+under pressure. 150 ms deadline from first received chunk (not extended by
+duplicates). Out-of-order accepted, identical duplicates ignored, conflicting
+duplicates discard frame. Recent 128 completed/expired/evicted identities
+suppress retransmission; not a persistent anti-replay mechanism. Completed
+inner/outer identities must agree. No partial scene publication. Reset
+clears state and changes catalogue/session. CRC is not authentication; use
+controlled LAN only. Source endpoint authorization and receiver run-loop
+integration are pending.
+
+The packetization ceiling is a validation bound, not a throughput guarantee.
+FullHD raw U8 masks are expensive on UDP; RLE helps only spatially coherent
+masks. Before production, measure LAN bandwidth, loss, reassembly latency and
+CPU cost on Jetson; consider independent optional raster delivery or stronger
+compression without changing FrameKey semantics. Do not equate loss with
+empty detections. No head-of-line retransmission in this candidate transport.
+
+## Migration gates
+
+1. Native scene + observations through UDP loopback (implemented).
+2. Replace live Reg store/synchronizer input with VTR Frame; same-key newer
+   sequences replace pending snapshots; separate scene/analytics visibility.
+3. GT chart: use output identity and typed observations, retain exact KGT1 join.
+4. VTR journal/replay: preserve catalogue bytes, frame payload, receive timing,
+   exact key and resource limits; no mandatory old CVM1 record reader.
+5. GPU texture compositor and Jetson sender; performance/hardware qualification.
+6. Delete CVM1 sender/receiver/protocol/style resolver only after parity.

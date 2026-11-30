@@ -705,6 +705,14 @@ if(REG_BUILD_TESTS)
     add_executable(reg_vtr_scene_tests tests/vtr_scene_tests.cpp)
     target_include_directories(reg_vtr_scene_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     add_test(NAME vtr_scene COMMAND reg_vtr_scene_tests)
+    add_executable(reg_vtr_wire_tests tests/vtr_wire_tests.cpp
+        src/vtr/VtrWire.cpp src/vtr/VtrReceiver.cpp
+        src/platform/UdpSocket.cpp src/platform/UdpSender.cpp)
+    target_include_directories(reg_vtr_wire_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    if(WIN32)
+        target_link_libraries(reg_vtr_wire_tests PRIVATE ws2_32)
+    endif()
+    add_test(NAME vtr_wire COMMAND reg_vtr_wire_tests)
     add_executable(reg_vtr_catalog_tests
         tests/vtr_catalog_tests.cpp src/vtr/VtrCatalog.cpp)
     target_include_directories(reg_vtr_catalog_tests PRIVATE
