@@ -363,3 +363,12 @@ metadata. Overlay buffer evictions can increase during this condition;
 this is not the same metric as a frame whose deadline expired while the
 synchronizer was running. Diagnostic drop-key history is bounded and
 cleared on stream/signal resets; cumulative counters remain available.
+
+## VTR qualification profile
+
+The Network card supports exclusive VTR mode, a nonzero uint64 Session ID and
+catalogue path. Values persist in profile JSON and session manifests. Relative
+paths resolve against the executable directory (not the session working directory).
+The receiver and VTR editor use the same path; edits require restarting both
+sender and receiver. Existing profiles remain in CVM1 baseline until sender
+cutover. No simultaneous CV receivers are started.

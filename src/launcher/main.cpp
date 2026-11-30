@@ -175,6 +175,8 @@ struct Ui {
     std::vector<std::string> profileNames;
     std::array<char, 2048> url{};
     std::array<char, 128> bind{};
+    std::array<char, 4096> vtrCatalogPath{};
+    std::uint64_t lastVtrSession{1};
     std::array<char, 65> newName{};
     std::string message;
     fs::path sessionDirectory;
@@ -233,6 +235,8 @@ struct Ui {
         profile = reg::launcher::loadProfile(profileName);
         copyTo(url, profile.rtspUrl);
         copyTo(bind, profile.metadataBind);
+        copyTo(vtrCatalogPath, profile.vtrCatalog);
+        lastVtrSession=profile.vtrSession?profile.vtrSession:1;
         reg::launcher::setLastSelectedProfile(name);
         message.clear();
     }
@@ -240,6 +244,7 @@ struct Ui {
     void commitEdits() {
         profile.rtspUrl = url.data();
         profile.metadataBind = bind.data();
+        profile.vtrCatalog = vtrCatalogPath.data();
     }
 
     void save() {
@@ -890,6 +895,25 @@ struct Ui {
         if (card("##network-card", ImVec4(0.124f, 0.143f, 0.197f, 1),
                  Symbols::network, "Сеть и удалённый UI", ImVec4(0.52f, 0.69f, 1, 1))) {
             integer("Порт UDP метаданных", "##metadata-port", profile.metadataPort);
+            bool vtr=profile.vtrSession!=0;
+            if(ImGui::Checkbox("VTR", &vtr)){
+                if(vtr)profile.vtrSession=std::max<std::uint64_t>(1,lastVtrSession);
+                else{lastVtrSession=profile.vtrSession;profile.vtrSession=0;}
+            }
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s",vtr?"VTR1":"CVM1 (baseline)");
+            if(vtr){
+                rowControl("Session ID",116.0f);
+                auto session=profile.vtrSession;
+                if(ImGui::InputScalar("##vtr-session",ImGuiDataType_U64,&session,nullptr,nullptr,"%llu")){
+                    profile.vtrSession=std::max<std::uint64_t>(1,session);
+                    lastVtrSession=profile.vtrSession;
+                }
+                caption("Каталог VTR (.toml)");
+                ImGui::SetNextItemWidth(-1);
+                ImGui::InputText("##vtr-catalog",vtrCatalogPath.data(),vtrCatalogPath.size());
+                if(ImGui::IsItemHovered())ImGui::SetTooltip("Один каталог с отправителем; относительный путь от папки Reg.");
+            }
             ImGui::Checkbox("Приём NetImgui", &profile.netImguiEnabled);
             ImGui::BeginDisabled(!profile.netImguiEnabled);
             integer("Порт TCP NetImgui", "##netimgui-port", profile.netImguiPort);

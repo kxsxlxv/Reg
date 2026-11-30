@@ -225,7 +225,16 @@ int runApplication(
                 .extraHwFrames = options.extraHwFrames,
             });
 
-        const auto vtrCatalogBytes=options.vtrSession?reg::vtr::readCatalogBytes(options.vtrCatalog):std::string{};
+        auto vtrCatalogPath=std::filesystem::u8path(options.vtrCatalog);
+        if(options.vtrSession){
+            vtrCatalogPath=std::filesystem::absolute(vtrCatalogPath).lexically_normal();
+            // The installed default is allowed to be seeded; custom missing
+            // catalogues fail closed rather than silently using another hash.
+            if(options.vtrCatalog=="config/vtr.toml"||
+                (SDL_GetBasePath()&&vtrCatalogPath==(std::filesystem::path(SDL_GetBasePath())/"config/vtr.toml").lexically_normal()))
+                reg::vtr::seedFactoryCatalog(vtrCatalogPath);
+        }
+        const auto vtrCatalogBytes=options.vtrSession?reg::vtr::readCatalogBytes(vtrCatalogPath):std::string{};
         std::unique_ptr<reg::recorder::BlackboxRecorder>
             blackboxRecorder;
 
@@ -285,7 +294,7 @@ int runApplication(
         std::optional<reg::vtr::Catalog> vtrCatalog;
         std::unique_ptr<reg::vtr::UdpInput> vtrInput;
         if(options.vtrSession&&(options.overlayEnabled||options.telemetryEnabled||options.recorderEnabled)){
-            vtrCatalog=reg::vtr::parseCatalog(vtrCatalogBytes,options.vtrCatalog);
+            vtrCatalog=reg::vtr::parseCatalog(vtrCatalogBytes,vtrCatalogPath);
             vtrInput=std::make_unique<reg::vtr::UdpInput>(
                 options.metadataBindAddress,options.metadataPort,*vtrCatalog,options.vtrSession);
         }
@@ -361,7 +370,7 @@ int runApplication(
                 std::make_unique<
                     reg::render::ImGuiTelemetryRenderer>(
                         vulkan,
-                        telemetryWindow->swapchain());
+                        telemetryWindow->swapchain(),options.vtrSession?vtrCatalogPath:std::filesystem::path{});
         }
 
         reg::diagnostics::ExactSyncDiagnostics exactSyncDiagnostics;

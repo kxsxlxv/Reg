@@ -34,6 +34,8 @@ int main() {
     profile.rtspUrl = "rtsp://user:password@localhost:8554/demo";
     profile.overlayDelayMs = 125;
     profile.metadataPort = 50011;
+    profile.vtrSession=18446744073709551614ULL;
+    profile.vtrCatalog="config/my shared catalogue.toml";
     profile.rawDisplay = 2;
     profile.overlayDisplay = 1;
     profile.telemetryDisplay = 3;
@@ -48,6 +50,7 @@ int main() {
     assert(loaded.rtspUrl == profile.rtspUrl);
     assert(loaded.overlayDelayMs == 125);
     assert(loaded.metadataPort == 50011);
+    assert(loaded.vtrSession==profile.vtrSession&&loaded.vtrCatalog==profile.vtrCatalog);
     assert(loaded.rawDisplay == 2);
     assert(loaded.overlayDisplay == 1);
     assert(loaded.telemetryDisplay == 3);
@@ -60,6 +63,14 @@ int main() {
     assert(std::find(names.begin(), names.end(), "test_01") != names.end());
     const auto recordingDir = root / "some path" / "blackbox";
     const auto args = arguments(loaded, recordingDir);
+    const auto session=std::find(args.begin(),args.end(),"--vtr-session");
+    assert(session!=args.end()&&*(session+1)=="18446744073709551614");
+    const auto catalog=std::find(args.begin(),args.end(),"--vtr-catalog");
+    assert(catalog!=args.end()&&std::filesystem::u8path(*(catalog+1))==(executableDirectory()/profile.vtrCatalog).lexically_normal());
+    auto legacy=profile;legacy.vtrSession=0;
+    const auto legacyArgs=arguments(legacy,recordingDir);
+    assert(std::find(legacyArgs.begin(),legacyArgs.end(),"--vtr-session")==legacyArgs.end());
+    auto invalid=profile;invalid.vtrCatalog.clear();assert(!validate(invalid).empty());
     assert(std::find(args.begin(), args.end(), "--disable-telemetry") != args.end());
     const auto reserved = std::find(args.begin(), args.end(), "--reserved-display");
     assert(reserved != args.end() && reserved + 1 != args.end() && *(reserved + 1) == "4");

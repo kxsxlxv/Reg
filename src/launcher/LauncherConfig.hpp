@@ -28,6 +28,9 @@ struct Profile {
     int netImguiPort{8888};
     std::string metadataBind{"0.0.0.0"};
     int metadataPort{50010};
+    // Zero retains the old qualification baseline until Jetson cutover.
+    std::uint64_t vtrSession{};
+    std::string vtrCatalog{"config/vtr.toml"};
     int overlayDelayMs{150};
     int recordSegmentMs{5000};
     int recordRetentionSec{300};

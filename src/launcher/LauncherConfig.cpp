@@ -89,6 +89,8 @@ json toJson(const Profile& p) {
         {"netimgui_port", p.netImguiPort},
         {"metadata_bind", p.metadataBind},
         {"metadata_port", p.metadataPort},
+        {"vtr_session", p.vtrSession},
+        {"vtr_catalog", p.vtrCatalog},
         {"overlay_delay_ms", p.overlayDelayMs},
         {"record_segment_ms", p.recordSegmentMs},
         {"record_retention_sec", p.recordRetentionSec},
@@ -121,6 +123,12 @@ Profile fromJson(const json& j) {
     p.netImguiPort = j.value("netimgui_port", p.netImguiPort);
     p.metadataBind = j.value("metadata_bind", p.metadataBind);
     p.metadataPort = j.value("metadata_port", p.metadataPort);
+    if(j.contains("vtr_session")){
+        const auto& value=j.at("vtr_session");
+        if(!value.is_number_unsigned())throw std::runtime_error("Invalid VTR session in profile");
+        p.vtrSession=value.get<std::uint64_t>();
+    }
+    p.vtrCatalog = j.value("vtr_catalog",p.vtrCatalog);
     p.overlayDelayMs = j.value("overlay_delay_ms", p.overlayDelayMs);
     p.recordSegmentMs = j.value("record_segment_ms", p.recordSegmentMs);
     p.recordRetentionSec = j.value("record_retention_sec", p.recordRetentionSec);
@@ -311,6 +319,7 @@ std::string validate(const Profile& p) {
     if (p.metadataPort < 1 || p.metadataPort > 65535 || p.metadataBind.empty()) {
         return "Invalid metadata bind address/port";
     }
+    if(p.vtrSession&&p.vtrCatalog.empty())return "VTR requires a catalogue path";
     if (p.recordSegmentMs <= 0 || p.recordRetentionSec <= 0 ||
         static_cast<std::int64_t>(p.recordRetentionSec) * 1000 < p.recordSegmentMs ||
         p.recordQueueCapacity <= 0) {
@@ -349,6 +358,13 @@ std::vector<std::string> arguments(
         "--reconnect-initial-ms", asText(p.reconnectInitialMs),
         "--reconnect-max-ms", asText(p.reconnectMaxMs)
     };
+    if(p.vtrSession){
+        auto path=std::filesystem::u8path(p.vtrCatalog);
+        if(path.is_relative())path=executableDirectory()/path;
+        const auto utf8=path.lexically_normal().u8string();
+        result.insert(result.end(),{"--vtr-session",std::to_string(p.vtrSession),
+            "--vtr-catalog",std::string(reinterpret_cast<const char*>(utf8.data()),utf8.size())});
+    }
     if (!p.netImguiEnabled) result.push_back("--disable-netimgui");
     if (!p.overlayEnabled) result.push_back("--disable-overlay");
     if (!p.telemetryEnabled) result.push_back("--disable-telemetry");

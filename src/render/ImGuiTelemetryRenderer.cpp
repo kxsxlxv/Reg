@@ -2119,10 +2119,12 @@ struct ImGuiTelemetryRenderer::Impl final : VideoOverlayRecorder {
         if (!vtrLoaded) {
             vtrLoaded=true;
             std::error_code ec;
+            if(vtrFile.empty()){
             vtrFile=std::filesystem::current_path(ec)/"config/vtr.toml";
             if (ec || !std::filesystem::exists(vtrFile,ec)) {
                 if (const char* base=SDL_GetBasePath(); base!=nullptr)
                     vtrFile=std::filesystem::path(base)/"config/vtr.toml";
+            }
             }
             try {
                 vtr::seedFactoryCatalog(vtrFile);
@@ -2305,10 +2307,11 @@ struct ImGuiTelemetryRenderer::Impl final : VideoOverlayRecorder {
 
 ImGuiTelemetryRenderer::ImGuiTelemetryRenderer(
     const vulkan::VulkanContext& vulkan,
-    const vulkan::Swapchain& initialSwapchain)
+    const vulkan::Swapchain& initialSwapchain,std::filesystem::path vtrCatalogPath)
     : impl_(std::make_unique<Impl>(
           vulkan,
           initialSwapchain.window())) {
+    impl_->vtrFile=std::move(vtrCatalogPath);
     IMGUI_CHECKVERSION();
     impl_->context = ImGui::CreateContext();
     if (impl_->context == nullptr) {

@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <filesystem>
 
 namespace reg::vulkan {
 class Swapchain;
@@ -30,7 +31,8 @@ class ImGuiTelemetryRenderer final {
 public:
     ImGuiTelemetryRenderer(
         const vulkan::VulkanContext& vulkan,
-        const vulkan::Swapchain& initialSwapchain);
+        const vulkan::Swapchain& initialSwapchain,
+        std::filesystem::path vtrCatalogPath={});
     ~ImGuiTelemetryRenderer();
 
     ImGuiTelemetryRenderer(
