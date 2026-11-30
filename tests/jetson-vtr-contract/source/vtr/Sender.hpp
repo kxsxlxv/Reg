@@ -3,7 +3,6 @@
 #include "platform/UdpSender.hpp"
 #include <stdexcept>
 namespace vision::vtr {
-using reg::vtr::Frame;
 using reg::vtr::Catalog;
 // Generic display/recording transport. Core is deliberately sent before any
 // optional raster serialization. No device pointer or GPU dependency here.
@@ -16,7 +15,7 @@ public:
         if(!session_)throw std::invalid_argument("VTR session must be nonzero");
     }
     const Catalog& catalog()const noexcept{return catalog_;}
-    bool sendCore(const Frame& core) noexcept {
+    bool sendCore(const reg::vtr::Frame& core) noexcept {
         try{
             if(core.sessionId!=session_||reg::vtr::wire::hasRaster(core))throw std::invalid_argument("invalid core");
             if(send(reg::vtr::wire::fragment(core,catalog_))){++stats.coreSent;return true;}
@@ -26,7 +25,7 @@ public:
     // Call only after the corresponding core succeeds. Caller owns any
     // scheduling/readback. Hard packet-count cap bounds a raster UDP burst;
     // a batch is never intentionally truncated to fit this cap.
-    bool sendRaster(const Frame& raster) noexcept {
+    bool sendRaster(const reg::vtr::Frame& raster) noexcept {
         try{
             if(raster.sessionId!=session_||!reg::vtr::wire::rasterOnly(raster))throw std::invalid_argument("invalid raster");
             auto packets=reg::vtr::wire::fragment(raster,catalog_,reg::vtr::wire::Channel::Raster);

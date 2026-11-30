@@ -1,11 +1,15 @@
 {
   "repository": "kxsxlxv/kernel-vision",
-  "commit": "a7f5651942b7a2d8e358ccc0ed258e56003c1c23",
+  "commit": "075fb6d2046fc47c797d448db3c53f49622b7eb5",
   "files": {
-    "source/vtr/Sender.hpp": "c95b968ef2658acd0de1d0822caea57f95cc3ccc",
-    "source/vtr/DetectionScene.hpp": "52bf9967bcc9eb62f15b07f816937133c98a9c2e",
+    "source/vtr/Sender.hpp": "ec4494c5162b4d3b8006f5c986e06b2195ede497",
+    "source/vtr/DetectionScene.hpp": "88d2bc929f375ff84645a133df643f4884c855aa",
     "source/detection/detection.hpp": "946d4dfac93c9f87608e9bb6ab66fbb1f1674bd8",
     "source/core/frameInfo.hpp": "d258760f34d477632f6e3479bfa3d2ddbc3ab5d7",
-    "tests/vtrSenderTest.cpp": "200261bb9754cfb248503a6cab730fd68c5fdf48"
+    "tests/vtrSenderTest.cpp": "5a5fafbf79c64114d2d5181026968d2bb606df9b",
+    "source/vtr/Renderer.hpp": "16f62dfca4b9857a67277e5494aa171c59fea899",
+    "source/vtr/ScenePrimitives.hpp": "7c210bea7c1ab9de00b9c6fc0605ef8f124c8619",
+    "source/vtr/RasterPublisher.hpp": "d93598ea20af518634c4bd1aa3b6c8d83a858305",
+    "source/video/skyDebug.hpp": "73bfd164812ea563e7cfda98bd278ee1adad5b74"
   }
 }

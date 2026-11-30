@@ -728,7 +728,7 @@ if(REG_BUILD_TESTS)
     target_include_directories(reg_jetson_vtr_contract PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/jetson-vtr-contract/source"
         "${CMAKE_CURRENT_SOURCE_DIR}/src")
-    target_link_libraries(reg_jetson_vtr_contract PRIVATE tomlplusplus::tomlplusplus)
+    target_link_libraries(reg_jetson_vtr_contract PRIVATE tomlplusplus::tomlplusplus Threads::Threads)
     if(WIN32)
         target_link_libraries(reg_jetson_vtr_contract PRIVATE ws2_32)
     endif()
