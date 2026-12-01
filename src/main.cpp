@@ -1536,6 +1536,11 @@ int runApplication(
                                         if(pair.metadata){
                                             trackHistory.update(*pair.metadata,matchedAt);
                                             telemetryModel.setTargets(*pair.metadata);
+                                        }else if(pair.vtrFrame){
+                                            if(!telemetryModel.setVtrTargets(*pair.vtrFrame,*vtrCatalog,pair.buffered.key)){
+                                                telemetryModel.clearTargets();
+                                                telemetryModel.log(reg::telemetry::Severity::Error,"VTR target snapshot rejected");
+                                            }
                                         }
 
                                         pendingOverlayFrame =

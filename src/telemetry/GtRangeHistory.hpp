@@ -32,6 +32,9 @@ struct VtrMarkerStyle {
     vtr::Color color;
     bool dashed{},corners{};
     vtr::IdScope scope{};
+    vtr::Lifecycle lifecycle{};
+    vtr::GeometryState geometry{};
+    bool detector{},selected{},weak{};
 };
 
 struct GtCvMatch {
@@ -187,7 +190,8 @@ public:
                 {box.min.x/w,box.min.y/h,(box.max.x-box.min.x)/w,(box.max.y-box.min.y)/h},
                 VtrMarkerStyle{it->id,it->key,it->box.stroke.color,
                     it->box.stroke.pattern=="dashed"||it->box.stroke.pattern=="dash_dot",
-                    it->box.corners!="none",obs.scope}});
+                    it->box.corners!="none",obs.scope,obs.lifecycle,obs.geometryState,
+                    obs.detector,obs.selected,obs.weak}});
         }
         if(frame.gtSeen)matchAndRemove(cv.scene.key,frame);
         prune(when);
@@ -298,7 +302,7 @@ private:
             auto it = tracks_.find(gt.id);
             if (it == tracks_.end())
                 continue;
-            // A matched marker is a GT measurement at the exact CVM1 FrameKey.
+            // A matched marker is a GT measurement at the exact source FrameKey.
             it->second.matches.push_back(GtCvMatch{
                 frame.gtAt, key, frame.sourceTimeNs, cv.id, cv.flags,
                 cv.classId, gt.rangeM, pair.overlap, cv.confidence,cv.style});

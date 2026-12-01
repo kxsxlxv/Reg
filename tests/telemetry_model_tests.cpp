@@ -217,6 +217,41 @@ void targetSnapshotCopiesCurrentMetadata() {
         "target snapshot was not cleared");
 }
 
+void nativeTargetSnapshotPreservesSemantics() {
+    using namespace reg::vtr;
+    reg::telemetry::TelemetryModel model;
+    Catalog catalog;catalog.hash=99;
+    Output detector;detector.id=1;detector.geometry="bbox";detector.benchmark="bbox_iou";detector.visible=false;
+    Output tracker=detector;tracker.id=30;tracker.visible=true;
+    catalog.outputs={detector,tracker};
+    Frame frame;frame.sessionId=42;frame.scene={{7,90},99,1920,1080,{
+        {1,SceneBox{{480,270},{960,540},"detector"}},
+        {30,SceneBox{{480,270},{960,540},"track"}}}};
+    frame.observations={{0,12,4,IdScope::FrameLocal,Lifecycle::Unspecified,GeometryState::Observed,true,false,false,.8F},
+        {1,12,4,IdScope::Persistent,Lifecycle::Confirmed,GeometryState::Predicted,false,true,true,.9F}};
+    require(model.setVtrTargets(frame,catalog,{7,90}),"native snapshot rejected");
+    auto s=model.snapshot();
+    require(s.targetFrame==frame.scene.key&&s.targetSession==42&&s.targets.size()==2,"native snapshot identity");
+    const auto& a=s.targets[0];const auto& b=s.targets[1];
+    require(a.native&&b.native&&a.native->outputId==1&&b.native->outputId==30&&
+        a.id==b.id&&a.native->scope==IdScope::FrameLocal&&b.native->scope==IdScope::Persistent&&
+        a.native->detector&&b.native->lifecycle==Lifecycle::Confirmed&&
+        b.native->geometry==GeometryState::Predicted&&b.native->selected&&b.native->weak&&
+        a.flags==0&&b.flags==0,"native typed fields or hidden observation lost");
+    require(a.bbox.x==.25F&&a.bbox.y==.25F&&a.bbox.width==.25F&&a.bbox.height==.25F,"source normalization");
+    require(!model.setVtrTargets(frame,catalog,{8,90}),"wrong epoch accepted");
+    auto bad=frame;bad.observations[0].itemIndex=99;
+    require(!model.setVtrTargets(bad,catalog,frame.scene.key)&&model.snapshot().targets.size()==2,
+        "bad frame changed current snapshot");
+    frame.scene.key.frameId++;frame.scene.items.clear();frame.observations.clear();
+    require(model.setVtrTargets(frame,catalog,frame.scene.key),"empty frame rejected");
+    s=model.snapshot();require(s.targetFrame==frame.scene.key&&s.targets.empty(),"empty vs missing");
+    model.clearTargets();s=model.snapshot();
+    require(!s.targetFrame&&!s.targetSession&&s.targets.empty(),"reset native identity");
+    reg::metadata::FrameMetadata legacy;legacy.key={8,91};
+    model.setTargets(legacy);s=model.snapshot();
+    require(s.targetFrame==legacy.key&&!s.targetSession,"legacy leaked native session");
+}
 } // namespace
 
 int main() {
@@ -225,6 +260,7 @@ int main() {
         eventLogIsBoundedAndTimePruned();
         expectedRtspStartupWaitsAreInformational();
         targetSnapshotCopiesCurrentMetadata();
+        nativeTargetSnapshotPreservesSemantics();
 
         std::cout
             << "telemetry_model_tests: PASS\n";

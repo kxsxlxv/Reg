@@ -109,12 +109,22 @@ struct Sample {
     Counters counters{};
 };
 
+// Native semantic fields are not CVM1 flags. Output ID is part of the
+// observation namespace; a frame-local ID is meaningful only on targetFrame.
+struct NativeTargetSemantic {
+    std::uint16_t outputId{};
+    vtr::IdScope scope{};
+    vtr::Lifecycle lifecycle{};
+    vtr::GeometryState geometry{};
+    bool detector{},selected{},weak{};
+};
 struct Target {
     std::uint64_t id{};
     std::uint16_t classId{};
     std::uint16_t flags{};
     float confidence{};
     metadata::NormalizedRect bbox{};
+    std::optional<NativeTargetSemantic> native;
 };
 
 struct Snapshot {
@@ -122,6 +132,8 @@ struct Snapshot {
     std::vector<Sample> samples;
     std::vector<Event> events;
     std::vector<Target> targets;
+    std::optional<media::FrameKey> targetFrame;
+    std::optional<std::uint64_t> targetSession;
     std::shared_ptr<const std::vector<GtRangeTrack>> gtRangeTracks;
     GtCvDiagnostics gtCvDiagnostics{};
 };
@@ -143,6 +155,8 @@ public:
     void setTargets(
         const metadata::FrameMetadata& metadata);
 
+    // Only the exact synchronized native frame may update the display snapshot.
+    bool setVtrTargets(const vtr::Frame&,const vtr::Catalog&,media::FrameKey expected);
     void clearTargets();
 
     void observeGtRange(const media::GtMetadata& gt,
@@ -173,6 +187,8 @@ private:
     std::deque<Sample> samples_;
     std::deque<Event> events_;
     std::vector<Target> targets_;
+    std::optional<media::FrameKey> targetFrame_;
+    std::optional<std::uint64_t> targetSession_;
     // Separate lock: render snapshots must not block video/CVM1 threads.
     mutable std::mutex gtRangeMutex_;
     GtRangeHistory gtRanges_;

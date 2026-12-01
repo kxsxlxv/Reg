@@ -159,7 +159,7 @@ void nativeVtrIndependentChannels() {
         {3,SceneBox{{500,300},{700,450},"ROI"}}}};
     frame.sessionId=9;frame.sequence=1;frame.receivedAt=base;
     frame.observations={{0,4,0,IdScope::FrameLocal,Lifecycle::Unspecified,GeometryState::Observed,true,false,false,0.8F},
-        {1,5,0,IdScope::Persistent,Lifecycle::Confirmed,GeometryState::Observed,true,false,false,0.9F}};
+        {1,5,0,IdScope::Persistent,Lifecycle::Confirmed,GeometryState::Predicted,false,true,true,0.9F}};
     history.observeVtr(frame,cat);
     frame.sequence++;frame.observations[0].confidence=0.95F;
     history.observeVtr(frame,cat);
@@ -170,7 +170,9 @@ void nativeVtrIndependentChannels() {
     for(const auto& match:rows[0].matches){
         require(match.vtrStyle.has_value()&&match.iou>0.99,"native style/IoU");
         if(match.vtrStyle->outputId==1)seenA=match.confidence==0.95F&&match.vtrStyle->scope==IdScope::FrameLocal;
-        if(match.vtrStyle->outputId==2)seenB=match.vtrStyle->scope==IdScope::Persistent;
+        if(match.vtrStyle->outputId==2)seenB=match.vtrStyle->scope==IdScope::Persistent&&
+            match.vtrStyle->lifecycle==Lifecycle::Confirmed&&match.vtrStyle->geometry==GeometryState::Predicted&&
+            !match.vtrStyle->detector&&match.vtrStyle->selected&&match.vtrStyle->weak;
     }
     require(seenA&&seenB,"native update or scope");
     history.observeGt(gt(90,500,base,7),base);history.observeVtr(frame,cat);

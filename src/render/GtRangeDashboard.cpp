@@ -236,9 +236,11 @@ struct GtRangeDashboard::Impl {
                 }
                 flush();
 
-                const auto palette = cvm1::current();
+                const bool legacy=std::any_of(track.matches.begin(),track.matches.end(),
+                    [](const auto& m){return !m.vtrStyle;});
+                const auto palette = legacy?cvm1::current():nullptr;
                 for (std::size_t group = 0;
-                     group < cvm1::kStyleCount; ++group) {
+                     palette && group < cvm1::kStyleCount; ++group) {
                     std::vector<double> mx, my;
                     for (const auto& m : track.matches) {
                         if(m.vtrStyle)continue;
@@ -454,6 +456,13 @@ struct GtRangeDashboard::Impl {
                             ImGui::Text("Кадр: %llu",
                                 static_cast<unsigned long long>(nearestHit->frame.frameId));
                             if(nearestHit->vtrStyle){
+                                const auto& semantic=*nearestHit->vtrStyle;
+                                constexpr const char* lifecycle[]={"unspecified","tentative","confirmed","lost"};
+                                constexpr const char* geometry[]={"observed","propagated","predicted","held"};
+                                ImGui::Text("%s / %s%s%s%s",lifecycle[static_cast<unsigned>(semantic.lifecycle)],
+                                    geometry[static_cast<unsigned>(semantic.geometry)],
+                                    semantic.detector?" / detector":"",semantic.selected?" / selected":"",
+                                    semantic.weak?" / weak":"");
                                 std::size_t extra=0;
                                 for(const auto& other:track.matches){
                                     if(&other==nearestHit||!other.vtrStyle||other.frame!=nearestHit->frame)continue;

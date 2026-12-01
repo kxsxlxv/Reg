@@ -208,3 +208,14 @@ when newer accepted frames need raster space. This prevents discarded RTSP
 pre-roll video from pinning the optional budget. Earlier immutable snapshots
 held by the recorder remain valid. A late older batch cannot evict newer
 optional data. The core itself is never removed by this policy.
+
+## Native observation diagnostics
+
+The synchronized target snapshot carries the exact FrameKey and sender session;
+its native observation fields preserve output ID, ID scope, lifecycle, geometry
+state and independent detector/selected/weak booleans. Empty native frames
+replace the prior list and retain their identity; clearing on session loss
+removes the identity. No CVM1 flags are synthesized. GT matches retain the
+same typed state and expose it in the existing hover tooltip. The native-only
+plot path does not load the legacy CVM1 palette. Legacy mode remains available
+until hardware qualification is complete.

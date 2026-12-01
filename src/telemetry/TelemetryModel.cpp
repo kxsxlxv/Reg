@@ -75,6 +75,7 @@ void TelemetryModel::setTargets(
     targets_.clear();
     targets_.reserve(
         metadata.targets.size());
+    targetFrame_=metadata.key;targetSession_.reset();
 
     for (const auto& target :
          metadata.targets) {
@@ -87,6 +88,25 @@ void TelemetryModel::setTargets(
                 .bbox = target.bbox,
             });
     }
+}
+
+bool TelemetryModel::setVtrTargets(const vtr::Frame& frame,const vtr::Catalog& catalog,
+                                  media::FrameKey expected) {
+    if(frame.scene.key!=expected||!vtr::validateFrame(frame,catalog))return false;
+    std::vector<Target> next;
+    next.reserve(frame.observations.size());
+    const auto w=static_cast<float>(frame.scene.width),h=static_cast<float>(frame.scene.height);
+    for(const auto& o:frame.observations){
+        const auto& item=frame.scene.items[o.itemIndex];
+        const auto& b=std::get<vtr::SceneBox>(item.geometry);
+        next.push_back(Target{.id=o.id,.classId=o.classId,.flags=0,.confidence=o.confidence,
+            .bbox={b.min.x/w,b.min.y/h,(b.max.x-b.min.x)/w,(b.max.y-b.min.y)/h},
+            .native=NativeTargetSemantic{item.outputId,o.scope,o.lifecycle,o.geometryState,
+                o.detector,o.selected,o.weak}});
+    }
+    std::scoped_lock lock(mutex_);
+    targets_=std::move(next);targetFrame_=expected;targetSession_=frame.sessionId;
+    return true;
 }
 
 void TelemetryModel::observeGtRange(
@@ -120,7 +140,7 @@ void TelemetryModel::resetGtRanges() {
 
 void TelemetryModel::clearTargets() {
     std::scoped_lock lock(mutex_);
-    targets_.clear();
+    targets_.clear();targetFrame_.reset();targetSession_.reset();
 }
 
 void TelemetryModel::log(
@@ -172,6 +192,7 @@ Snapshot TelemetryModel::snapshot() const {
         snapshot.samples.assign(samples_.begin(), samples_.end());
         snapshot.events.assign(events_.begin(), events_.end());
         snapshot.targets = targets_;
+        snapshot.targetFrame=targetFrame_;snapshot.targetSession=targetSession_;
     }
     {
         std::scoped_lock lock(gtRangeMutex_);
