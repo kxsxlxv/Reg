@@ -5,15 +5,13 @@
 #include <array>
 namespace reg::launcher {
 // Shared by the actual Network card and its software acceptance snapshot.
-inline void drawVtrControls(Profile& profile,std::uint64_t& lastSession,
-                            std::array<char,4096>& catalogPath) {
+inline void drawVtrControls(Profile& profile,std::array<char,4096>& catalogPath) {
     ImGui::TextDisabled("VTR1");
     ImGui::TextDisabled("Session ID");
     ImGui::SetNextItemWidth(-1);
     auto session=profile.vtrSession;
     if(ImGui::InputScalar("##vtr-session",ImGuiDataType_U64,&session,nullptr,nullptr,"%llu")){
         profile.vtrSession=std::max<std::uint64_t>(1,session);
-        lastSession=profile.vtrSession;
     }
     ImGui::TextDisabled("Каталог VTR (.toml)");
     ImGui::SetNextItemWidth(-1);

@@ -177,7 +177,6 @@ struct Ui {
     std::array<char, 2048> url{};
     std::array<char, 128> bind{};
     std::array<char, 4096> vtrCatalogPath{};
-    std::uint64_t lastVtrSession{1};
     std::array<char, 65> newName{};
     std::string message;
     fs::path sessionDirectory;
@@ -237,7 +236,6 @@ struct Ui {
         copyTo(url, profile.rtspUrl);
         copyTo(bind, profile.metadataBind);
         copyTo(vtrCatalogPath, profile.vtrCatalog);
-        lastVtrSession=profile.vtrSession?profile.vtrSession:1;
         reg::launcher::setLastSelectedProfile(name);
         message.clear();
     }
@@ -896,7 +894,7 @@ struct Ui {
         if (card("##network-card", ImVec4(0.124f, 0.143f, 0.197f, 1),
                  Symbols::network, "Сеть и удалённый UI", ImVec4(0.52f, 0.69f, 1, 1))) {
             integer("Порт UDP метаданных", "##metadata-port", profile.metadataPort);
-            reg::launcher::drawVtrControls(profile,lastVtrSession,vtrCatalogPath);
+            reg::launcher::drawVtrControls(profile,vtrCatalogPath);
             ImGui::Checkbox("Приём NetImgui", &profile.netImguiEnabled);
             ImGui::BeginDisabled(!profile.netImguiEnabled);
             integer("Порт TCP NetImgui", "##netimgui-port", profile.netImguiPort);

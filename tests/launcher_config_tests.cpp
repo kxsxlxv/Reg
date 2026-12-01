@@ -72,7 +72,13 @@ int main() {
     bool zeroRejected=false;
     try{(void)arguments(legacy,recordingDir);}catch(const std::invalid_argument&){zeroRejected=true;}
     assert(zeroRejected);
-    saveProfile("legacy",legacy);
+    // Simulate an existing profile written by an older Launcher. The
+    // current saveProfile must reject invalid new settings.
+    {std::ifstream in(profilePath("test_01"));
+     std::string json((std::istreambuf_iterator<char>(in)),{});
+     const auto old=json.find("18446744073709551614");
+     assert(old!=std::string::npos);json.replace(old,20,"0");
+     std::ofstream out(profilePath("legacy"));out<<json;}
     assert(loadProfile("legacy").vtrSession==42);
     auto invalid=profile;invalid.vtrCatalog.clear();assert(!validate(invalid).empty());
     assert(std::find(args.begin(), args.end(), "--disable-telemetry") != args.end());

@@ -157,7 +157,6 @@ osd={color="#FF0000",alpha=0.5}
         // the first layout pass. Warm up tabs before capturing frame four.
         reg::launcher::Profile profileOn,profileOff;
         profileOn.vtrSession=18446744073709551614ULL;
-        std::uint64_t lastOn=profileOn.vtrSession,lastOff=1;
         std::array<char,4096> catalogOn{},catalogOff{};
         std::snprintf(catalogOn.data(),catalogOn.size(),"%s","config/vtr.toml");
         std::snprintf(catalogOff.data(),catalogOff.size(),"%s","config/vtr.toml");
@@ -180,7 +179,7 @@ osd={color="#FF0000",alpha=0.5}
                         ImGui::TextColored({.52f,.69f,1,1},"Сеть и удалённый UI");
                         ImGui::TextDisabled("Порт UDP метаданных");
                         ImGui::SetNextItemWidth(-1);ImGui::InputInt("##port",&profile.metadataPort,0,0);
-                        reg::launcher::drawVtrControls(profile,i?lastOff:lastOn,i?catalogOff:catalogOn);
+                        reg::launcher::drawVtrControls(profile,i?catalogOff:catalogOn);
                         ImGui::Checkbox("Приём NetImgui",&profile.netImguiEnabled);
                         ImGui::TextDisabled("Порт TCP NetImgui");
                         ImGui::SetNextItemWidth(-1);ImGui::InputInt("##netimgui",&profile.netImguiPort,0,0);
