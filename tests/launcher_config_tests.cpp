@@ -68,8 +68,12 @@ int main() {
     const auto catalog=std::find(args.begin(),args.end(),"--vtr-catalog");
     assert(catalog!=args.end()&&std::filesystem::u8path(*(catalog+1))==(executableDirectory()/profile.vtrCatalog).lexically_normal());
     auto legacy=profile;legacy.vtrSession=0;
-    const auto legacyArgs=arguments(legacy,recordingDir);
-    assert(std::find(legacyArgs.begin(),legacyArgs.end(),"--vtr-session")==legacyArgs.end());
+    assert(!validate(legacy).empty());
+    bool zeroRejected=false;
+    try{(void)arguments(legacy,recordingDir);}catch(const std::invalid_argument&){zeroRejected=true;}
+    assert(zeroRejected);
+    saveProfile("legacy",legacy);
+    assert(loadProfile("legacy").vtrSession==42);
     auto invalid=profile;invalid.vtrCatalog.clear();assert(!validate(invalid).empty());
     assert(std::find(args.begin(), args.end(), "--disable-telemetry") != args.end());
     const auto reserved = std::find(args.begin(), args.end(), "--reserved-display");

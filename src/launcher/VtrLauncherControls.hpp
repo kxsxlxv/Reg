@@ -7,14 +7,7 @@ namespace reg::launcher {
 // Shared by the actual Network card and its software acceptance snapshot.
 inline void drawVtrControls(Profile& profile,std::uint64_t& lastSession,
                             std::array<char,4096>& catalogPath) {
-    bool enabled=profile.vtrSession!=0;
-    if(ImGui::Checkbox("VTR",&enabled)){
-        if(enabled)profile.vtrSession=std::max<std::uint64_t>(1,lastSession);
-        else{lastSession=profile.vtrSession;profile.vtrSession=0;}
-    }
-    if(!enabled){
-        ImGui::SameLine();ImGui::TextDisabled("CVM1 (baseline)");return;
-    }
+    ImGui::TextDisabled("VTR1");
     ImGui::TextDisabled("Session ID");
     ImGui::SetNextItemWidth(-1);
     auto session=profile.vtrSession;

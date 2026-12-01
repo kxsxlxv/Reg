@@ -127,6 +127,7 @@ Profile fromJson(const json& j) {
         const auto& value=j.at("vtr_session");
         if(!value.is_number_unsigned())throw std::runtime_error("Invalid VTR session in profile");
         p.vtrSession=value.get<std::uint64_t>();
+        if(!p.vtrSession)p.vtrSession=42;
     }
     p.vtrCatalog = j.value("vtr_catalog",p.vtrCatalog);
     p.overlayDelayMs = j.value("overlay_delay_ms", p.overlayDelayMs);
@@ -319,7 +320,7 @@ std::string validate(const Profile& p) {
     if (p.metadataPort < 1 || p.metadataPort > 65535 || p.metadataBind.empty()) {
         return "Invalid metadata bind address/port";
     }
-    if(p.vtrSession&&p.vtrCatalog.empty())return "VTR requires a catalogue path";
+    if(!p.vtrSession||p.vtrCatalog.empty())return "VTR requires a catalogue path";
     if (p.recordSegmentMs <= 0 || p.recordRetentionSec <= 0 ||
         static_cast<std::int64_t>(p.recordRetentionSec) * 1000 < p.recordSegmentMs ||
         p.recordQueueCapacity <= 0) {
@@ -358,7 +359,8 @@ std::vector<std::string> arguments(
         "--reconnect-initial-ms", asText(p.reconnectInitialMs),
         "--reconnect-max-ms", asText(p.reconnectMaxMs)
     };
-    if(p.vtrSession){
+    {
+        if(!p.vtrSession)throw std::invalid_argument("VTR session must be nonzero");
         auto path=std::filesystem::u8path(p.vtrCatalog);
         if(path.is_relative())path=executableDirectory()/path;
         const auto utf8=path.lexically_normal().u8string();

@@ -372,3 +372,13 @@ paths resolve against the executable directory (not the session working director
 The receiver and VTR editor use the same path; edits require restarting both
 sender and receiver. Existing profiles remain in CVM1 baseline until sender
 cutover. No simultaneous CV receivers are started.
+
+## VTR-only live cutover
+
+Reg live input always uses VTR. Session 42 is the default for the migrated
+kernel-vision profiles. The old zero setting in saved Launcher profiles is
+migrated to 42. There is no live CVM1 receiver or drawing fallback. Legacy
+code remains for historical recordings and independent compatibility tests;
+old versions are available from Git. Both sides must use the same session
+and catalogue. A restart of the sender requires a fresh session configured
+on both sides.

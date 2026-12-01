@@ -33,7 +33,7 @@ int main() {
     assert(defaults.netImguiPort == 8888);
     assert(!defaults.diagnosticApiEnabled);
     assert(defaults.diagnosticApiPort == 8765);
-    assert(defaults.vtrSession==0);
+    assert(defaults.vtrSession==42);
     const auto vtr=parse({"probe","--url","rtsp://localhost/stream","--vtr-session","42",
         "--vtr-catalog","catalog.toml","--disable-recorder"});
     assert(vtr.vtrSession==42&&vtr.vtrCatalog=="catalog.toml"&&!vtr.recorderEnabled);

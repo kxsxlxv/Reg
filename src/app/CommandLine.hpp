@@ -29,8 +29,8 @@ struct CommandLineOptions {
 
     std::string metadataBindAddress{"0.0.0.0"};
     std::uint16_t metadataPort{50010};
-    // Temporary exclusive cutover qualification switch. 0 is old baseline.
-    std::uint64_t vtrSession{};
+    // VTR is the only live CV transport. Must match sender session.
+    std::uint64_t vtrSession{42};
     std::string vtrCatalog{"config/vtr.toml"};
     int overlayDelayMs{150};
     bool overlayEnabled{true};
