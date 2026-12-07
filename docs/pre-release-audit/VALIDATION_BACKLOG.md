@@ -30,3 +30,10 @@
 |REG-016|Failure in secondary window/surface/renderer startup (separately) vs global device loss|Degraded optional display, Raw/recording still progress; global failure explicit; NOT RUN|
 |REG-017|API startup with high numeric descriptor on POSIX; two slow clients and stop during handler|No out-of-bounds FD_SET, bounded lifecycle, Raw unaffected; NOT RUN|
 |NetImgui lifecycle|No client, connected client, first render transfer, optional server bind failure, repeated receiver/GPU recreation and stop|No stale borrowed data, clean teardown, optional server loss isolated; NOT RUN|
+
+|REG-010 supplement|VulkanHwDevice extension-vector allocation failure|Matching AVBufferRef release, no leak; NOT RUN|
+|REG-018|Authenticated URL with sentinel credentials; inspect session manifest and logs|No secret persisted in logs, valid configuration still accepted; NOT RUN|
+|REG-019|Timing delta with extreme signed 64-bit valid timestamps and discontinuities|No signed overflow, invalid delta explicit; NOT RUN|
+|REG-020|Inject diagnostic producer formatting/enqueue failure|No misattributed RTSP outage, diagnostic loss explicit; NOT RUN|
+|REG-021|Fault-inject FFmpeg option insertion failure|Error surfaced and partial dictionary released; NOT RUN|
+|RTSP incident (R5)|Separate controlled neutral-source reproduction, compare time-aligned sender/server/receiver logs, visible symptom and recording integrity; no transport tuning based on suspicion|Evidence identifies fault boundary; prior issue root cause remains unverified; NOT RUN|
