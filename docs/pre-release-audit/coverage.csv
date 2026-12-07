@@ -159,14 +159,14 @@ src/platform/UdpSocket.cpp,5856,220,5,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841
 src/platform/UdpSocket.hpp,867,37,5,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9f70bd6bda51f01d040cdffb085d9b14e26056ee,Stage 5: full text reviewed for generic API/ownership or test inventory
 src/recorder/BlackboxRecorder.cpp,9261,332,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5bd2c39a909f7d6dd2078e51271c4e1bfe34577f,"Stage 2 batch 1: Full read; startup, worker, queue, stop; REG-012; stage 8 recording semantics pending."
 src/recorder/BlackboxRecorder.hpp,3339,113,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ac4903b6f02dc4f808bad1c93b52f85f07b9d802,Stage 2 batch 1: Full read; queue and ownership; stage 8 pending.
-src/recorder/GtAuJournal.cpp,10334,260,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8bb58215ac3d333c284849687ee7a28adab9bcda,"Stage 2 batch 1: Full read; queue, writer, stop; stage 8 format/integrity pending."
+src/recorder/GtAuJournal.cpp,10334,260,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8bb58215ac3d333c284849687ee7a28adab9bcda,"Stage 8: targeted local archive preservation, privacy policy and source-only test evidence; other contracts not signed off"
 src/recorder/GtAuJournal.hpp,2688,85,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,07864f43683846f8a21c2d457acf3d81077f27d1,Stage 2 batch 1: Full read; queue quotas and ownership; stage 8 pending.
-src/recorder/MetadataJournal.cpp,14172,586,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,60fdb4ef0723d065a08fff1e4fa22173391a9adc,Stage 2 batch 1: Targeted 177–200 constructor/destructor; REG-012; stage 8 pending.
-src/recorder/MetadataJournal.hpp,2327,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3398ecfbc7f9947b3afec5baa9751eb1760d0aba,
-src/recorder/SegmentedMkvWriter.cpp,9173,384,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,bf584d50b1e0b82f8f37df82438d989e8153e832,"Stage 3 batch 1: Constructor stage 2; read 80–146,200–230 packet ownership; mux timestamp arithmetic deferred 8."
-src/recorder/SegmentedMkvWriter.hpp,2449,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c5d74bbecd445693e7d7ddeb46dce68c5c816e3b,
-src/recorder/VtrJournal.cpp,10195,165,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3c745e575dabd1ea4cdeebe049bbc6c8be87a0b9,Stage 2 batch 1: Targeted 30–38 constructor/destructor; REG-012; stage 8 pending.
-src/recorder/VtrJournal.hpp,2216,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,70ed1902a693eebd2af7a00b588dccd0a578b074,
+src/recorder/MetadataJournal.cpp,14172,586,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,60fdb4ef0723d065a08fff1e4fa22173391a9adc,"Stage 8: targeted local archive preservation, privacy policy and source-only test evidence; other contracts not signed off"
+src/recorder/MetadataJournal.hpp,2327,90,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3398ecfbc7f9947b3afec5baa9751eb1760d0aba,"Stage 8: targeted local archive preservation, privacy policy and source-only test evidence; other contracts not signed off"
+src/recorder/SegmentedMkvWriter.cpp,9173,384,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,bf584d50b1e0b82f8f37df82438d989e8153e832,"Stage 8: targeted local archive preservation, privacy policy and source-only test evidence; other contracts not signed off"
+src/recorder/SegmentedMkvWriter.hpp,2449,106,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c5d74bbecd445693e7d7ddeb46dce68c5c816e3b,"Stage 8: targeted local archive preservation, privacy policy and source-only test evidence; other contracts not signed off"
+src/recorder/VtrJournal.cpp,10195,165,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3c745e575dabd1ea4cdeebe049bbc6c8be87a0b9,"Stage 8: targeted local archive preservation, privacy policy and source-only test evidence; other contracts not signed off"
+src/recorder/VtrJournal.hpp,2216,58,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,70ed1902a693eebd2af7a00b588dccd0a578b074,"Stage 8: targeted local archive preservation, privacy policy and source-only test evidence; other contracts not signed off"
 src/remote/NetImguiCoreLinkSmoke.cpp,509,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,51d80ee2e9f0e20a843198e71f264d494855c68e,
 src/remote/NetImguiEmbeddedApp.cpp,5398,206,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fe4a9d27f0cde094ed9879c3507091a4dfe0f69d,Stage 2 batch 2: Full read; texture lifetime main-thread bridge; stage 6 allocator and packet validation boundaries due.
 src/remote/NetImguiEmbeddedBridge.hpp,601,20,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,879d7ff81b6a108f38b51977d4374ef59faf170c,"Stage 2 batch 2: Full read; ownership/threading interface, stage 6."
@@ -256,7 +256,7 @@ src/vulkan/VulkanContext.hpp,3562,90,4,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce84
 src/vulkan/VulkanError.hpp,1615,76,4,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3be681976c8e7d6102cc7d982b129b20bba3e888,Stage 4: read complete text; general API/ownership and file integrity only
 src/vulkan/VulkanVideoFrameAccess.cpp,5685,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,461e10fc64e701610177c380d18d5736cd14ca58,
 src/vulkan/VulkanVideoFrameAccess.hpp,1217,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5f798452bdd679679798565f9ae6f0af502f4081,
-tests/blackbox_recorder_tests.cpp,12145,461,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6c178e682b06348fcb98f3d5f49c233618d0350b,Stage 2 batch 1: Read test cases 226–461; synthetic writer and journal rotation; fixture helpers and stage 8/10 pending.
+tests/blackbox_recorder_tests.cpp,12145,461,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6c178e682b06348fcb98f3d5f49c233618d0350b,"Stage 8: targeted local archive preservation, privacy policy and source-only test evidence; other contracts not signed off"
 tests/bmp_writer_tests.cpp,3587,147,10,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9bf62c1f8ee97bb9d759d207731f77af0c91a046,Stage 4: read complete text; general API/ownership and file integrity only
 tests/command_line_options_tests.cpp,3988,83,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ed2f58e81003f411857a81ded5d6c7b494893aee,"Stage 2 batch 1: Full read 1–83; defaults/flags/ports, not duration overflow; stage 10 pending."
 tests/cvm1_semantic_style_tests.cpp,1663,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,84e508a7813f8772c76307862899277e130a9195,
@@ -278,7 +278,7 @@ tests/fixtures/diagnostics/healthy_60/manifest.json,2000,,10,UNREAD,41a1b2dfc223
 tests/fixtures/diagnostics/healthy_60/public_manifest.json,1314,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ce0893e1e7286c2f32a3628b0bf8ece78c639b68,
 tests/frame_identity_tests.cpp,11079,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4fd17feb3f761abad641dfb383baf2880c167b19,Fetched and hash verified; symbol scan only; actual stage 5/10 read pending.
 tests/frame_sync_tests.cpp,11031,308,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6811b7edd850d67a046ae5e698262dcbf0977b96,"Stage 2 batch 2: Full read 1–308; synthetic store/frame synchronizer and CRC tests, no real GPU or concurrent lifecycle; stage 10."
-tests/gt_au_journal_tests.cpp,4451,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,dc2e8bb563e64ce8f872e37a7feb69738c1c52a1,
+tests/gt_au_journal_tests.cpp,4451,112,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,dc2e8bb563e64ce8f872e37a7feb69738c1c52a1,"Stage 8: targeted local archive preservation, privacy policy and source-only test evidence; other contracts not signed off"
 tests/gt_ingest_stats_tests.cpp,2691,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d2a627f95100ed0ab573ee076a9638f50d1ddd0f,
 tests/gt_map_decode_tests.cpp,5402,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,56f6a8291ec3df0d4a207629c5347963ae4ef01d,
 tests/gt_map_worker_tests.cpp,8544,171,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e27198de210e23e2bef08fc13d27c5925325762b,Stage 2 batch 1: Full read; immutable publication/cache/reset and selection tests; no mixed-status concurrent validation; stage 10 pending.
@@ -310,7 +310,7 @@ tests/update_protocol_tests.cpp,1700,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce84
 tests/update_release_selection_tests.cpp,2400,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b1be7b33ff45b242efa7852d59f27ae102deeff2,
 tests/vtr_box_geometry_tests.cpp,9067,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,46837360df5d2c1e9ed770085927f8ab7da1ece2,
 tests/vtr_catalog_tests.cpp,11483,202,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,58a7b6c4423b13c909bfb6299f3a47af12c3c69f,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
-tests/vtr_journal_tests.cpp,4033,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fcbb71120a797bb2ed4aadbfc8034efc7e25d68f,
+tests/vtr_journal_tests.cpp,4033,55,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fcbb71120a797bb2ed4aadbfc8034efc7e25d68f,"Stage 8: targeted local archive preservation, privacy policy and source-only test evidence; other contracts not signed off"
 tests/vtr_legend_snapshot.cpp,23803,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9e3345c52a7027d99816654b089bb62623c09245,
 tests/vtr_rtsp_integration.cpp,12941,217,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a69d96fc962d363e4ab91c51306e9d67865fa0fa,"Stage 3 batch 1: Full read 1–217; opt-in synthetic headless integration covers file recording/redecode, not production UI/recovery; stage 8/10."
 tests/vtr_scene_tests.cpp,4589,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,0d37a25330297cabcf10e83e827a0091e63399ce,

@@ -57,3 +57,7 @@
 
 |REG-036|Generic multi-file export to an isolated temporary directory with a previous valid artifact set|Failed export does not silently damage the prior valid set; NOT RUN|
 |REG-037|Generic offline file reader size-limit evidence|Enforced bounds include input read before parse; NOT RUN|
+
+|REG-038|Review local storage privacy policy against files left by earlier application instances|User-visible retention statement accurately reflects verified file retention; NOT RUN|
+|REG-039|Generic file exporter provenance check in a disposable directory|Pre-existing unrelated user file preserved on collision/failure; NOT RUN|
+|REG-040|Generic local archive preservation check with incomplete new export|Previous valid artifacts not silently discarded on failed output; NOT RUN|
