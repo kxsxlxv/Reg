@@ -296,6 +296,13 @@ int runApplication(
             vtrInput=std::make_unique<reg::vtr::UdpInput>(
                 options.metadataBindAddress,options.metadataPort,*vtrCatalog,options.vtrSession);
         }
+        std::unique_ptr<reg::telemetry::PerfReceiver> perfReceiver;
+        if(vtrInput&&options.metadataPort<65535){
+            try{
+                perfReceiver=std::make_unique<reg::telemetry::PerfReceiver>(
+                    options.metadataBindAddress,options.metadataPort+1,options.vtrSession);
+            }catch(const std::exception& e){std::cerr<<"Performance UDP unavailable: "<<e.what()<<'\n';}
+        }
         std::optional<reg::video::FrameSynchronizer> synchronizer;
         if(vtrInput)synchronizer.emplace(overlayFrames,vtrInput->store());
         const auto clearMetadata=[&]{
@@ -1763,6 +1770,7 @@ int runApplication(
                             .vtrRasterCompleted=vtrStats.rasterCompleted,
                             .vtrRasterAttached=vtrStats.rasterAttached,
                             .vtrRasterDropped=vtrStats.rasterExpired+vtrStats.rasterEvicted+vtrStats.rasterRejected,
+                            .performance=perfReceiver?perfReceiver->snapshot():reg::telemetry::PerfSnapshot{},
                         },
                         telemetryNow);
 

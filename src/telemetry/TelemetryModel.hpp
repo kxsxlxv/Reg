@@ -3,6 +3,7 @@
 #include "diagnostics/ExactSyncDiagnostics.hpp"
 #include "metadata/FrameMetadata.hpp"
 #include "telemetry/GtRangeHistory.hpp"
+#include "telemetry/PerfReceiver.hpp"
 
 #include <chrono>
 #include <atomic>
@@ -105,6 +106,7 @@ struct Counters {
     std::uint64_t vtrRasterCompleted{},vtrRasterAttached{},vtrRasterDropped{};
     std::optional<GtCvDiagnostics> gtCvSample;
     std::uint64_t gtCvGeneration{};
+    PerfSnapshot performance{};
 };
 
 struct Sample {

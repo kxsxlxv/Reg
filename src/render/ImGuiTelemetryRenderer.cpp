@@ -510,7 +510,24 @@ struct RateHistory {
     std::vector<double> decodedFps;
     std::vector<double> rawFps;
     std::vector<double> overlayFps;
+    std::array<std::vector<double>,cvperf::Count> stages;
+    std::array<cvperf::Rate,cvperf::Count> latest{};
+    std::uint64_t mask{};
+    bool perfFresh{};
+    std::array<ImVec4,cvperf::Count> palette{
+        ImVec4(1.f,.65f,.18f,1.f),ImVec4(245.f/255,197.f/255,66.f/255,1),
+        ImVec4(40.f/255,223.f/255,125.f/255,1),ImVec4(233.f/255,102.f/255,1,1),
+        ImVec4(64.f/255,140.f/255,1,1),ImVec4(50.f/255,213.f/255,232.f/255,1)};
 };
+constexpr std::array<const char*,cvperf::Count> perfNames{"CV","NN","MOT","SOT","Сегментация","Фильтр"};
+void loadPerfPalette(RateHistory& history,const vtr::Catalog& catalog) {
+    const std::array<std::string_view,cvperf::Count> keys{"","neural_detection","mot_track","sot_track","sky_mask","canny_detection"};
+    for(unsigned i=1;i<cvperf::Count;++i)
+        for(const auto& o:catalog.outputs)if(o.key==keys[i]){
+            const auto c=i==cvperf::Segmentation?o.osd.stroke.color:o.box.stroke.color;
+            history.palette[i]=ImVec4(c.r,c.g,c.b,1);
+        }
+}
 
 struct RateStats {
     double current{};
@@ -541,6 +558,11 @@ void buildRateHistory(
     history.decodedFps.clear();
     history.rawFps.clear();
     history.overlayFps.clear();
+    for(auto& series:history.stages)series.clear();
+    const auto& perf=snapshot.counters.performance;
+    history.mask=perf.mask;
+    history.perfFresh=perf.fresh(now);
+    history.latest=history.perfFresh?perf.stages:std::array<cvperf::Rate,cvperf::Count>{};
 
     if (snapshot.samples.size() < 2U) {
         return;
@@ -575,9 +597,14 @@ void buildRateHistory(
             previous.counters.rawPresentedFrames,
             elapsed));
         history.overlayFps.push_back(ratePerSecond(
-            current.counters.overlayPresentedFrames,
-            previous.counters.overlayPresentedFrames,
+            current.counters.metadataAcceptedFrames,
+            previous.counters.metadataAcceptedFrames,
             elapsed));
+        const auto& p=current.counters.performance;
+        for(unsigned stage=0;stage<cvperf::Count;++stage){
+            const bool valid=p.run==perf.run&&p.fresh(current.time)&&(p.mask&(1ull<<stage));
+            history.stages[stage].push_back(valid?p.stages[stage].fps:std::numeric_limits<double>::quiet_NaN());
+        }
     }
 }
 
@@ -618,7 +645,7 @@ void drawRateValue(
     const ImVec4& color,
     bool prominent) {
     ImGui::TableNextColumn();
-    if (!stats.valid) {
+    if (!stats.valid || !std::isfinite(value)) {
         ImGui::TextDisabled("—");
         return;
     }
@@ -633,60 +660,46 @@ void drawRateValue(
 }
 
 void drawRateStatsTable(const RateHistory& history) {
-    const RateStats decoded = rateStats(history.decodedFps);
-    const RateStats rendered = rateStats(history.rawFps);
-    const RateStats cv = rateStats(history.overlayFps);
-
-    if (!ImGui::BeginTable(
-            "fps_stats",
-            4,
-            ImGuiTableFlags_BordersInnerH |
-                ImGuiTableFlags_BordersInnerV |
-                ImGuiTableFlags_RowBg |
-                ImGuiTableFlags_SizingFixedFit,
-            ImVec2(430.0F, 0.0F))) {
-        return;
-    }
-
-    ImGui::TableSetupColumn(
-        "Метрика",
-        ImGuiTableColumnFlags_WidthFixed,
-        72.0F);
-    ImGui::TableSetupColumn(
-        "Декодер",
-        ImGuiTableColumnFlags_WidthFixed,
-        104.0F);
-    ImGui::TableSetupColumn(
-        "Рендер",
-        ImGuiTableColumnFlags_WidthFixed,
-        104.0F);
-    ImGui::TableSetupColumn(
-        "CV",
-        ImGuiTableColumnFlags_WidthFixed,
-        88.0F);
+    const auto decoded=rateStats(history.decodedFps), rendered=rateStats(history.rawFps);
+    const auto rx=rateStats(history.overlayFps);
+    const bool hasPerf=history.mask!=0;
+    std::array<RateStats,cvperf::Count> stageStats{};
+    unsigned columns=3;
+    if(hasPerf){for(unsigned i=0;i<cvperf::Count;++i)if(history.mask&(1ull<<i)){++columns;stageStats[i]=rateStats(history.stages[i]);stageStats[i].current=history.latest[i].fps;}}
+    else ++columns;
+    if(!ImGui::BeginTable("fps_stats",static_cast<int>(columns),
+          ImGuiTableFlags_BordersInnerH|ImGuiTableFlags_BordersInnerV|ImGuiTableFlags_RowBg|ImGuiTableFlags_SizingStretchSame))return;
+    ImGui::TableSetupColumn("Метрика");
+    ImGui::TableSetupColumn("Декодер");
+    ImGui::TableSetupColumn("Рендер");
+    if(hasPerf){for(unsigned i=0;i<cvperf::Count;++i)if(history.mask&(1ull<<i))ImGui::TableSetupColumn(perfNames[i]);}
+    else ImGui::TableSetupColumn("VTR RX");
     ImGui::TableHeadersRow();
-
-    const auto drawRow = [&](const char* label,
-                             double RateStats::*member,
-                             bool prominent) {
-        ImGui::TableNextRow();
-        ImGui::TableNextColumn();
-        if (prominent) {
-            ImGui::TextUnformatted(label);
-        } else {
-            ImGui::TextDisabled("%s", label);
-        }
-        drawRateValue(decoded, decoded.*member, kSignalGreen, prominent);
-        drawRateValue(rendered, rendered.*member, kAccentBlue, prominent);
-        drawRateValue(cv, cv.*member, kWarningAmber, prominent);
+    const auto row=[&](const char* name,double RateStats::*member,bool prominent){
+        ImGui::TableNextRow();ImGui::TableNextColumn();ImGui::TextUnformatted(name);
+        drawRateValue(decoded,decoded.*member,kSignalGreen,prominent);
+        drawRateValue(rendered,rendered.*member,kAccentBlue,prominent);
+        if(hasPerf){for(unsigned i=0;i<cvperf::Count;++i)if(history.mask&(1ull<<i))drawRateValue(stageStats[i],stageStats[i].*member,history.palette[i],prominent);}
+        else drawRateValue(rx,rx.*member,kWarningAmber,prominent);
     };
-
-    drawRow("FPS", &RateStats::current, true);
-    drawRow("MIN", &RateStats::minimum, false);
-    drawRow("AVG", &RateStats::average, false);
-    drawRow("MAX", &RateStats::maximum, false);
-
+    row("FPS",&RateStats::current,true);
+    row("MIN",&RateStats::minimum,false);
+    row("AVG",&RateStats::average,false);
+    row("MAX",&RateStats::maximum,false);
+    if(hasPerf){
+        const auto timing=[&](const char* label,double cvperf::Rate::*member){
+            ImGui::TableNextRow();ImGui::TableNextColumn();ImGui::TextUnformatted(label);
+            ImGui::TableNextColumn();ImGui::TextDisabled("—");ImGui::TableNextColumn();ImGui::TextDisabled("—");
+            for(unsigned i=0;i<cvperf::Count;++i)if(history.mask&(1ull<<i)){
+                ImGui::TableNextColumn();const auto value=history.latest[i].*member;
+                if(std::isfinite(value))ImGui::TextColored(history.palette[i],"%.2f",value);else ImGui::TextDisabled("—");
+            }
+        };
+        timing("мс",&cvperf::Rate::wallMs);
+        timing("мс GPU",&cvperf::Rate::gpuMs);
+    }
     ImGui::EndTable();
+    if(hasPerf&&!history.perfFresh)ImGui::TextDisabled("Телеметрия Jetson устарела");
 }
 
 void statusRow(const char* label, const char* value) {
@@ -839,7 +852,7 @@ void drawPipelineHealth(const telemetry::Counters& counters) {
         cvFrames,
         sizeof(cvFrames),
         "%llu",
-        static_cast<unsigned long long>(counters.overlayPresentedFrames));
+        static_cast<unsigned long long>(counters.metadataAcceptedFrames));
     std::snprintf(
         buffers,
         sizeof(buffers),
@@ -884,7 +897,7 @@ void drawPipelineHealth(const telemetry::Counters& counters) {
         kWarningAmber);
     drawPipelineMetrics("cv_metrics", {
         {"Пакет", cvAge},
-        {"Кадры", cvFrames},
+        {"VTR RX", cvFrames},
         {"Буфер", buffers},
         {"Exact / UDP", exactUdp},
     });
@@ -958,12 +971,11 @@ void drawPerformanceGraph(
     ImPlotSpec overlaySpec;
     overlaySpec.LineColor = kWarningAmber;
     overlaySpec.LineWeight = 2.0F;
-    ImPlot::PlotLine(
-        "CV",
-        history.secondsAgo.data(),
-        history.overlayFps.data(),
-        count,
-        overlaySpec);
+    if(!history.mask)ImPlot::PlotLine("VTR RX",history.secondsAgo.data(),history.overlayFps.data(),count,overlaySpec);
+    else for(unsigned i=0;i<cvperf::Count;++i)if(history.mask&(1ull<<i)){
+        ImPlotSpec spec;spec.LineColor=history.palette[i];spec.LineWeight=2.f;
+        ImPlot::PlotLine(perfNames[i],history.secondsAgo.data(),history.stages[i].data(),count,spec);
+    }
 
     if (ImPlot::IsPlotHovered()) {
         const ImPlotPoint mouse = ImPlot::GetPlotMousePos();
@@ -989,10 +1001,12 @@ void drawPerformanceGraph(
                 kAccentBlue,
                 "Рендер   %.2f FPS",
                 history.rawFps[index]);
-            ImGui::TextColored(
-                kWarningAmber,
-                "CV       %.2f FPS",
-                history.overlayFps[index]);
+            if(!history.mask)ImGui::TextColored(kWarningAmber,"VTR RX %.2f FPS",history.overlayFps[index]);
+            else for(unsigned i=0;i<cvperf::Count;++i)if(history.mask&(1ull<<i)){
+                const auto value=history.stages[i][index];
+                if(std::isfinite(value))ImGui::TextColored(history.palette[i],"%s %.2f FPS",perfNames[i],value);
+                else ImGui::TextDisabled("%s —",perfNames[i]);
+            }
             ImGui::EndTooltip();
         }
     }
@@ -2373,6 +2387,7 @@ ImGuiTelemetryRenderer::ImGuiTelemetryRenderer(
           vulkan,
           initialSwapchain.window())) {
     impl_->vtrFile=std::move(vtrCatalogPath);
+    try{if(!impl_->vtrFile.empty())loadPerfPalette(impl_->rateHistory,vtr::readCatalog(impl_->vtrFile));}catch(const std::exception&){}
     IMGUI_CHECKVERSION();
     impl_->context = ImGui::CreateContext();
     if (impl_->context == nullptr) {

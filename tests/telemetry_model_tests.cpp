@@ -253,6 +253,24 @@ void nativeTargetSnapshotPreservesSemantics() {
     model.setTargets(legacy);s=model.snapshot();
     require(s.targetFrame==legacy.key&&!s.targetSession,"legacy leaked native session");
 }
+void performanceWireAndRates(){
+    cvperf::Packet a;a.session=42;a.run=2;a.monotonicNs=1000000000;a.mask=(1ull<<cvperf::NN)|(1ull<<cvperf::SOT);
+    auto b=a;b.monotonicNs+=500000000;
+    for(int i=0;i<10;++i)b.stages[cvperf::NN].add(25,20);
+    const auto wire=cvperf::encode(b);
+    const auto decoded=cvperf::decode(wire);
+    require(decoded&&decoded->session==42&&decoded->stages[cvperf::NN].frames==10,"performance roundtrip");
+    auto result=cvperf::rates(a,*decoded);
+    require(result[cvperf::NN].fps==20&&result[cvperf::NN].wallMs==25&&result[cvperf::NN].gpuMs==20,"sender rate/timing");
+    require(result[cvperf::SOT].fps==0&&std::isnan(result[cvperf::SOT].gpuMs),"idle phase vs zero inference time");
+    require(std::isnan(result[cvperf::Filter].fps),"inactive stage");
+    require(!cvperf::decode(std::span(wire).first(wire.size()-1)),"truncated wire");
+    auto bad=wire;bad[4]=2;require(!cvperf::decode(bad),"unknown wire version");
+    b.run++;require(std::isnan(cvperf::rates(a,b)[cvperf::NN].fps),"cross-run rate");
+    require(std::isnan(cvperf::rates(*decoded,a)[cvperf::NN].fps),"out of order rate");
+    reg::telemetry::PerfSnapshot snapshot;snapshot.run=2;snapshot.received=std::chrono::steady_clock::now();
+    require(snapshot.fresh(snapshot.received)&&!snapshot.fresh(snapshot.received+std::chrono::seconds(3)),"stale performance");
+}
 } // namespace
 
 int main() {
@@ -261,6 +279,7 @@ int main() {
         require(reg::telemetry::cvSignalPresent(true,10,1000,1000),"active receiver without overlay");
         require(!reg::telemetry::cvSignalPresent(true,10,1001,1000),"stale CV");
         require(!reg::telemetry::cvSignalPresent(false,10,0,1000),"inactive receiver");
+        performanceWireAndRates();
         samplesAreRateLimitedAndPruned();
         eventLogIsBoundedAndTimePruned();
         expectedRtspStartupWaitsAreInformational();

@@ -546,6 +546,19 @@ void rates(api::Section& sec, const telemetry::Snapshot& src, const Context& ctx
     rates(cv, input, ctx, "cv.packets_rate", "received_cv_packets", "process", process,
           [](const auto& x) { return x.metadataPackets; },
           [](const auto&) -> std::uint64_t { return 0; }, true, resets.processResetAtNs());
+    const auto& perf=c.performance;
+    const bool perfFresh=perf.fresh(ctx.now)&&state==api::Availability::Fresh;
+    const auto perfState=perfFresh?state:api::Availability::Unavailable;
+    const auto perfId=prefix+".jetson:"+std::to_string(perf.run);
+    constexpr std::array<const char*,cvperf::Count> stages{"pipeline","nn","mot","sot","segmentation","filter"};
+    for(unsigned i=0;i<cvperf::Count;++i){
+        if(!(perf.mask&(1ull<<i)))continue;
+        const auto name=std::string("jetson.")+stages[i];
+        const auto& p=perf.stages[i];
+        gauge(cv,name+".fps",p.fps,"fps","completed_stage_frames_sender_clock","jetson_run",perfId,perfState,api::Provenance::Derived);
+        gauge(cv,name+".wall_ms",p.wallMs,"ms","mean_stage_service_time","jetson_run",perfId,perfState);
+        gauge(cv,name+".gpu_ms",p.gpuMs,"ms","mean_stage_inference_gpu_time","jetson_run",perfId,perfState);
+    }
     const auto historyId=prefix+".gt_history:"+std::to_string(c.gtCvGeneration);
     const auto historyState=c.gtCvSample?state:api::Availability::Unavailable;
     const auto gtCv=c.gtCvSample.value_or(telemetry::GtCvDiagnostics{});
