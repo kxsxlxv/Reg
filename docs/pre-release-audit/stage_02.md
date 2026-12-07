@@ -1,5 +1,5 @@
 # Этап 2 — orchestration, threading, ownership, lifecycle
-**Пакет 1 | PARTIAL | SHA 41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f**. Пакет закрыт, следующий 2; этап не закрыт. Только статическая инспекция; никаких новых сборок, тестов, запуска Reg или CI. Привязка evidence в findings.md. Сверено 95 локально полученных blob с базовым inventory (совпали SHA и содержимое); наличие в кэше не означает прочтение.
+**Статус этапа: COMPLETE (пакеты 1–2) | SHA 41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f**. Ниже сохранён исторический отчёт пакета 1 (PARTIAL на момент записи), затем итог пакета 2. Только статическая инспекция; никаких новых сборок, тестов, запуска Reg или CI. Привязка evidence в findings.md. Сверено 95 локально полученных blob с базовым inventory (совпали SHA и содержимое); наличие в кэше не означает прочтение.
 
 ## Фактическое чтение
 - Полностью: src/main.cpp 1–2065 (повторно приоритетные startup, worker/reconnect, stop и recovery участки); src/app/CommandLine.cpp/.hpp, RuntimeUiState.hpp; src/video/FrameSynchronizer.cpp/.hpp, OverlayFrameBuffer.cpp/.hpp, RawFrameMailbox.hpp, VideoFrame.cpp/.hpp.
@@ -71,3 +71,58 @@ Tests read, none executed: gt_map_worker_tests exercises publication, reset, cac
 - Benchmark exit/fail-closed policy and disk-blocked shutdown unresolved. No stage-wide or project-wide verdict.
 
 Coverage: 43 REVIEWED, 56 PARTIAL, 223 UNREAD (322 tracked blobs); 4 EXCLUDED gitlinks; 0 BLOCKED. 13 findings: P0 0, P1 3, P2 8, P3 2. Resume stage 2 batch 2 via handoff.md.
+
+---
+
+# Пакет 2 — завершение stage 2 (COMPLETE)
+Базовый SHA тот же. Ветка документов отдельно. 111 полученных исходных blob сверены с master inventory по Git SHA; наличие в кэше не является прочтением. Ни одного нового runtime/CI test.
+
+## Фактическое чтение
+- Повторная трассировка src/main.cpp:52–53,132–226,274–428,430–485,620–708,764–881,920–1195,1580–1646,1704–1711,1810–2065. Полный текст ранее прочитан.
+- Полностью: src/media/IoDeadline.hpp; src/vulkan/VulkanError.hpp; src/vulkan/VideoRendererNetImgui.cpp; src/remote/NetImguiHost.cpp/.hpp, NetImguiEmbeddedApp.cpp, NetImguiEmbeddedBridge.hpp, NetImguiEmbeddedConfig.cpp, RemoteInputState.hpp, RemoteTextFocusGate.hpp; src/render/RemoteImGuiRenderer.cpp/.hpp; src/diagnostics/api/transport/LoopbackHttpServer.cpp/.hpp; tests/frame_sync_tests.cpp 1–308.
+- Целевые участки: RtspDecoder.cpp:80–142,198–225,248–305,385–409,471–475; VulkanContext.cpp startup error callsites; RenderWindow.cpp:185–345; Swapchain.cpp:48–95,195–260; VideoRenderer.cpp:86–105,145–215; SDLPlatform.cpp:433–464; CMakeLists.txt:470–491 and assertions option scan; BlackboxRecorder.cpp:153–190,210–260; GtAuJournal.cpp:92–140,190–224; DiagnosticRuntime.cpp:105–136; selected RuntimeUiState declarations. Документация DIAGNOSTICS_API_SPEC.md:431–450 и SIMULATOR_GT_INTEGRATION_STAGES.md:20–23,63. Не считать полностью проверенными последующие subsystem passes.
+
+## Доказанные новые дефекты
+REG-014 (P2): repeated startup DeviceLostError before event loop → watchdog ignores user stop flag. REG-015 (P2): benchmark status sampled only with observer, no final archive outcome in return status. REG-016 (P2): ordinary optional display creation failure aborts whole initialization. REG-017 (P2): POSIX diagnostic listener fd_set numeric range not checked. Полный evidence register в findings.md; новых P1 нет. REG-003/004/005/011 остаются открытыми; не утверждается ни одного наблюдавшегося runtime failure.
+
+## Lifecycle and boundary closure
+```mermaid
+stateDiagram-v2
+    [*] --> Startup
+    Startup --> Running: initial resources ready
+    Startup --> Recovering: DeviceLostError
+    Startup --> Fatal: other exception
+    Running --> Stopping: quit / error
+    Stopping --> Recovering: device loss rethrow
+    Recovering --> Startup: capped delay
+    Stopping --> Exit: joins complete
+    Fatal --> Exit
+    Exit --> [*]
+```
+Нормальный stop проходит через флаг, interrupt, ACK notify и joins. REG-003 показывает, почему ACK notify ещё не гарантирует progress. REG-005 показывает, почему std::jthread сам по себе не обеспечивает отмену при частичной инициализации. REG-014 — независимая внешняя петля восстановления, не внутренний RTSP watchdog.
+
+|Дополнение ledger|Владелец / исполнители|Граница lifetime и ограничение|
+|---|---|---|
+|LoopbackHttpServer|DiagnosticRuntime; 2 std::thread, один listener; по одному активному клиенту на worker|lifecycle mutex; active mutex сериализует shutdown/close; nonblocking accept, 100ms poll, 100ms socket timeout, 1.9s read / 2s send deadline; 8KiB header, 2KiB target, 1MiB response. Handler finite by contract; final join before listener close. REG-017.|
+|DiagnosticRuntime sampler|runtime owns sampler, source TelemetryModel outlives it|immutable cached snapshot shared across HTTP workers; short cache mutex; stop listener before sampler. No new query forwarded after stop/joins.|
+|NetImgui|global prestart holder before GPU construction, then Raw-only RemoteImGuiRenderer owns recreated host; upstream network workers|weak role token; host destructor calls Network::Shutdown before Client::Shutdown. Main-thread update borrows draw data until next update/shutdown. Renderer waits device idle, releases host, GPU textures, CPU texture objects, backend, descriptor pool, context. Actual behavior of dependency threads and texture allocation bounds deferred stage 6; device-idle and retirement stage 4.|
+|NetImgui config/input|global config vector mutex; SDL/render main thread input collection/generation; mutex mailbox and atomic focus|bounded text input 256 chars, not a network packet quota. Config teardown and global prestarted host static-destruction order depend on upstream implementation; no confirmed failure claimed.|
+|FFmpeg I/O cancellation|decoder thread owns ffmpeg context; main sets terminal stop flag; callback borrows decoder while contexts alive|atomic steady time deadline, 12s open/info per call, 5s packet silence, 3s live close; callback polls both stop and deadline. Return bounds contingent on FFmpeg polling; avcodec/GPU operations not guaranteed interruptible. Full stage 3.|
+|Optional writer shutdown|owner stops after producers joined|bounded queues but disk close/flush can be blocked by OS. No deadline or forced thread cancellation; explicit system-level stall tests remain NOT RUN, no deterministic indefinite disk stall asserted.|
+
+## Feature-off matrix — final static pass
+- Raw alone (Overlay/Telemetry/Recorder OFF, Live): CV receiver/catalog and Blackbox absent; API independent and off by default; NetImgui conditional on compiled support and CLI. Raw always required.
+- Overlay OFF + Telemetry or Recorder ON: CV remains active; REG-002 doc drift, REG-004 receive failure. Telemetry OFF + Recorder or Overlay ON: CV remains active; API alone does not enable CV (R3 design question); independent mechanism for API sample at 4 Hz exists.
+- Recorder OFF in Live: no Blackbox; CLI rejects benchmark without Recorder. Ordinary Recorder startup failure kills Raw (REG-012); runtime writer catches errors. Benchmark health observer-dependent/final completion REG-015.
+- Telemetry/Overlay ON: startup can fail before receive starts (REG-016); runtime local surface recovery handles specific surface loss; true global GPU failure rethrows/rebuilds. Full Vulkan stage 4.
+- NetImgui OFF: configure skips prestart, ensureNetImguiOverlay early return. ON: prestart catches errors; Raw ownership token; ordinary setup/prepare exception disables optional overlay, DeviceLostError rethrows. Prestarted listener is destroyed and recreated, not a preserved socket transfer; no guaranteed uninterrupted connection. Dependency thread stop and data bounds stage 6.
+- API OFF: no workers. ON: localhost only, failed start falls back without terminating Raw; listener worker count and timeouts bounded, except numeric descriptor index issue REG-017. R3 diagnostics-only CV inputs and metrics availability stage 7.
+
+## Resets and safeguards
+Decoder session startup clears raw/overlay/store/pending diagnostic state and resets GT worker generation; main cleanup separately clears held frame refs before ACK and discards previous main-side refs on generation change. No-signal transitions clear queues and observer targets. Identity key matching and generation guards are good local safeguards; independent producer/consumer epochs, clearing data during asynchronous state transitions, UI globals retained across device rebuild, counter scope/reset consistency require stages 3/5/6/7. Do not equate the intentional persistence of UI preferences with stale scientific observations. No claim of complete GPU retirement or production source synchronization. Existing recorder/diagnostic stop patterns prevent late producer callbacks on normal exit, subject to above findings and dependency behavior.
+
+## Test gap / stage decision
+frame_sync_tests uses explicit require() (not release-disabled assertions); checks exact identity, neighboring metadata rejection, queue eviction, deadline boundary, changed delay, native/legacy store paths, CRC and sequence wrap. It does not run real GPU frame lifetime or multithreaded start/stop. CMake target is registered in test block; no execution proof inferred from registration. Proposed four new tests and NetImgui lifecycle test appended to backlog. Existing owner clarification about Blackbox/Replay remains. No tests run.
+
+Stage 2 COMPLETE as application-orchestration review. Deeper first-party correctness pass continues module-by-module in stages 3–9; stage 10 cross-checks overall coverage. Remaining GPU synchronization, media behavior under driver faults, protocol and external dependencies, metrics, recorder durability are deliberately not signed off. Handoff stage 3 batch 1. 
+Final stage 2 coverage: 44 REVIEWED / 70 PARTIAL / 208 UNREAD; 4 EXCLUDED, 0 BLOCKED. 17 findings: P0 0, P1 3, P2 12, P3 2.

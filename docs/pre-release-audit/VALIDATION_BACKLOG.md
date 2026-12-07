@@ -24,3 +24,9 @@
 |REG-012|Normal Live recorder startup with unwritable or non-directory output; benchmark separately|Raw liveness + visible recorder failure for ordinary Live; benchmark explicit integrity failure; NOT RUN|
 |REG-013|Inject write/flush failure after timing CSV open, including header flush|Output error visible, incomplete CSV flagged, no falsely successful diagnostic status; NOT RUN|
 |Stage 2 shutdown stress|Slow/blocking output, stop during reconnect/device rebuild, repeated worker teardown|Bounded or explicitly documented shutdown; no deadlock or stale callback; NOT RUN|
+
+|REG-014|Repeated injected startup device loss, SIGTERM/SIGINT during recovery sleep or next init|Bounded cancellation, no new runtime after stop; NOT RUN|
+|REG-015|Benchmark capture writer failure/queue loss and final drain/manifest failure with Telemetry/API both OFF as well as ON|Explicit final outcome agrees with final counters/manifest/exit; NOT RUN|
+|REG-016|Failure in secondary window/surface/renderer startup (separately) vs global device loss|Degraded optional display, Raw/recording still progress; global failure explicit; NOT RUN|
+|REG-017|API startup with high numeric descriptor on POSIX; two slow clients and stop during handler|No out-of-bounds FD_SET, bounded lifecycle, Raw unaffected; NOT RUN|
+|NetImgui lifecycle|No client, connected client, first render transfer, optional server bind failure, repeated receiver/GPU recreation and stop|No stale borrowed data, clean teardown, optional server loss isolated; NOT RUN|
