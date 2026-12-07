@@ -520,13 +520,14 @@ void rates(api::Section& sec, const telemetry::Snapshot& src, const Context& ctx
     out.sections.push_back(std::move(video));
 
     auto cv = section("cv");
-    const bool cvObserved = c.cvSignalPresent || c.metadataPackets > 0 || c.metadataInvalid > 0 ||
+    const bool cvObserved = c.vtrActive || c.cvSignalPresent || c.metadataPackets > 0 || c.metadataInvalid > 0 ||
         std::any_of(input.samples.begin(), input.samples.end(),
                     [](const auto& s) { return s.counters.cvSignalPresent; });
     status(cv, "cvSignalPresent", cvObserved ? std::optional{c.cvSignalPresent} : std::nullopt,
            cvObserved ? state : api::Availability::Unavailable);
-    gauge(cv, "cv.last_packet_age_ms", cvObserved ? std::optional<double>(c.cvPacketAgeMs) :
-          std::nullopt, "ms", "last_received_cv_packet", "process", process, state);
+    gauge(cv, "cv.last_packet_age_ms", (c.cvSignalPresent||c.metadataAcceptedFrames>0) ?
+          std::optional<double>(c.cvPacketAgeMs) : std::nullopt,
+          "ms", "last_accepted_cv_frame", "process", process, state);
     const auto cvCounter = [&](std::string name, std::uint64_t value, std::string population) {
         counter(cv, std::move(name), value, std::move(population), "process", process, state);
     };
@@ -545,6 +546,25 @@ void rates(api::Section& sec, const telemetry::Snapshot& src, const Context& ctx
     rates(cv, input, ctx, "cv.packets_rate", "received_cv_packets", "process", process,
           [](const auto& x) { return x.metadataPackets; },
           [](const auto&) -> std::uint64_t { return 0; }, true, resets.processResetAtNs());
+    const auto historyId=prefix+".gt_history:"+std::to_string(c.gtCvGeneration);
+    const auto historyState=c.gtCvSample?state:api::Availability::Unavailable;
+    const auto gtCv=c.gtCvSample.value_or(telemetry::GtCvDiagnostics{});
+    const auto gtCounter=[&](std::string name,std::uint64_t value,std::string population){
+        counter(cv,std::move(name),value,std::move(population),"gt_history_session",historyId,historyState);
+    };
+    gtCounter("gt_cv.joined_frames_total",gtCv.joinedFrames,"exact_gt_cv_framekeys");
+    gtCounter("gt_cv.matched_targets_total",gtCv.matchedTargets,"assigned_chart_observations");
+    gtCounter("gt_cv.no_eligible_gt_total",gtCv.noEligibleGtTargets,"unmatched_chart_observations");
+    gtCounter("gt_cv.no_overlap_total",gtCv.noOverlapTargets,"unmatched_chart_observations");
+    gtCounter("gt_cv.below_threshold_total",gtCv.belowThresholdTargets,"unmatched_chart_observations");
+    gtCounter("gt_cv.assignment_conflict_total",gtCv.assignmentConflictTargets,"unmatched_chart_observations");
+    gtCounter("gt_cv.excluded_output_total",gtCv.excludedOutputObservations,"non_benchmark_observation_intake");
+    gtCounter("gt_cv.invalid_vtr_total",gtCv.invalidVtrFrames,"invalid_chart_vtr_frames");
+    gtCounter("gt_cv.gt_lock_drops_total",gtCv.gtHistoryLockDrops,"gt_chart_intake_lock_drops");
+    gtCounter("gt_cv.cv_lock_drops_total",gtCv.cvHistoryLockDrops,"cv_chart_intake_lock_drops");
+    gtCounter("gt_cv.expired_cv_frames_total",gtCv.expiredCvFrames,"cv_without_gt_expired");
+    gauge(cv,"gt_cv.pending_cv_frames",c.gtCvSample?std::optional<double>(gtCv.pendingCvFrames):std::nullopt,
+          "frames","cv_without_gt_pending","gt_history_session",historyId,historyState);
     out.sections.push_back(std::move(cv));
 
     auto sync = section("exact_sync");

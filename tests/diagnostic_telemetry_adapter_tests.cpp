@@ -383,8 +383,30 @@ void cameraImuObservabilityAndFpsSeparation() {
             metric(video, "decoder.decoded_fps_10s").value == 60,
             "GT parse error does not redefine decode FPS");
 }
+void nativeVtrSignalAndGtAssociationMetrics(){
+    Snapshot in;Counters c;c.vtrActive=true;
+    sample(in,100,c);
+    auto out=makeSnapshot(in,context(100));
+    require(status(section(out,"cv"),"cvSignalPresent").booleanValue==false,"configured receiver no signal");
+    require(!metric(section(out,"cv"),"cv.last_packet_age_ms").value,"no accepted frame age");
+    require(!metric(section(out,"cv"),"gt_cv.below_threshold_total").counter,"unsampled chart unknown");
+    c.cvSignalPresent=true;c.metadataAcceptedFrames=1;c.cvPacketAgeMs=20;c.gtCvGeneration=4;
+    c.gtCvSample=reg::telemetry::GtCvDiagnostics{};c.gtCvSample->belowThresholdTargets=3;
+    c.gtCvSample->cvHistoryLockDrops=2;c.gtCvSample->pendingCvFrames=5;
+    sample(in,101,c);out=makeSnapshot(in,context(101));
+    const auto& cv=section(out,"cv");
+    require(status(cv,"cvSignalPresent").booleanValue==true,"native receiver active");
+    require(metric(cv,"cv.last_packet_age_ms").value==20,"accepted frame age");
+    const auto& below=metric(cv,"gt_cv.below_threshold_total");
+    require(below.counter==3&&below.resetId=="p-1.gt_history:4","chart association count and scope");
+    require(metric(cv,"gt_cv.cv_lock_drops_total").counter==2,"chart-side drop count");
+    require(metric(cv,"gt_cv.pending_cv_frames").value==5,"pending count");
+    c.gtCvGeneration=5;c.gtCvSample=reg::telemetry::GtCvDiagnostics{};
+    sample(in,102,c);out=makeSnapshot(in,context(102));
+    require(metric(section(out,"cv"),"gt_cv.below_threshold_total").resetId=="p-1.gt_history:5","history reset scope");
+}
 int main(){
- try {unknownAndZero();measuredRates();insufficientAndResets();staleAndSparse();
+ try {nativeVtrSignalAndGtAssociationMetrics();unknownAndZero();measuredRates();insufficientAndResets();staleAndSparse();
       cameraImuObservabilityAndFpsSeparation();exactPopulationAndIdentity();uint64AndIsolation();resetIdentityCodecAndRetention();siblingDomainResetDoesNotBridgeRate();
       std::cout<<"diagnostic_telemetry_adapter_tests: PASS\n";return 0;}
  catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}

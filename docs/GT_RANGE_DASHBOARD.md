@@ -3,7 +3,7 @@
 ## Purpose
 
 REG renders a view-only live timeline of GT distances from MainPlayer to each
-active GT object. Jetson **does not receive GT**. REG compares received CVM1
+active GT object. Jetson **does not receive GT**. REG compares received VTR
 predictions against source-synchronized GT bounding boxes for presentation.
 
 This visualizer is **not a ground-truth evaluator**: independent, device-local
@@ -19,7 +19,7 @@ not change inference statistics or count as a miss. UI joins are best-effort.
 - Left-click within a chart to focus it at full available height; click again
   to return to all charts.
 - **Shift+Space** freezes the *display* at the current snapshot, not the
-  decoder, CVM1 receiver or telemetry recorder. Press again to return to live.
+  decoder, VTR receiver or telemetry recorder. Press again to return to live.
 - Hover over real GT points or matched CV markers for exact frame ID, source
   timestamp, measured GT range, CV track ID, confidence and IoU.
 - CV markers are colored according to existing CVM1 flags. These labels are
@@ -33,14 +33,15 @@ not change inference statistics or count as a miss. UI joins are best-effort.
 - Only valid source-frame GT (already checked against RGF1) is accepted.
   The GT plotting stream is capped at about **20 observations/s/object**;
   exact-frame CV markers retain their original (not sampled) GT range.
-- CVM1 is observed from the accepted metadata callback, independent of overlay
+- VTR is observed from the accepted metadata callback, independent of overlay
   display success and of overlay presentation deadlines.
 - Two independently arriving messages are paired **only** when their
   \`(stream_epoch, frame_id)\` agrees. GT bbox is normalized using the GT video
-  dimensions, then compared with CVM1 normalized bounding boxes.
-- Eligible pair scores are bbox IoU. Greedy highest-IoU, one-to-one matches
-  with a default threshold of **0.30** prevent duplicating a CV hit across
-  several GT objects. This is visual association, not ID ground truth.
+  dimensions, then compared with VTR normalized bounding boxes.
+- Eligible pairs require positive overlap. The default rule for `canny_detection`
+  (including morphology fragments) is any positive intersection; other outputs
+  use IoU >= 0.30. Greedy highest score, one-to-one per output/frame, with IoU
+  as a tie-break, preserves separate output channels. This is visual association, not ID ground truth.
 - On GT absence, no point is created. The chart connects close valid points
   across short gaps, and deliberately disconnects long gaps (>400ms by
   default); it does not extrapolate into future time or generate zeros.
@@ -92,3 +93,24 @@ rejection, bad IoU rejection, stream reset, and no invented zero samples.
   rather than vertical scrolling.
 - The current hotkey acts while a REG SDL window has keyboard focus (not as an
   operating-system global keyboard hook).
+
+## GT depth and chart association controls
+
+GT → Настройки → Карта глубины → Шкала: Reg, Turbo (default), Spectral,
+Inferno, Magma, Plasma, Viridis, Cividis, Grayscale, Jet; reverse, linear/log
+(default log), fixed optical-Z metre limits. Standard palettes are sampled
+at 17 RGB anchors and linearly interpolated identically in legend and GPU.
+Invalid depth stays transparent. No protocol or Jetson changes.
+
+GT → Настройки → Сопоставление CV / GT: separate policies for Canny/morphology
+and all other outputs: IoU, any positive overlap, intersection / prediction area
+(CV coverage), intersection / GT area (GT coverage); thresholds 0–1 except
+any-overlap. Only benchmark bbox observations, exact FrameKey, valid GT
+range/box and equal source dimensions are eligible. Changes apply to future
+joins, not historical markers. Settings persist in gt-overview.json.
+
+Debug: matched, pending/expired, no eligible GT, no intersection, below
+threshold, assignment conflict, excluded non-benchmark observations,
+invalid VTR frames and GT/CV chart lock contention drops. Those are local
+diagnostic chart statistics, not recall/FP metrics. OSD-only primitives or
+unsent/rejected VTR frames do not become chart markers.

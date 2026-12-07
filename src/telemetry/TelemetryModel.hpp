@@ -5,6 +5,7 @@
 #include "telemetry/GtRangeHistory.hpp"
 
 #include <chrono>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -102,6 +103,8 @@ struct Counters {
     std::uint64_t vtrCatalogHash{},vtrExpired{},vtrReassemblyEvictions{};
     std::size_t vtrStoreBytes{};
     std::uint64_t vtrRasterCompleted{},vtrRasterAttached{},vtrRasterDropped{};
+    std::optional<GtCvDiagnostics> gtCvSample;
+    std::uint64_t gtCvGeneration{};
 };
 
 struct Sample {
@@ -192,6 +195,8 @@ private:
     // Separate lock: render snapshots must not block video/CVM1 threads.
     mutable std::mutex gtRangeMutex_;
     GtRangeHistory gtRanges_;
+    std::atomic_uint64_t gtHistoryLockDrops_{0},cvHistoryLockDrops_{0};
+    std::uint64_t gtCvGeneration_{};
     // Reuse a 10 Hz immutable snapshot across faster UI frames.
     mutable std::shared_ptr<const std::vector<GtRangeTrack>> gtRangeSnapshot_;
     mutable std::chrono::steady_clock::time_point gtRangeSnapshotAt_{};

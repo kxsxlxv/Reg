@@ -1,4 +1,5 @@
 #include "telemetry/TelemetryModel.hpp"
+#include "telemetry/CvSignal.hpp"
 
 #include <chrono>
 #include <cstdlib>
@@ -256,6 +257,10 @@ void nativeTargetSnapshotPreservesSemantics() {
 
 int main() {
     try {
+        require(!reg::telemetry::cvSignalPresent(true,0,0,1000),"startup no CV");
+        require(reg::telemetry::cvSignalPresent(true,10,1000,1000),"active receiver without overlay");
+        require(!reg::telemetry::cvSignalPresent(true,10,1001,1000),"stale CV");
+        require(!reg::telemetry::cvSignalPresent(false,10,0,1000),"inactive receiver");
         samplesAreRateLimitedAndPruned();
         eventLogIsBoundedAndTimePruned();
         expectedRtspStartupWaitsAreInformational();

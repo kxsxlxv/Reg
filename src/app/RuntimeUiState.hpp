@@ -1,6 +1,8 @@
 #pragma once
 
 #include "media/GtSei.hpp"
+#include "render/GtDepthPalette.hpp"
+#include "telemetry/GtMatchPolicy.hpp"
 
 #include <atomic>
 #include <cstdint>
@@ -62,6 +64,16 @@ inline std::atomic<float> gGtSkyOpacity{0.35F};
 inline std::atomic_bool gGtSkySmooth{false};
 inline std::atomic_bool gGtDepthSmooth{true};
 inline std::atomic<float> gGtDepthOpacity{0.70F};
+inline std::atomic<int> gGtDepthPalette{render::kGtDepthDefaultPalette};
+inline std::atomic_bool gGtDepthReverse{false};
+inline std::atomic_bool gGtDepthLinear{false};
+inline std::atomic<int> gGtMatchMode{0}, gGtClassicalMatchMode{1};
+inline std::atomic<float> gGtMatchThreshold{0.30F}, gGtClassicalMatchThreshold{0.30F};
+inline telemetry::GtMatchPolicy gtMatchPolicy(bool classical) noexcept {
+    return telemetry::sanitizeGtMatchPolicy({
+        telemetry::sanitizeGtMatchMode(classical?gGtClassicalMatchMode.load():gGtMatchMode.load()),
+        classical?gGtClassicalMatchThreshold.load():gGtMatchThreshold.load()});
+}
 inline std::atomic<float> gGtDepthNearM{1.0F};
 // Outdoor/aerial KDM1 often extends well beyond 250 m. A 250 m
 // default saturated all farther pixels at the same blue stop, even when

@@ -181,6 +181,58 @@ void nativeVtrIndependentChannels() {
     history.observeVtr(frame,cat);history.observeGt(gt(91,499,base,7),base);
     require(history.snapshot(base)[0].matches.size()==2,"wrong source dimensions joined");
 }
+void classicalVtrAcceptsAnyPositiveOverlap() {
+    using namespace reg::vtr;
+    using namespace reg::telemetry;
+    GtRangeHistory history;
+    const auto now=std::chrono::steady_clock::now();
+    Catalog catalog;catalog.hash=99;
+    Output classical;classical.id=2;classical.key="canny_detection";
+    classical.geometry="bbox";classical.benchmark="bbox_iou";
+    Output neural=classical;neural.id=1;neural.key="neural_detection";
+    catalog.outputs={classical,neural};
+    Frame frame;frame.scene={{7,120},99,1920,1080,{
+        {2,SceneBox{{510,310},{515,315},""}},
+        {2,SceneBox{{699,320},{705,326},""}},
+        {1,SceneBox{{510,310},{515,315},""}}}};
+    frame.sessionId=9;frame.receivedAt=now;
+    frame.observations={
+        {0,4,0,IdScope::FrameLocal,Lifecycle::Unspecified,GeometryState::Observed,true,false,false,.8F},
+        {1,5,0,IdScope::FrameLocal,Lifecycle::Unspecified,GeometryState::Observed,true,false,false,.8F},
+        {2,6,0,IdScope::FrameLocal,Lifecycle::Unspecified,GeometryState::Observed,true,false,false,.8F}};
+    history.observeGt(gt(120,500,now,7),now);
+    history.observeVtr(frame,catalog);
+    auto rows=history.snapshot(now);
+    require(rows.size()==1&&rows[0].matches.size()==1,"weak neural hit or duplicate classical hit");
+    require(rows[0].matches[0].trackId==4&&rows[0].matches[0].iou<.30,"contained fragment lost");
+    require(rows[0].matches[0].overlaps.predictionCoverage>.99,"contained CV coverage");
+    require(history.diagnostics().belowThresholdTargets==1&&history.diagnostics().assignmentConflictTargets==1,"rejection stages");
+    frame.scene.key.frameId=121;
+    frame.scene.items.erase(frame.scene.items.begin());
+    frame.observations.erase(frame.observations.begin());
+    frame.observations[0].itemIndex=0;frame.observations[1].itemIndex=1;
+    history.observeVtr(frame,catalog);history.observeGt(gt(121,500,now,7),now);
+    rows=history.snapshot(now);
+    require(rows[0].matches.size()==2&&rows[0].matches.back().trackId==5,"small positive overlap lost");
+    frame.scene.key.frameId=122;
+    frame.scene.items[0].geometry=SceneBox{{750,320},{755,326},""};
+    history.observeVtr(frame,catalog);history.observeGt(gt(122,500,now,7),now);
+    require(history.snapshot(now)[0].matches.size()==2&&history.diagnostics().noOverlapTargets==1,"disjoint bbox accepted");
+    // The same partial overlap fails 50% coverage of the prediction.
+    history.setMatchPolicies({GtMatchMode::Iou,.30},{GtMatchMode::PredictionCoverage,.50});
+    frame.scene.key.frameId=123;
+    frame.scene.items[0].geometry=SceneBox{{699,320},{705,326},""};
+    history.observeVtr(frame,catalog);history.observeGt(gt(123,500,now,7),now);
+    require(history.snapshot(now)[0].matches.size()==2,"partial fragment below coverage threshold");
+    frame.scene.key.frameId=124;
+    frame.scene.items[0].geometry=SceneBox{{510,310},{515,315},""};
+    history.observeGt(gt(124,500,now,7),now);history.observeVtr(frame,catalog);
+    require(history.snapshot(now)[0].matches.size()==3,"contained fragment failed CV coverage");
+    history.setMatchPolicies({GtMatchMode::Iou,.30},{GtMatchMode::GtCoverage,.50});
+    frame.scene.key.frameId=125;
+    history.observeGt(gt(125,500,now,7),now);history.observeVtr(frame,catalog);
+    require(history.snapshot(now)[0].matches.size()==3,"tiny fragment passed GT coverage");
+}
 } // namespace
 
 int main() {
@@ -190,6 +242,7 @@ int main() {
         denseFrameHistoryUsesRealIds();
         lowIouIgnoredAndReset();
         nativeVtrIndependentChannels();
+        classicalVtrAcceptsAnyPositiveOverlap();
         std::cout << "gt range history: OK\n";
         return 0;
     } catch (const std::exception& e) {

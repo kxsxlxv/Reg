@@ -206,7 +206,7 @@ MediaMTX provides /v3/paths/list, /v3/rtsp/sessions/list and optional /metrics. 
 
 | Fields | Source | Semantics |
 | --- | --- | --- |
-| cv.signal_present, last_accepted_packet_age_ms | EXISTING watchdog | Signals valid accepted CVM1 at Reg, not that inference is currently healthy |
+| cv.signal_present, last_accepted_packet_age_ms | EXISTING watchdog | Signals fresh accepted VTR frames at Reg even with Overlay disabled, not that inference is currently healthy |
 | cv.packets_total, invalid_total, duplicates_total, sequence_gaps_total, out_of_order_total | EXISTING TelemetryModel / MetadataReceiver | Verify exact counter increment boundaries before naming accepted vs received |
 | cv.store_depth, store_evictions_total, most_recent_frame_key | EXISTING | Bounded store; exact FrameKey required |
 | cv.valid_zero_target_snapshots_total | NEW | A healthy CV frame with no objects is not a dropped metadata packet |
@@ -448,3 +448,27 @@ Additive **video-section** metrics, process lifetime, Reg-measured:
 - `gt.archive_pending_bytes` gauge / bytes and `gt.archive_pending_packets` gauge / packets, current worker backlog.
 
 These are **unavailable** (null, not zero) when Benchmark is disabled. `gtBenchmarkEnabled` and `gtBenchmarkFailed` remain read-only statuses. `failed=false` during an active run means only *no failure observed yet*, not verified final capture completeness; a completed manifest/reader/producer comparison are required. All metrics inherit Reg TelemetryModel freshness, lack frame/run high-cardinality labels and never expose arbitrary raw camera metadata through HTTP.
+
+### GT chart association and VTR link (additive)
+
+CV signal is true when a configured VTR receiver accepted a complete frame
+within the existing local-steady timeout, independent of Overlay and video
+presentation. Valid empty frames count; invalid packets/foreign sessions do
+not. Age is measured since the last accepted frame, unavailable before the
+first acceptance.
+
+The CV section adds measured count metrics in the `gt_cv.*` namespace:
+joined_frames_total, matched_targets_total, no_eligible_gt_total,
+no_overlap_total, below_threshold_total, assignment_conflict_total,
+excluded_output_total, invalid_vtr_total, gt_lock_drops_total,
+cv_lock_drops_total, expired_cv_frames_total, and the pending_cv_frames gauge
+(frames). They are sampled from the same chart-history diagnostics used by
+the UI; unavailable if the nonblocking sampling lock failed, with freshness
+of the periodic Reg sample. Reset scope is gt_history_session with
+process + generation identity; reset on history clear/reconnect. No frame
+identities or personal data are exposed; local read-only diagnostics.
+Unmatched categories are mutually exclusive per joined benchmark
+observation; excluded and invalid are intake populations, not misses.
+No eligible GT includes missing valid range/box or dimension mismatch.
+Lock drops are chart intake contention, not network loss. Association
+policies are presentation-only and never modify the raw measurements.

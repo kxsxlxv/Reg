@@ -206,3 +206,16 @@ On a Reg development build with `--enable-diagnostic-api`, consult `/v1/snapshot
 For low FPS, compare Reg's own PACKET/DECODE/PRESENT trace, map worker backlog and decode costs with the RGB-only baseline on identical replay. Do **not** subtract simulator/Reg monotonic clocks, diagnose based on GUI-only counters, or infer 60 FPS from simulator-side TCP capture. External producer results (3174/3174 complete initialized bundles, 59.77 FPS) are separate from the Windows Reg observation population. Operator authorization and resource caps remain necessary for any benchmark/recorder mode.
 
 Full integration acceptance, original independent fixtures and reviewable stages are described in `docs/SIMULATOR_GT_INTEGRATION_STAGES.md`.
+
+### Missing CV chart markers with native VTR
+
+Check fresh accepted VTR signal independently of Overlay. Compare UDP,
+valid/accepted frames, accepted benchmark observations and exact GT joins;
+then inspect pending/expired, gt_cv.no_eligible_gt_total,
+no_overlap_total, below_threshold_total, assignment_conflict_total,
+excluded_output_total and gt/cv_lock_drops_total (gt_cv prefix).
+Only compare deltas within one GT-history generation. A rising lock-drop
+counter indicates chart-side contention, not a transport failure. A local
+Jetson OSD drawing is not proof that an analytical observation was received
+by Reg. Changing association policy only changes new chart joins. No
+approximate time joins or inference recall claims are permitted.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "media/GtSei.hpp"
+#include "telemetry/GtMatchPolicy.hpp"
 #include "metadata/FrameMetadata.hpp"
 #include "vtr/VtrFrame.hpp"
 #include <set>
@@ -48,6 +49,8 @@ struct GtCvMatch {
     double iou{};
     float confidence{};
     std::optional<VtrMarkerStyle> vtrStyle;
+    GtOverlapScores overlaps{};
+    GtMatchPolicy policy{};
 };
 
 struct GtRangeTrack {
@@ -67,6 +70,9 @@ struct GtCvDiagnostics {
     std::uint64_t unmatchedCvTargets{};
     std::uint64_t expiredCvFrames{};
     std::uint64_t pendingCvFrames{};
+    std::uint64_t noEligibleGtTargets{},noOverlapTargets{},belowThresholdTargets{},assignmentConflictTargets{};
+    std::uint64_t excludedOutputObservations{},invalidVtrFrames{};
+    std::uint64_t gtHistoryLockDrops{},cvHistoryLockDrops{};
 };
 
 class GtRangeHistory final {
@@ -168,7 +174,8 @@ public:
     // Native VTR join; no legacy flag conversion. Independent output channels
     // may each match the same GT object, but only once per output/frame.
     void observeVtr(const vtr::Frame& cv,const vtr::Catalog& catalog) {
-        if(!vtr::validateFrame(cv,catalog)||joined_.contains(cv.scene.key))return;
+        if(!vtr::validateFrame(cv,catalog)){++stats_.invalidVtrFrames;return;}
+        if(joined_.contains(cv.scene.key))return;
         const auto when=cv.receivedAt==Clock::time_point{}?Clock::now():cv.receivedAt;
         auto& frame=pending_[cv.scene.key];
         if(frame.cvSeen){
@@ -183,7 +190,7 @@ public:
             const auto& item=cv.scene.items[obs.itemIndex];
             const auto it=std::find_if(catalog.outputs.begin(),catalog.outputs.end(),
                 [&](const vtr::Output& o){return o.id==item.outputId;});
-            if(it->benchmark!="bbox_iou")continue;
+            if(it->benchmark!="bbox_iou"){++stats_.excludedOutputObservations;continue;}
             const auto& box=std::get<vtr::SceneBox>(item.geometry);
             const auto w=static_cast<float>(cv.scene.width),h=static_cast<float>(cv.scene.height);
             frame.targets.push_back({obs.id,obs.classId,0,obs.confidence,
@@ -209,7 +216,11 @@ public:
 
     void setMinimumIou(double threshold) noexcept {
         if (std::isfinite(threshold))
-            minimumIou_ = std::clamp(threshold, 0.0, 1.0);
+            defaultPolicy_.threshold = std::clamp(threshold, 0.0, 1.0);
+    }
+    void setMatchPolicies(GtMatchPolicy normal,GtMatchPolicy classical) noexcept {
+        defaultPolicy_=sanitizeGtMatchPolicy(normal);
+        classicalPolicy_=sanitizeGtMatchPolicy(classical);
     }
 
 private:
@@ -244,16 +255,18 @@ private:
     struct Pair {
         std::size_t gt{};
         std::size_t cv{};
-        double overlap{};
+        double score{};
+        GtOverlapScores overlaps{};
+        GtMatchPolicy policy{};
     };
 
-    static double overlap(const Candidate& gt,
+    static GtOverlapScores overlap(const Candidate& gt,
                           const metadata::NormalizedRect& cv) noexcept {
         if (gt.width == 0 || gt.height == 0 ||
             !std::isfinite(cv.x) || !std::isfinite(cv.y) ||
             !std::isfinite(cv.width) || !std::isfinite(cv.height) ||
             cv.width <= 0 || cv.height <= 0)
-            return 0.0;
+            return {};
         const double ax0 = gt.box[0] / gt.width;
         const double ay0 = gt.box[1] / gt.height;
         const double ax1 = gt.box[2] / gt.width;
@@ -263,29 +276,42 @@ private:
         const double w = std::max(0.0, std::min(ax1, bx1) - std::max(ax0, bx0));
         const double h = std::max(0.0, std::min(ay1, by1) - std::max(ay0, by0));
         const double intersection = w * h;
-        const double total = (ax1 - ax0) * (ay1 - ay0) +
-                             cv.width * cv.height - intersection;
-        return total > 0.0 ? intersection / total : 0.0;
+        const double gtArea=(ax1-ax0)*(ay1-ay0);
+        const double cvArea=static_cast<double>(cv.width)*cv.height;
+        const double total=gtArea+cvArea-intersection;
+        if(gtArea<=0.0||cvArea<=0.0||total<=0.0)return {};
+        return {intersection/total,intersection/cvArea,intersection/gtArea};
     }
 
     void matchAndRemove(const media::FrameKey& key, const Pending& frame) {
         ++stats_.joinedFrames;
         std::uint64_t matched = 0;
         std::vector<Pair> pairs;
+        // Stage: 0=no eligible GT, 1=disjoint, 2=below threshold, 3=eligible, 4=assigned.
+        std::vector<unsigned char> stage(frame.targets.size(),0);
         for (std::size_t g = 0; g < frame.objects.size(); ++g) {
             if (!frame.objects[g].hasRange)
                 continue;
             if(frame.native&&(frame.objects[g].width!=frame.sourceWidth||
                 frame.objects[g].height!=frame.sourceHeight))continue;
             for (std::size_t c = 0; c < frame.targets.size(); ++c) {
-                const double iou = overlap(frame.objects[g],
-                                           frame.targets[c].bbox);
-                if (iou >= minimumIou_ && iou > 0.0)
-                    pairs.push_back(Pair{g, c, iou});
+                const auto& candidate=frame.targets[c];
+                const bool classical=candidate.style&&candidate.style->name=="canny_detection";
+                const auto policy=classical?classicalPolicy_:defaultPolicy_;
+                const auto scores=overlap(frame.objects[g],candidate.bbox);
+                stage[c]=std::max<unsigned char>(stage[c],1);
+                if(scores.iou>0.0)stage[c]=std::max<unsigned char>(stage[c],2);
+                if(scores.accepts(policy)){
+                    stage[c]=3;
+                    pairs.push_back(Pair{g,c,scores.score(policy.mode),scores,policy});
+                }
             }
         }
         std::sort(pairs.begin(), pairs.end(), [](const Pair& a, const Pair& b) {
-            return a.overlap > b.overlap;
+            if(a.score!=b.score)return a.score>b.score;
+            if(a.overlaps.iou!=b.overlaps.iou)return a.overlaps.iou>b.overlaps.iou;
+            if(a.gt!=b.gt)return a.gt<b.gt;
+            return a.cv<b.cv;
         });
         std::set<std::pair<std::uint16_t,std::size_t>> usedGt;
         std::vector<bool> usedCv(frame.targets.size(), false);
@@ -296,6 +322,7 @@ private:
                 continue;
             usedGt.emplace(group,pair.gt);
             usedCv[pair.cv] = true;
+            stage[pair.cv]=4;
             ++matched;
             const auto& gt = frame.objects[pair.gt];
             const auto& cv = frame.targets[pair.cv];
@@ -305,9 +332,18 @@ private:
             // A matched marker is a GT measurement at the exact source FrameKey.
             it->second.matches.push_back(GtCvMatch{
                 frame.gtAt, key, frame.sourceTimeNs, cv.id, cv.flags,
-                cv.classId, gt.rangeM, pair.overlap, cv.confidence,cv.style});
+                cv.classId, gt.rangeM, pair.overlaps.iou, cv.confidence,cv.style,pair.overlaps,pair.policy});
             if (it->second.matches.size() > 6000U)
                 it->second.matches.pop_front();
+        }
+        for(const auto s:stage){
+            switch(s){
+            case 0: ++stats_.noEligibleGtTargets;break;
+            case 1: ++stats_.noOverlapTargets;break;
+            case 2: ++stats_.belowThresholdTargets;break;
+            case 3: ++stats_.assignmentConflictTargets;break;
+            default:break;
+            }
         }
         stats_.matchedTargets += matched;
         const auto total = static_cast<std::uint64_t>(frame.targets.size());
@@ -357,7 +393,8 @@ private:
 
     GtCvDiagnostics stats_{};
     std::chrono::seconds retention_;
-    double minimumIou_{0.30};
+    GtMatchPolicy defaultPolicy_{};
+    GtMatchPolicy classicalPolicy_{GtMatchMode::AnyOverlap,0.30};
     std::map<std::string, GtRangeTrack> tracks_;
     std::map<media::FrameKey, Pending> pending_;
     std::set<media::FrameKey> joined_;

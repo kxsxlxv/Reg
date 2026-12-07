@@ -1,3 +1,4 @@
+#include "render/GtDepthPalette.hpp"
 #include "media/GtSei.hpp"
 #include "media/GtAccessUnit.hpp"
 #include "media/CameraImuDedup.hpp"
@@ -460,6 +461,12 @@ void testVisibleVideoSampling() {
 
 int main() {
     try {
+        using namespace reg::render;
+        for(int palette=0;palette<kGtDepthPaletteCount;++palette){
+            check(gtDepthPaletteStop(palette,0)!=gtDepthPaletteStop(palette,16),"distinct palette endpoints");
+            check(gtDepthPaletteStop(palette,0,true)==gtDepthPaletteStop(palette,16),"reverse palette");
+        }
+        check(sanitizeGtDepthPalette(-1)==kGtDepthDefaultPalette,"invalid palette");
         testRemoteTextHotkeyGate();
         testVisibleVideoSampling();
         testPayloads();

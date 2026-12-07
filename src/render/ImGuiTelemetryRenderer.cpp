@@ -116,29 +116,32 @@ void drawGtSkyLegend(float opacity) {
               "KSM1 масштабируется на RGB.");
 }
 
-// The three palette stops MUST match depthColor() in shaders/gt_map.frag.
-// Logarithmic normalisation puts the geometric distance midpoint at 50%.
+// UI and shader interpolate the same palette anchors.
 void drawGtDepthLegend(float nearM,float farM,float width) {
     const ImVec2 origin=ImGui::GetCursorScreenPos();
     constexpr float height=16.0F;
     ImGui::InvisibleButton("##gt-depth-legend",ImVec2(width,height));
     auto* draw=ImGui::GetWindowDrawList();
-    const float middle=origin.x+width*0.5F;
-    draw->AddRectFilledMultiColor(origin,ImVec2(middle,origin.y+height),
-        IM_COL32(250,77,41,255),IM_COL32(245,214,46,255),
-        IM_COL32(245,214,46,255),IM_COL32(250,77,41,255));
-    draw->AddRectFilledMultiColor(ImVec2(middle,origin.y),
-        ImVec2(origin.x+width,origin.y+height),
-        IM_COL32(245,214,46,255),IM_COL32(31,125,245,255),
-        IM_COL32(31,125,245,255),IM_COL32(245,214,46,255));
+    const int palette=app::gGtDepthPalette.load();
+    const bool reverse=app::gGtDepthReverse.load();
+    const bool linear=app::gGtDepthLinear.load();
+    const auto color=[&](int i){
+        const auto rgb=gtDepthPaletteStop(palette,i,reverse);
+        return IM_COL32((rgb>>16)&255,(rgb>>8)&255,rgb&255,255);
+    };
+    for(int i=0;i<kGtDepthPaletteStops-1;++i){
+        const float x0=origin.x+width*static_cast<float>(i)/static_cast<float>(kGtDepthPaletteStops-1);
+        const float x1=origin.x+width*static_cast<float>(i+1)/static_cast<float>(kGtDepthPaletteStops-1);
+        draw->AddRectFilledMultiColor(ImVec2(x0,origin.y),ImVec2(x1,origin.y+height),
+                                     color(i),color(i+1),color(i+1),color(i));
+    }
     draw->AddRect(origin,ImVec2(origin.x+width,origin.y+height),
                   IM_COL32(240,240,240,85));
     if(ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
-        ImGui::SetTooltip("Логарифмическая глубина Z, м.\n"
-                         "Ближняя граница: %.1f м\n"
-                         "Середина: %.1f м\n"
-                         "Дальняя граница: %.1f м",
-                         nearM,gtDepthLogMidpoint(nearM,farM),farM);
+        ImGui::SetTooltip("%s / %s Z, м.\nБлижняя граница: %.1f м\nСередина: %.1f м\nДальняя граница: %.1f м",
+                         kGtDepthPaletteNames[sanitizeGtDepthPalette(palette)],
+                         linear?"Линейная":"Логарифмическая",
+                         nearM,linear?(nearM+farM)*0.5F:gtDepthLogMidpoint(nearM,farM),farM);
 }
 
 
@@ -165,11 +168,20 @@ void loadGtOverviewSettings(GtRangeViewSettings& view,bool& settingsOpen) {
         app::gShowGtDepth.store(overlay.value("depth",app::showGtDepth()));
         app::gGtSkyOpacity.store(std::clamp(overlay.value("sky_opacity",0.35F),0.0F,1.0F));
         app::gGtDepthOpacity.store(std::clamp(overlay.value("depth_opacity",0.70F),0.0F,1.0F));
+        app::gGtDepthPalette.store(sanitizeGtDepthPalette(overlay.value("depth_palette",kGtDepthDefaultPalette)));
+        app::gGtDepthReverse.store(overlay.value("depth_reverse",false));
+        app::gGtDepthLinear.store(overlay.value("depth_linear",false));
         app::gGtSkySmooth.store(overlay.value("sky_smooth",false));
         app::gGtDepthSmooth.store(overlay.value("depth_smooth",true));
         const float nearM=std::max(0.1F,overlay.value("depth_near_m",1.0F));
         app::gGtDepthNearM.store(nearM);
         app::gGtDepthFarM.store(std::max(nearM+0.1F,overlay.value("depth_far_m",5000.0F)));
+        app::gGtMatchMode.store(std::clamp(charts.value("match_mode",0),0,3));
+        app::gGtClassicalMatchMode.store(std::clamp(charts.value("canny_match_mode",1),0,3));
+        app::gGtMatchThreshold.store(static_cast<float>(telemetry::sanitizeGtMatchPolicy({
+            telemetry::GtMatchMode::Iou,charts.value("match_threshold",0.30)}).threshold));
+        app::gGtClassicalMatchThreshold.store(static_cast<float>(telemetry::sanitizeGtMatchPolicy({
+            telemetry::GtMatchMode::Iou,charts.value("canny_match_threshold",0.30)}).threshold));
         view.frameAxis=charts.value("axis",std::string("time"))=="frames";
         view.windowSeconds=std::clamp(charts.value("window_seconds",60.0),5.0,300.0);
         view.windowFrames=std::clamp(charts.value("window_frames",600ULL),30ULL,18000ULL);
@@ -194,6 +206,9 @@ nlohmann::json gtOverviewSettingsJson(const GtRangeViewSettings& view,
             {"depth",app::showGtDepth()},
             {"sky_opacity",app::gGtSkyOpacity.load()},
             {"depth_opacity",app::gGtDepthOpacity.load()},
+            {"depth_palette",app::gGtDepthPalette.load()},
+            {"depth_reverse",app::gGtDepthReverse.load()},
+            {"depth_linear",app::gGtDepthLinear.load()},
             {"sky_smooth",app::gGtSkySmooth.load()},
             {"depth_smooth",app::gGtDepthSmooth.load()},
             {"depth_near_m",app::gGtDepthNearM.load()},
@@ -202,7 +217,11 @@ nlohmann::json gtOverviewSettingsJson(const GtRangeViewSettings& view,
         {"charts",{
             {"axis",view.frameAxis?"frames":"time"},
             {"window_seconds",view.windowSeconds},
-            {"window_frames",view.windowFrames}
+            {"window_frames",view.windowFrames},
+            {"match_mode",app::gGtMatchMode.load()},
+            {"canny_match_mode",app::gGtClassicalMatchMode.load()},
+            {"match_threshold",app::gGtMatchThreshold.load()},
+            {"canny_match_threshold",app::gGtClassicalMatchThreshold.load()}
         }}
     };
 }
@@ -1837,7 +1856,7 @@ struct ImGuiTelemetryRenderer::Impl final : VideoOverlayRecorder {
             if(depthChanged)
                 app::gShowGtDepth.store(enabled,std::memory_order_relaxed);
             gtTooltip("KDM1: оптическая глубина Z, м.\n"
-                      "Логарифмическая цветовая шкала.");
+                      "Настраиваемая цветовая шкала.");
             ImGui::Separator();
             const float right=ImGui::GetFrameHeight()+ImGui::GetStyle().ItemSpacing.x;
             gtOpacityControl("##gt-depth-opacity",app::gGtDepthOpacity,right);
@@ -1853,17 +1872,24 @@ struct ImGuiTelemetryRenderer::Impl final : VideoOverlayRecorder {
             drawGtDepthLegend(nearM,farM,
                 std::max(32.0F,available-rangeWidth-ImGui::GetStyle().ItemSpacing.x));
             ImGui::SameLine();
-            if(ImGui::SmallButton("Диапазон##gt-z-range"))
+            if(ImGui::SmallButton("Шкала##gt-z-range"))
                 ImGui::OpenPopup("##gt-depth-range-popup");
-            gtTooltip("Изменить ближнюю и дальнюю границы Z, м.");
+            gtTooltip("Палитра, инверсия, масштаб и границы Z, м.");
             if(ImGui::BeginPopup("##gt-depth-range-popup")) {
-                ImGui::TextUnformatted("Диапазон Z, м");
+                int palette=sanitizeGtDepthPalette(app::gGtDepthPalette.load());
+                if(ImGui::Combo("Палитра",&palette,kGtDepthPaletteNames,kGtDepthPaletteCount))
+                    app::gGtDepthPalette.store(palette);
+                bool reverse=app::gGtDepthReverse.load();
+                if(ImGui::Checkbox("Инверсия",&reverse))app::gGtDepthReverse.store(reverse);
+                bool linear=app::gGtDepthLinear.load();
+                if(ImGui::Checkbox("Линейная шкала",&linear))app::gGtDepthLinear.store(linear);
+                ImGui::SeparatorText("Диапазон Z, м");
                 ImGui::SetNextItemWidth(130.0F);
                 if(ImGui::InputFloat("От##gt-near",&nearM,0.0F,0.0F,"%.1f")) {
                     nearM=std::clamp(nearM,0.1F,farM-0.1F);
                     app::gGtDepthNearM.store(nearM,std::memory_order_relaxed);
                 }
-                gtTooltip("Ближняя граница логарифмической шкалы, м.");
+                gtTooltip("Ближняя граница цветовой шкалы, м.");
                 ImGui::SetNextItemWidth(130.0F);
                 if(ImGui::InputFloat("До##gt-far",&farM,0.0F,0.0F,"%.1f")) {
                     farM=std::max(farM,nearM+0.1F);
@@ -1876,6 +1902,33 @@ struct ImGuiTelemetryRenderer::Impl final : VideoOverlayRecorder {
         }
         ImGui::EndChild();
         ImGui::EndTable();
+        if(ImGui::SmallButton("Сопоставление CV / GT"))ImGui::OpenPopup("##gt-match-policy");
+        gtTooltip("Сопоставление только на одинаковом FrameKey. Новые совпадения используют выбранное правило.");
+        if(ImGui::BeginPopup("##gt-match-policy")){
+            const auto controls=[](const char* label,std::atomic<int>& modeState,std::atomic<float>& thresholdState){
+                ImGui::PushID(label);
+                ImGui::TextUnformatted(label);
+                int mode=static_cast<int>(telemetry::sanitizeGtMatchMode(modeState.load()));
+                ImGui::SetNextItemWidth(220.0F);
+                if(ImGui::Combo("Метрика",&mode,telemetry::kGtMatchModeNames,4))modeState.store(mode);
+                gtTooltip("IoU = пересечение / объединение. Покрытие CV = пересечение / площадь CV. Покрытие GT = пересечение / площадь GT.");
+                float threshold=thresholdState.load();
+                ImGui::BeginDisabled(mode==1);
+                ImGui::SetNextItemWidth(220.0F);
+                if(ImGui::SliderFloat("Порог",&threshold,0.0F,1.0F,"%.2f"))thresholdState.store(threshold);
+                ImGui::EndDisabled();
+                ImGui::PopID();
+            };
+            controls("Canny / morphology",app::gGtClassicalMatchMode,app::gGtClassicalMatchThreshold);
+            ImGui::Separator();
+            controls("Остальные CV",app::gGtMatchMode,app::gGtMatchThreshold);
+            if(ImGui::Button("По умолчанию")){
+                app::gGtClassicalMatchMode.store(1);app::gGtClassicalMatchThreshold.store(0.30F);
+                app::gGtMatchMode.store(0);app::gGtMatchThreshold.store(0.30F);
+            }
+            ImGui::TextDisabled("Только новые совпадения; история не пересчитывается.");
+            ImGui::EndPopup();
+        }
     }
 
     static void drawGtDebug(const telemetry::Snapshot& snapshot) {
@@ -1903,13 +1956,21 @@ struct ImGuiTelemetryRenderer::Impl final : VideoOverlayRecorder {
             static_cast<unsigned long long>(diagnostics.unmatchedCvFrames),
             static_cast<unsigned long long>(diagnostics.expiredCvFrames),
             static_cast<unsigned long long>(diagnostics.pendingCvFrames));
+        ImGui::Text("GT/CV UI lock drops: %llu / %llu",
+            static_cast<unsigned long long>(diagnostics.gtHistoryLockDrops),static_cast<unsigned long long>(diagnostics.cvHistoryLockDrops));
+        ImGui::Text("No eligible GT / no overlap: %llu / %llu",
+            static_cast<unsigned long long>(diagnostics.noEligibleGtTargets),static_cast<unsigned long long>(diagnostics.noOverlapTargets));
+        ImGui::Text("Below threshold / conflict: %llu / %llu",
+            static_cast<unsigned long long>(diagnostics.belowThresholdTargets),static_cast<unsigned long long>(diagnostics.assignmentConflictTargets));
+        ImGui::Text("Excluded output / invalid VTR: %llu / %llu",
+            static_cast<unsigned long long>(diagnostics.excludedOutputObservations),static_cast<unsigned long long>(diagnostics.invalidVtrFrames));
         if(counters.metadataPackets>0 && counters.metadataValidFrames==0)
             ImGui::TextColored(kErrorRed,"CV decoder rejected datagrams");
         else if(counters.metadataAcceptedFrames>0 && diagnostics.joinedFrames==0)
             ImGui::TextColored(kWarningAmber,"No exact GT FrameKey joins");
         else if(diagnostics.joinedFrames>0 && diagnostics.matchedTargets==0 &&
                 counters.metadataTargets>0)
-            ImGui::TextColored(kWarningAmber,"No CV matches above IoU 0.30");
+            ImGui::TextColored(kWarningAmber,"No CV matches under configured rules");
         ImGui::TableNextColumn();
         ImGui::SeparatorText("Карты / GPU");
         const auto rawW=app::gPresentedRawWidth.load(std::memory_order_relaxed);
@@ -2086,7 +2147,7 @@ struct ImGuiTelemetryRenderer::Impl final : VideoOverlayRecorder {
         static const std::vector<telemetry::GtRangeTrack> empty;
         static bool debugOpen=false;
         const float available=ImGui::GetContentRegionAvail().y;
-        const float debugReserve=debugOpen?235.0F:32.0F;
+        const float debugReserve=debugOpen?315.0F:32.0F;
         const float graphHeight=std::max(85.0F,available-debugReserve);
         if(ImGui::BeginChild("##overview-gt-charts",
                 ImVec2(0.0F,graphHeight),ImGuiChildFlags_None,

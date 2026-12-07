@@ -1,6 +1,7 @@
 #include "app/CommandLine.hpp"
 #include <SDL3/SDL_filesystem.h>
 #include "app/RuntimeUiState.hpp"
+#include "telemetry/CvSignal.hpp"
 #include "render/GtOverlayBuilder.hpp"
 #include "diagnostics/ExactSyncDiagnostics.hpp"
 #include "diagnostics/FrameTimingLogger.hpp"
@@ -1120,12 +1121,9 @@ int runApplication(
                     lastFrameNs > 0 &&
                     frameAgeMs <= static_cast<std::uint64_t>(
                         kVideoSignalStaleAfter.count());
-                const bool cvSignalPresent =
-                    options.overlayEnabled &&
-                    signalPresent &&
-                    lastMetadataNs > 0 &&
-                    cvPacketAgeMs <= static_cast<std::uint64_t>(
-                        kCvSignalStaleAfter.count());
+                const bool cvSignalPresent = reg::telemetry::cvSignalPresent(
+                    vtrInput != nullptr,lastMetadataNs,cvPacketAgeMs,
+                    static_cast<std::uint64_t>(kCvSignalStaleAfter.count()));
 
                 if (!videoSignalStateInitialized ||
                     signalPresent != previousVideoSignalPresent) {
@@ -1152,7 +1150,7 @@ int runApplication(
                     }
                 }
 
-                if (options.overlayEnabled &&
+                if (vtrInput &&
                     (!cvSignalStateInitialized ||
                      cvSignalPresent != previousCvSignalPresent)) {
                     cvSignalStateInitialized = true;
@@ -1163,12 +1161,14 @@ int runApplication(
                         telemetryModel.log(
                             reg::telemetry::Severity::Info,
                             "CV / Jetson signal restored");
-                    } else if (signalPresent) {
-                        overlayFrames.clear();
-                        clearMetadata();
-                        exactSyncDiagnostics.clearPending();
-                        pendingOverlayFrame.reset();
-                        telemetryModel.clearTargets();
+                    } else {
+                        if (options.overlayEnabled && signalPresent) {
+                            overlayFrames.clear();
+                            clearMetadata();
+                            exactSyncDiagnostics.clearPending();
+                            pendingOverlayFrame.reset();
+                            telemetryModel.clearTargets();
+                        }
                         telemetryModel.log(
                             reg::telemetry::Severity::Warning,
                             "NO SIGNAL: CV metadata is not arriving");
@@ -1296,6 +1296,9 @@ int runApplication(
                                 .depthOpacity=reg::app::gGtDepthOpacity.load(),
                                 .nearM=reg::app::gGtDepthNearM.load(),
                                 .farM=reg::app::gGtDepthFarM.load(),
+                                .palette=reg::app::gGtDepthPalette.load(),
+                                .reversePalette=reg::app::gGtDepthReverse.load(),
+                                .linearScale=reg::app::gGtDepthLinear.load(),
                             };
                             if (mapStyle.sky || mapStyle.depth) {
                                 if (const auto id=latest->identity()) {

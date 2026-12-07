@@ -23,6 +23,9 @@ struct GtMapStyle {
     float depthOpacity{0.70F};
     float nearM{1.0F};
     float farM{250.0F};
+    int palette{1};
+    bool reversePalette{false};
+    bool linearScale{false};
 };
 
 class GtMapCompositor final {

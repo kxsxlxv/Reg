@@ -453,6 +453,8 @@ struct GtRangeDashboard::Impl {
                                     static_cast<unsigned>(nearestHit->classId));
                             ImGui::Text("IoU: %.3f   confidence: %.3f",
                                 nearestHit->iou, static_cast<double>(nearestHit->confidence));
+                            ImGui::Text("CV coverage: %.3f / GT coverage: %.3f",nearestHit->overlaps.predictionCoverage,nearestHit->overlaps.gtCoverage);
+                            ImGui::Text("Match: %s (%.2f)",telemetry::kGtMatchModeNames[static_cast<int>(nearestHit->policy.mode)],nearestHit->policy.threshold);
                             ImGui::Text("Кадр: %llu",
                                 static_cast<unsigned long long>(nearestHit->frame.frameId));
                             if(nearestHit->vtrStyle){

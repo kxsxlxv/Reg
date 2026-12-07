@@ -1,4 +1,5 @@
 #include "telemetry/TelemetryModel.hpp"
+#include "app/RuntimeUiState.hpp"
 
 #include <stdexcept>
 #include <string_view>
@@ -49,6 +50,17 @@ TelemetryModel::TelemetryModel(
 void TelemetryModel::updateCounters(
     Counters counters,
     std::chrono::steady_clock::time_point now) {
+    // Sample the same domain counters used by the GT debug view. Avoid
+    // waiting for the history lock just to publish optional diagnostics.
+    {
+        std::unique_lock lock(gtRangeMutex_,std::try_to_lock);
+        if(lock.owns_lock()){
+            counters.gtCvSample=gtRanges_.diagnostics();
+            counters.gtCvSample->gtHistoryLockDrops=gtHistoryLockDrops_.load();
+            counters.gtCvSample->cvHistoryLockDrops=cvHistoryLockDrops_.load();
+            counters.gtCvGeneration=gtCvGeneration_;
+        }
+    }
     std::scoped_lock lock(mutex_);
 
     counters_ = counters;
@@ -114,26 +126,35 @@ void TelemetryModel::observeGtRange(
     std::chrono::steady_clock::time_point when) {
     // Best-effort UI data; never stall the decoder for a diagnostic chart.
     std::unique_lock lock(gtRangeMutex_, std::try_to_lock);
-    if (lock.owns_lock())
+    if (lock.owns_lock()){
+        gtRanges_.setMatchPolicies(app::gtMatchPolicy(false),app::gtMatchPolicy(true));
         gtRanges_.observeGt(gt, when);
+    } else ++gtHistoryLockDrops_;
 }
 
 void TelemetryModel::observeCvForGt(
     const metadata::FrameMetadata& metadata) {
     // Accepted CVM1 remains in its authoritative store even if UI skips it.
     std::unique_lock lock(gtRangeMutex_, std::try_to_lock);
-    if (lock.owns_lock())
+    if (lock.owns_lock()){
+        gtRanges_.setMatchPolicies(app::gtMatchPolicy(false),app::gtMatchPolicy(true));
         gtRanges_.observeCv(metadata);
+    } else ++cvHistoryLockDrops_;
 }
 
 void TelemetryModel::observeVtrForGt(const vtr::Frame& frame,const vtr::Catalog& catalog) {
     std::unique_lock lock(gtRangeMutex_,std::try_to_lock);
-    if(lock.owns_lock())gtRanges_.observeVtr(frame,catalog);
+    if(lock.owns_lock()){
+        gtRanges_.setMatchPolicies(app::gtMatchPolicy(false),app::gtMatchPolicy(true));
+        gtRanges_.observeVtr(frame,catalog);
+    } else ++cvHistoryLockDrops_;
 }
 
 void TelemetryModel::resetGtRanges() {
     std::scoped_lock lock(gtRangeMutex_);
     gtRanges_.clear();
+    ++gtCvGeneration_;
+    gtHistoryLockDrops_.store(0);cvHistoryLockDrops_.store(0);
     gtRangeSnapshot_.reset();
     gtRangeSnapshotAt_ = {};
 }
@@ -206,6 +227,8 @@ Snapshot TelemetryModel::snapshot() const {
         }
         snapshot.gtRangeTracks = gtRangeSnapshot_;
         snapshot.gtCvDiagnostics = gtRanges_.diagnostics();
+        snapshot.gtCvDiagnostics.gtHistoryLockDrops=gtHistoryLockDrops_.load();
+        snapshot.gtCvDiagnostics.cvHistoryLockDrops=cvHistoryLockDrops_.load();
     }
     return snapshot;
 }
