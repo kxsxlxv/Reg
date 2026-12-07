@@ -119,17 +119,17 @@ src/media/FfmpegError.hpp,756,31,3,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf
 src/media/FrameIdentity.cpp,3091,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9ac9f95af0a578e619538c0cace0627c56937e88,
 src/media/FrameIdentity.hpp,1557,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,164d5fd91304415cfd70e9372dcd1300dbde8d11,
 src/media/FrameIdentityAvFrame.cpp,1406,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c8b8ef90eb430e80aa60408f97a1733574d73a7f,
-src/media/FrameIdentitySei.cpp,3422,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,53635837a7a053a5560f01d8bd8d29e65167843f,
-src/media/FrameIdentitySei.hpp,733,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,27f8b184b579b0e095ec4e9e7a9e422c1ec92f5c,
+src/media/FrameIdentitySei.cpp,3422,159,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,53635837a7a053a5560f01d8bd8d29e65167843f,Stage 5: targeted general parser/input boundary evidence; no protocol/operational semantics sign-off
+src/media/FrameIdentitySei.hpp,733,30,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,27f8b184b579b0e095ec4e9e7a9e422c1ec92f5c,Stage 5: targeted general parser/input boundary evidence; no protocol/operational semantics sign-off
 src/media/GtAccessUnit.hpp,7149,184,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,0003d9eecfde7530f152dbe51ec9a5085b718798,Stage 2 batch 1: Full read; association and shared alias REG-011; protocol validation stage 5.
 src/media/GtDisplaySelection.hpp,2035,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,074e5d30b65871b9b7c23df92c9ce5f6447b1d9d,
 src/media/GtMapDecode.cpp,6531,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6f88a4e0d71720d0e3fb118477cd420dbbec2b86,
 src/media/GtMapDecode.hpp,816,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,18d904884cf7327a7ab24f7d8f03aadb292da083,
 src/media/GtMapWorker.cpp,9268,225,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e17d48da7b7379b8d3f24294b334a30d1cf57147,"Stage 2 batch 1: Full read; queue, cache, shutdown, REG-011; deeper GT semantics stage 5/6."
 src/media/GtMapWorker.hpp,3386,91,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,099f22f05bf4c9f8bd19b73c61bb4171da08c1c3,Stage 2 batch 1: Full read; queue/cache/synchronization declarations; stages 5/6 remain.
-src/media/GtSei.cpp,35800,823,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8236990c23a900e178c8422f7f251c44d102569f,"Stage 2 batch 1: Targeted validateGtMapForFrame 762–773 and frame fallback 775–820; only targeted stage 2 evidence, stage 5 parser pending."
+src/media/GtSei.cpp,35800,823,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8236990c23a900e178c8422f7f251c44d102569f,Stage 5: targeted general parser/input boundary evidence; no protocol/operational semantics sign-off
 src/media/GtSei.hpp,5729,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8a3cba7c93a8c1ca1abcbba81d8860594c6297f3,
-src/media/H264AuSei.hpp,7394,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,aa8fdfdfe4b1eff11698770f95384c04e8aa742e,
+src/media/H264AuSei.hpp,7394,180,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,aa8fdfdfe4b1eff11698770f95384c04e8aa742e,Stage 5: targeted general parser/input boundary evidence; no protocol/operational semantics sign-off
 src/media/IoDeadline.hpp,1280,45,3,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,06c803b90ec7ab4cfe6e545895809a3b408cca52,"Stage 3 batch 1: Full read; deadline atomic lifetime, no claim of actual dependency polling."
 src/media/RtspDecoder.cpp,15564,477,3,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fb4dff2919811dc1a61ed59f5ac4e53ce2b216e7,"Stage 3 batch 1: Full read; open/read/decode/flush/close, callback boundary; REG-010/018/020/021; detailed metadata parser stage 5, GPU dependency stage 4."
 src/media/RtspDecoder.hpp,2407,99,3,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3d303f3d3ff106813c95725292e867c4841bb093,"Stage 3 batch 1: Full read; callbacks, exclusive context ownership, terminal stop."
@@ -138,25 +138,25 @@ src/media/VideoStreamDescriptor.hpp,997,48,3,REVIEWED,41a1b2dfc223b19dd54c025aa9
 src/media/VulkanHwDevice.cpp,3472,87,3,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ee8ed7915becfa2ab8b656ef3842605a1abc6c7f,"Stage 3 batch 1: Full read; borrowed Vulkan handles and extension pointer arrays, REG-010 supplement; stage 4 GPU queue contract."
 src/media/VulkanHwDevice.hpp,612,29,3,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b61f0e9258019b7ed5c31c1a58db015076b3f943,Stage 3 batch 1: Full read; ownership and lifetime.
 src/metadata/FrameMetadata.hpp,974,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ddb18d872fd4b732178c8eaf2ab4096d9bbe3211,
-src/metadata/MetadataReceiver.cpp,3832,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,984363d5f4d5d8a2cb26c305cb6d6ae5a8b203d9,
+src/metadata/MetadataReceiver.cpp,3832,109,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,984363d5f4d5d8a2cb26c305cb6d6ae5a8b203d9,Stage 5: targeted general parser/input boundary evidence; no protocol/operational semantics sign-off
 src/metadata/MetadataReceiver.hpp,1769,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d0dc59cb847d5488195d9ce0dcca004d3b927c8e,
-src/metadata/MetadataSender.cpp,1322,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8f7f032c6d5a74ec13626f045d4163375a5508c6,
+src/metadata/MetadataSender.cpp,1322,66,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8f7f032c6d5a74ec13626f045d4163375a5508c6,Stage 5: targeted general parser/input boundary evidence; no protocol/operational semantics sign-off
 src/metadata/MetadataSender.hpp,934,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,2cd0e2b9d2324ee974c9c6a36d27f2fc1eef3d50,
 src/metadata/MetadataStore.cpp,3382,119,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f1c7b4b89f4fe5a0e85d102e376d6e4229a8840d,Stage 2 batch 1: Full read; stage 2 store ownership; protocol stage 5.
 src/metadata/MetadataStore.hpp,1380,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1c9c39f7dd6802eab0c05b6ace0320bef1fe5bd9,
 src/metadata/PacketSequenceTracker.hpp,1244,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,aa97a885435bb01e7cf774e12cfb2623fc9bf51c,
-src/metadata/Protocol.cpp,12061,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,723dca64282bd787cf2f8a1bd3d17fee5ea4c6ee,
-src/metadata/Protocol.hpp,1579,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e3f08b222604ed06ce6794bb028ba2dd6d0b458a,
+src/metadata/Protocol.cpp,12061,486,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,723dca64282bd787cf2f8a1bd3d17fee5ea4c6ee,Stage 5: targeted general parser/input boundary evidence; no protocol/operational semantics sign-off
+src/metadata/Protocol.hpp,1579,65,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e3f08b222604ed06ce6794bb028ba2dd6d0b458a,Stage 5: targeted general parser/input boundary evidence; no protocol/operational semantics sign-off
 src/metadata/TrackHistory.cpp,2031,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,eaea51bc62ad387d282a85e8d134b5233dc41f0c,
 src/metadata/TrackHistory.hpp,1042,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c574922c25f2dec418609e37e30eea11dd6de04d,
 src/platform/DisplayRouting.hpp,845,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9e00ed4a5e8d07e71a110af2959819dc3a57f1b8,
 src/platform/SDLPlatform.cpp,26117,793,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,41e62c5af69472ef974e288149820395fbe13a92,"Stage 4: targeted generic resource ownership, native state or output integrity; no full rendering contract sign-off"
 src/platform/SDLPlatform.hpp,3081,99,4,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3e64cde878fe6bc09d48e1691325db2758aea4c3,Stage 4: read complete text; general API/ownership and file integrity only
 src/platform/SdlImGuiKeyMap.hpp,6123,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,96da216febd108304fd66043fc50d3cfdab9048f,
-src/platform/UdpSender.cpp,5928,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,2bd1bee9ba8f57bdd873c064cf525cd85f4a57ee,
-src/platform/UdpSender.hpp,792,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5d451c890d1d1d541ca0c6745487ba9b30bacce1,
-src/platform/UdpSocket.cpp,5856,220,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,34f0d66270e23fea3c28b9d885f15b009021b376,Full read; REG-004; platform socket contract deeper review pending stage 5
-src/platform/UdpSocket.hpp,867,37,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9f70bd6bda51f01d040cdffb085d9b14e26056ee,
+src/platform/UdpSender.cpp,5928,260,5,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,2bd1bee9ba8f57bdd873c064cf525cd85f4a57ee,Stage 5: full text reviewed for generic API/ownership or test inventory
+src/platform/UdpSender.hpp,792,36,5,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5d451c890d1d1d541ca0c6745487ba9b30bacce1,Stage 5: full text reviewed for generic API/ownership or test inventory
+src/platform/UdpSocket.cpp,5856,220,5,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,34f0d66270e23fea3c28b9d885f15b009021b376,Stage 5: full text reviewed for generic API/ownership or test inventory
+src/platform/UdpSocket.hpp,867,37,5,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9f70bd6bda51f01d040cdffb085d9b14e26056ee,Stage 5: full text reviewed for generic API/ownership or test inventory
 src/recorder/BlackboxRecorder.cpp,9261,332,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5bd2c39a909f7d6dd2078e51271c4e1bfe34577f,"Stage 2 batch 1: Full read; startup, worker, queue, stop; REG-012; stage 8 recording semantics pending."
 src/recorder/BlackboxRecorder.hpp,3339,113,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ac4903b6f02dc4f808bad1c93b52f85f07b9d802,Stage 2 batch 1: Full read; queue and ownership; stage 8 pending.
 src/recorder/GtAuJournal.cpp,10334,260,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8bb58215ac3d333c284849687ee7a28adab9bcda,"Stage 2 batch 1: Full read; queue, writer, stop; stage 8 format/integrity pending."
@@ -284,7 +284,7 @@ tests/gt_map_decode_tests.cpp,5402,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841e
 tests/gt_map_worker_tests.cpp,8544,171,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e27198de210e23e2bef08fc13d27c5925325762b,Stage 2 batch 1: Full read; immutable publication/cache/reset and selection tests; no mixed-status concurrent validation; stage 10 pending.
 tests/gt_range_history_tests.cpp,11734,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3c19f5aeab45b248c85c8b4a816b302fb23e5093,
 tests/gt_sei_osd_tests.cpp,25469,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9e088b8aa293d6c40f98e5e98e063da4d55aa612,
-tests/h264_au_sei_tests.cpp,5061,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,34dd8c0333bf006a400990cb74407ba74b4cadd6,
+tests/h264_au_sei_tests.cpp,5061,109,10,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,34dd8c0333bf006a400990cb74407ba74b4cadd6,Stage 5: full text reviewed for generic API/ownership or test inventory
 tests/jetson-vtr-contract/lock.json,821,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b361692eeee3b1c72406ca251614527de2376892,
 tests/jetson-vtr-contract/source/core/frameInfo.hpp,2847,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d258760f34d477632f6e3479bfa3d2ddbc3ab5d7,
 tests/jetson-vtr-contract/source/detection/detection.hpp,1500,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,946d4dfac93c9f87608e9bb6ab66fbb1f1674bd8,
@@ -299,7 +299,7 @@ tests/jetson_metadata_bridge_tests.cpp,8656,,10,UNREAD,41a1b2dfc223b19dd54c025aa
 tests/launcher_config_tests.cpp,6327,134,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5c1748458d657d74a8555fda842f3f1204a76e5d,Full read; primary test audit stage 10; roundtrip/migration/monitor/redaction
 tests/launcher_layout_tests.cpp,930,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a6b9b0bab8d9fc5420684a7332c0b0b010d7f751,
 tests/launcher_process_tests.cpp,2761,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,2f0719dbee02f1cfbc5074465433adc081b1f2af,
-tests/metadata_sender_tests.cpp,4592,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,cf92649ebfd8a146b6e30d9ad3925f9989c7ba89,
+tests/metadata_sender_tests.cpp,4592,200,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,cf92649ebfd8a146b6e30d9ad3925f9989c7ba89,Stage 5: targeted general parser/input boundary evidence; no protocol/operational semantics sign-off
 tests/overlay_model_tests.cpp,12070,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8583effd65bd4a4e93c9825a006f3dffaddf9398,
 tests/reconnect_render_contract_tests.cpp,2163,77,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5f6dedfc8ab9b0b5888a2aee544b64ba0b3c129d,Stage 3 batch 1: Full read; IoDeadline boundary and overlay order only; no actual reconnect/FFmpeg fault injection; stage 10.
 tests/replay_foundation_tests.cpp,4341,185,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,53b1bd174e96131eb434d63f4fd8f3da2acc2156,"Full read; primary test audit stage 10; ordinary 1x/2x, legacy exact key only"

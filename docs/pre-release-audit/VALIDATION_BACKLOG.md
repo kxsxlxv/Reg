@@ -42,3 +42,8 @@
 |REG-023|Generic BMP writer with synthetic pixels and final output error|Success status requires checked completion, incomplete output identified; NOT RUN|
 |REG-024|Isolated SDL allocation/resource bookkeeping fault|Matching resource release or documented owner; NOT RUN|
 |REG-025|Neutral Win32 window operation failure|Native state and bookkeeping consistent; NOT RUN|
+
+|REG-026|Isolated generic JSON accessor exception-contract check|No mismatch between declared noexcept and throwing operation; NOT RUN|
+|REG-027|Isolated enum/array accessor boundary check|Sentinel/unsupported values do not access outside storage; NOT RUN|
+|REG-028|Mock generic Winsock startup error|Original result preserved in diagnostics; NOT RUN|
+|REG-029|Neutral UDP wrapper interface checks on Windows/Linux|Input completeness and length representability explicit; NOT RUN|
