@@ -68,13 +68,13 @@ scripts/windows/test_package_update.py,4435,,9,UNREAD,41a1b2dfc223b19dd54c025aa9
 shaders/gt_map.frag,6972,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e53805e8ef05ad51e61a5d054697870f99189a2e,
 shaders/video.frag,675,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6e7c6edcbe5051e84151c6ba8798d66e45727463,
 shaders/video.vert,233,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1ccb376612078d0183e67edb8d6009b89d4e6242,
-src/app/CommandLine.cpp,12359,242,2,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,303caa23bbad6b5adafdb99bc84a1bdfa43cbe92,Full read; REG-001/002; launcher mapping pending
-src/app/CommandLine.hpp,1832,57,2,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6cfeff975c748b9fe673dc8a7061659f0a8f76dc,Full read; Launcher mapping pending
-src/app/RuntimeUiState.hpp,5858,150,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,aafc523a53da3767d176ee23fb2be6ea2c3f0eae,"Retrieved, not inspected"
+src/app/CommandLine.cpp,12359,242,2,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,303caa23bbad6b5adafdb99bc84a1bdfa43cbe92,"Stage 2 batch 1: Full read 1–242; CLI stage 2 reviewed, Launcher numeric mapping previously checked; REG-001/002."
+src/app/CommandLine.hpp,1832,57,2,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6cfeff975c748b9fe673dc8a7061659f0a8f76dc,Stage 2 batch 1: Full read 1–57; defaults and feature flags checked.
+src/app/RuntimeUiState.hpp,5858,150,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,aafc523a53da3767d176ee23fb2be6ea2c3f0eae,Stage 2 batch 1: Full read; main-owned runtime UI state; stage 6 semantics pending.
 src/capture/BmpWriter.cpp,5418,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3949a6f85854a7f4a130b9bf2780df9b9af5399b,
 src/capture/BmpWriter.hpp,485,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a3b6d4883b9d6e42cd48d4e7e242dd702e7c11c0,
 src/diagnostics/ExactSyncDiagnostics.hpp,17920,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,69e8e3bbfe941b093422a563b9eaffb344aff508,
-src/diagnostics/FrameTimingLogger.cpp,17224,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b861856ff9d2bb352624ae60758b369e6c8d52da,
+src/diagnostics/FrameTimingLogger.cpp,17224,596,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b861856ff9d2bb352624ae60758b369e6c8d52da,Stage 2 batch 1: Targeted queue/stream/lifecycle and measurement sections; REG-013; full metric arithmetic audit stage 7.
 src/diagnostics/FrameTimingLogger.hpp,1448,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,7554e17ad48cb8e27d791948e5d36c57d22d5239,
 src/diagnostics/GtIngestStats.hpp,6347,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,34ee53d7542b24f893cd33eae66652628f09ac78,
 src/diagnostics/adapter/TelemetryAdapter.hpp,42899,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,2f2a1d4b3c9f3c2761bc8600789be968ceddde86,
@@ -83,8 +83,8 @@ src/diagnostics/api/codec/DiagnosticJsonApi.cpp,18319,392,7,PARTIAL,41a1b2dfc223
 src/diagnostics/api/codec/DiagnosticJsonApi.hpp,989,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a966e0b58b6c4c580536bc1d557e7ee576c9ba4a,
 src/diagnostics/api/codec/OpenApiDocument.hpp,14772,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4f362911dc9ce33268c3f1a3011b0113fed2dfa7,
 src/diagnostics/api/codec/README.md,6727,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,62d63f49f97b169d47aa0e45c1035011d5a7a77d,
-src/diagnostics/api/runtime/DiagnosticRuntime.cpp,5138,136,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,49530a8a991df8cfdeab1df2ca2165be0dc5087a,Full read; HTTP transport/metrics pending
-src/diagnostics/api/runtime/DiagnosticRuntime.hpp,2367,66,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a55717b40cf1e5f983a36621c88d6db27dbccc63,Full read; HTTP transport/metrics pending
+src/diagnostics/api/runtime/DiagnosticRuntime.cpp,5138,136,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,49530a8a991df8cfdeab1df2ca2165be0dc5087a,Stage 2 batch 1: Full read; start/stop and lifetime; stage 7 snapshot semantics pending.
+src/diagnostics/api/runtime/DiagnosticRuntime.hpp,2367,66,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a55717b40cf1e5f983a36621c88d6db27dbccc63,"Stage 2 batch 1: Full read; model ownership, sampler and server lifecycle; stage 7 pending."
 src/diagnostics/api/transport/LoopbackHttpServer.cpp,20151,478,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d215260d342e501f6e972a1cd6fcf06b28bdb8bf,"Read 188–209,245–291,310–345,390–413; remaining unread; stage 7"
 src/diagnostics/api/transport/LoopbackHttpServer.hpp,2293,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,bed102be40635cda423c21f3de76cbc616fa787c,
 src/diagnostics/api/transport/README.md,5830,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9b448027361c657f623d0c7861675998021bfa6d,
@@ -111,9 +111,9 @@ src/launcher/WindowTiling.cpp,8034,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841eb
 src/launcher/WindowTiling.hpp,946,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1539c33fbde9fd539bf7e8f5fb97fe654fad7205,
 src/launcher/main.cpp,56634,1303,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ee8d272b09244dfc17bf6842c32527360ca8e017,"Full 1–1303 read; stage 9 UI/process/update cross-check pending; REG-007,008"
 src/launcher/updater_main.cpp,9036,251,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d9d381b7119152dc2c0cb5646d4d29dec3d23f2c,Full 1–251 read; stage 9 trust/paths/rollback and fault injection pending
-src/main.cpp,94650,2065,2,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ce79b156154fa92b7192717e7f0a2086ac59fac5,Full source read (1–2065); REG-003–005; detailed stage 2/4/7/8 ownership cross-checks pending
+src/main.cpp,94650,2065,2,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ce79b156154fa92b7192717e7f0a2086ac59fac5,"Stage 2 batch 1: Full 1–2065 read; stage 2 batch 1 startup/stop/worker cross-check; REG-003–005,011–012. Recovery/NetImgui/global resets pending."
 src/media/CameraImuDedup.hpp,3429,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c63cd361e96e95d34619cc692fb66f39f13b3629,
-src/media/CompressedVideoPacket.cpp,1499,,3,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f88e5d47c90c2ac936d973b4c19be33c11f1d1e8,
+src/media/CompressedVideoPacket.cpp,1499,62,3,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f88e5d47c90c2ac936d973b4c19be33c11f1d1e8,Stage 2 batch 1: Full read; FFmpeg clone ownership REG-010; usage stage 3/8.
 src/media/CompressedVideoPacket.hpp,1392,,3,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,112a4583c12e1420da10a6f6e7d3be5115cb9685,
 src/media/FfmpegError.hpp,756,,3,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c817e2ed10214ac0b069d415df7787d839b9ae53,
 src/media/FrameIdentity.cpp,3091,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9ac9f95af0a578e619538c0cace0627c56937e88,
@@ -121,19 +121,19 @@ src/media/FrameIdentity.hpp,1557,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6
 src/media/FrameIdentityAvFrame.cpp,1406,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c8b8ef90eb430e80aa60408f97a1733574d73a7f,
 src/media/FrameIdentitySei.cpp,3422,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,53635837a7a053a5560f01d8bd8d29e65167843f,
 src/media/FrameIdentitySei.hpp,733,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,27f8b184b579b0e095ec4e9e7a9e422c1ec92f5c,
-src/media/GtAccessUnit.hpp,7149,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,0003d9eecfde7530f152dbe51ec9a5085b718798,
+src/media/GtAccessUnit.hpp,7149,184,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,0003d9eecfde7530f152dbe51ec9a5085b718798,Stage 2 batch 1: Full read; association and shared alias REG-011; protocol validation stage 5.
 src/media/GtDisplaySelection.hpp,2035,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,074e5d30b65871b9b7c23df92c9ce5f6447b1d9d,
 src/media/GtMapDecode.cpp,6531,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6f88a4e0d71720d0e3fb118477cd420dbbec2b86,
 src/media/GtMapDecode.hpp,816,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,18d904884cf7327a7ab24f7d8f03aadb292da083,
-src/media/GtMapWorker.cpp,9268,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e17d48da7b7379b8d3f24294b334a30d1cf57147,
-src/media/GtMapWorker.hpp,3386,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,099f22f05bf4c9f8bd19b73c61bb4171da08c1c3,
-src/media/GtSei.cpp,35800,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8236990c23a900e178c8422f7f251c44d102569f,
+src/media/GtMapWorker.cpp,9268,225,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e17d48da7b7379b8d3f24294b334a30d1cf57147,"Stage 2 batch 1: Full read; queue, cache, shutdown, REG-011; deeper GT semantics stage 5/6."
+src/media/GtMapWorker.hpp,3386,91,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,099f22f05bf4c9f8bd19b73c61bb4171da08c1c3,Stage 2 batch 1: Full read; queue/cache/synchronization declarations; stages 5/6 remain.
+src/media/GtSei.cpp,35800,823,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8236990c23a900e178c8422f7f251c44d102569f,"Stage 2 batch 1: Targeted validateGtMapForFrame 762–773 and frame fallback 775–820; only targeted stage 2 evidence, stage 5 parser pending."
 src/media/GtSei.hpp,5729,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8a3cba7c93a8c1ca1abcbba81d8860594c6297f3,
 src/media/H264AuSei.hpp,7394,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,aa8fdfdfe4b1eff11698770f95384c04e8aa742e,
 src/media/IoDeadline.hpp,1280,,3,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,06c803b90ec7ab4cfe6e545895809a3b408cca52,
-src/media/RtspDecoder.cpp,15564,477,3,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fb4dff2919811dc1a61ed59f5ac4e53ce2b216e7,"Read 1–245, 208–210 cross-checked; remaining 246–477 unread; stage 3"
-src/media/RtspDecoder.hpp,2407,99,3,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3d303f3d3ff106813c95725292e867c4841bb093,
-src/media/VideoStreamDescriptor.cpp,1285,,3,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,503b3d394ec45c451682b82a34693260b5d70112,
+src/media/RtspDecoder.cpp,15564,477,3,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fb4dff2919811dc1a61ed59f5ac4e53ce2b216e7,Stage 2 batch 1: Full read; worker callback/ownership REG-010/011; stage 3 RTSP/FFmpeg state remains.
+src/media/RtspDecoder.hpp,2407,99,3,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3d303f3d3ff106813c95725292e867c4841bb093,Stage 2 batch 1: Full read; ownership/callback/cancel interface; stage 3 remains.
+src/media/VideoStreamDescriptor.cpp,1285,54,3,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,503b3d394ec45c451682b82a34693260b5d70112,Stage 2 batch 1: Full read; FFmpeg parameter clone ownership REG-010; stage 3/8.
 src/media/VideoStreamDescriptor.hpp,997,,3,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,333603a90eacf5ce80efba8bcb7973a580f6b0d6,
 src/media/VulkanHwDevice.cpp,3472,,3,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ee8ed7915becfa2ab8b656ef3842605a1abc6c7f,
 src/media/VulkanHwDevice.hpp,612,,3,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b61f0e9258019b7ed5c31c1a58db015076b3f943,
@@ -142,7 +142,7 @@ src/metadata/MetadataReceiver.cpp,3832,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce8
 src/metadata/MetadataReceiver.hpp,1769,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d0dc59cb847d5488195d9ce0dcca004d3b927c8e,
 src/metadata/MetadataSender.cpp,1322,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8f7f032c6d5a74ec13626f045d4163375a5508c6,
 src/metadata/MetadataSender.hpp,934,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,2cd0e2b9d2324ee974c9c6a36d27f2fc1eef3d50,
-src/metadata/MetadataStore.cpp,3382,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f1c7b4b89f4fe5a0e85d102e376d6e4229a8840d,
+src/metadata/MetadataStore.cpp,3382,119,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f1c7b4b89f4fe5a0e85d102e376d6e4229a8840d,Stage 2 batch 1: Full read; stage 2 store ownership; protocol stage 5.
 src/metadata/MetadataStore.hpp,1380,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1c9c39f7dd6802eab0c05b6ace0320bef1fe5bd9,
 src/metadata/PacketSequenceTracker.hpp,1244,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,aa97a885435bb01e7cf774e12cfb2623fc9bf51c,
 src/metadata/Protocol.cpp,12061,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,723dca64282bd787cf2f8a1bd3d17fee5ea4c6ee,
@@ -157,20 +157,20 @@ src/platform/UdpSender.cpp,5928,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d
 src/platform/UdpSender.hpp,792,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5d451c890d1d1d541ca0c6745487ba9b30bacce1,
 src/platform/UdpSocket.cpp,5856,220,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,34f0d66270e23fea3c28b9d885f15b009021b376,Full read; REG-004; platform socket contract deeper review pending stage 5
 src/platform/UdpSocket.hpp,867,37,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9f70bd6bda51f01d040cdffb085d9b14e26056ee,
-src/recorder/BlackboxRecorder.cpp,9261,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5bd2c39a909f7d6dd2078e51271c4e1bfe34577f,
-src/recorder/BlackboxRecorder.hpp,3339,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ac4903b6f02dc4f808bad1c93b52f85f07b9d802,
-src/recorder/GtAuJournal.cpp,10334,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8bb58215ac3d333c284849687ee7a28adab9bcda,
-src/recorder/GtAuJournal.hpp,2688,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,07864f43683846f8a21c2d457acf3d81077f27d1,
-src/recorder/MetadataJournal.cpp,14172,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,60fdb4ef0723d065a08fff1e4fa22173391a9adc,
+src/recorder/BlackboxRecorder.cpp,9261,332,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5bd2c39a909f7d6dd2078e51271c4e1bfe34577f,"Stage 2 batch 1: Full read; startup, worker, queue, stop; REG-012; stage 8 recording semantics pending."
+src/recorder/BlackboxRecorder.hpp,3339,113,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ac4903b6f02dc4f808bad1c93b52f85f07b9d802,Stage 2 batch 1: Full read; queue and ownership; stage 8 pending.
+src/recorder/GtAuJournal.cpp,10334,260,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8bb58215ac3d333c284849687ee7a28adab9bcda,"Stage 2 batch 1: Full read; queue, writer, stop; stage 8 format/integrity pending."
+src/recorder/GtAuJournal.hpp,2688,85,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,07864f43683846f8a21c2d457acf3d81077f27d1,Stage 2 batch 1: Full read; queue quotas and ownership; stage 8 pending.
+src/recorder/MetadataJournal.cpp,14172,586,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,60fdb4ef0723d065a08fff1e4fa22173391a9adc,Stage 2 batch 1: Targeted 177–200 constructor/destructor; REG-012; stage 8 pending.
 src/recorder/MetadataJournal.hpp,2327,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3398ecfbc7f9947b3afec5baa9751eb1760d0aba,
-src/recorder/SegmentedMkvWriter.cpp,9173,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,bf584d50b1e0b82f8f37df82438d989e8153e832,
+src/recorder/SegmentedMkvWriter.cpp,9173,384,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,bf584d50b1e0b82f8f37df82438d989e8153e832,Stage 2 batch 1: Targeted 45–70 constructor/destructor; REG-012; stage 8 pending.
 src/recorder/SegmentedMkvWriter.hpp,2449,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c5d74bbecd445693e7d7ddeb46dce68c5c816e3b,
-src/recorder/VtrJournal.cpp,10195,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3c745e575dabd1ea4cdeebe049bbc6c8be87a0b9,
+src/recorder/VtrJournal.cpp,10195,165,8,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3c745e575dabd1ea4cdeebe049bbc6c8be87a0b9,Stage 2 batch 1: Targeted 30–38 constructor/destructor; REG-012; stage 8 pending.
 src/recorder/VtrJournal.hpp,2216,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,70ed1902a693eebd2af7a00b588dccd0a578b074,
 src/remote/NetImguiCoreLinkSmoke.cpp,509,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,51d80ee2e9f0e20a843198e71f264d494855c68e,
 src/remote/NetImguiEmbeddedApp.cpp,5398,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fe4a9d27f0cde094ed9879c3507091a4dfe0f69d,
 src/remote/NetImguiEmbeddedBridge.hpp,601,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,879d7ff81b6a108f38b51977d4374ef59faf170c,
-src/remote/NetImguiEmbeddedConfig.cpp,4911,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,28700c00fc4aaa959caf72f5e86ee09737cc244f,
+src/remote/NetImguiEmbeddedConfig.cpp,4911,180,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,28700c00fc4aaa959caf72f5e86ee09737cc244f,Stage 2 batch 1: Targeted configuration excerpt; worker lifecycle pending batch 2.
 src/remote/NetImguiHost.cpp,9234,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d5fce7493ef44bb63dba52fe1a50540e0cb55949,
 src/remote/NetImguiHost.hpp,1815,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9de378a520aabe32522ebe07b2e32d694cd9cc47,
 src/remote/RemoteInputState.hpp,3382,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,daf5af08f7d8abce5a01c3732ef43b460d8fb7cf,
@@ -211,13 +211,13 @@ src/telemetry/PerfReceiver.hpp,2156,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841e
 src/telemetry/PerfWire.hpp,3052,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4e6a47c6f7f83e7e34ebd51bf29ffe10ef5e98b6,
 src/telemetry/TelemetryModel.cpp,8627,263,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,af8cde10fb6a137efd59ee3b92fb6157af936d58,Full read; schema and history lock cross-checks pending stage 6/7
 src/telemetry/TelemetryModel.hpp,7316,211,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,2a92a8f80dcbe1b95eed65f3f65298a651c66587,
-src/video/FrameSynchronizer.cpp,1206,,2,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,579dfac4b9311d3f4b7dfbd5fa28d3f427fe8ed6,
-src/video/FrameSynchronizer.hpp,1202,,2,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3a46d21b47a6ed8b3369eb6ea90ffbab9a7f2d8d,
-src/video/OverlayFrameBuffer.cpp,3029,,2,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,141e45eac60744db948571d09394286df9ac5033,
-src/video/OverlayFrameBuffer.hpp,1599,,2,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c0f2945e37b5a2b8cac11796744adfd508e2798d,
-src/video/RawFrameMailbox.hpp,625,29,2,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,52fd05fdd4a3cdac62f0ed4663243b7279232a1b,Full read; cross-module lifetime pending
-src/video/VideoFrame.cpp,1856,,3,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fedfc4292ee7bee17c2931a874362deba7979213,
-src/video/VideoFrame.hpp,1908,,3,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,de1a68ffa37fb43e5cf65754a450ba8b8d73c3fd,
+src/video/FrameSynchronizer.cpp,1206,40,2,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,579dfac4b9311d3f4b7dfbd5fa28d3f427fe8ed6,Stage 2 batch 1: Full read; deadline/ownership and exact-key lookup checked; protocol details stage 5.
+src/video/FrameSynchronizer.hpp,1202,50,2,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3a46d21b47a6ed8b3369eb6ea90ffbab9a7f2d8d,Stage 2 batch 1: Full read; stage 2 ownership interface checked.
+src/video/OverlayFrameBuffer.cpp,3029,109,2,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,141e45eac60744db948571d09394286df9ac5033,Stage 2 batch 1: Full read; capacity/deadline/mutex ownership checked.
+src/video/OverlayFrameBuffer.hpp,1599,61,2,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c0f2945e37b5a2b8cac11796744adfd508e2798d,Stage 2 batch 1: Full read; stage 2 ownership interface checked.
+src/video/RawFrameMailbox.hpp,625,29,2,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,52fd05fdd4a3cdac62f0ed4663243b7279232a1b,Stage 2 batch 1: Full read; atomic shared_ptr lifetime and latest-only publication checked.
+src/video/VideoFrame.cpp,1856,53,3,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fedfc4292ee7bee17c2931a874362deba7979213,"Stage 2 batch 1: Full read; ownership/GT alias, REG-010/011; stage 3 video lifetime remains."
+src/video/VideoFrame.hpp,1908,57,3,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,de1a68ffa37fb43e5cf65754a450ba8b8d73c3fd,Stage 2 batch 1: Full read; shared lifetime; deeper stage 3/4 contracts pending.
 src/video/VideoTransform.cpp,2679,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e649cc379d1682955f3d68a1507c2308e3044e27,
 src/video/VideoTransform.hpp,1301,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1ac161e4eb224cfa63451d5e2b21be4bb97e22ac,
 src/vtr/VtrBoxGeometry.hpp,19888,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fac5093c56d6ba60f39d8d2768c15e4f52f54a41,
@@ -234,7 +234,7 @@ src/vtr/VtrReceiver.cpp,2728,61,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d
 src/vtr/VtrReceiver.hpp,1707,41,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,2c992b4ef7ea5ef15533eb3362a6493c8dc24fa0,Full read; wire parser bounds pending
 src/vtr/VtrScene.hpp,5847,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,64e8620db59f0fa562965b8d4d0ced0092b0e2d2,
 src/vtr/VtrSceneDraw.hpp,7265,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d111d3d1eb30d2c9f2683696a71b1a5fafa373f4,
-src/vtr/VtrStore.hpp,7911,138,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,adb24a9a44edc133a8d4cfa4ebcea730ef51eb85,"Retrieved, not inspected"
+src/vtr/VtrStore.hpp,7911,138,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,adb24a9a44edc133a8d4cfa4ebcea730ef51eb85,Stage 2 batch 1: Full read; stage 2 locking and capacity; protocol/queue accounting stage 5.
 src/vtr/VtrUdpInput.hpp,4404,83,5,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6e6e5de051f4dbd71884a6a560f360a15c7c22c2,Full read; REG-004; store/receiver wire cross-check pending stage 5
 src/vtr/VtrWire.cpp,14299,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3050ce317b77e6a489b0d9b0d2950077b7e683de,
 src/vtr/VtrWire.hpp,1649,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b4b30118ae87a43431d75609103784c278e5037f,
@@ -253,12 +253,12 @@ src/vulkan/VideoRendererNetImgui.cpp,3683,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5
 src/vulkan/VideoUvRegion.hpp,2230,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,76e08f2a7417f140c6949fba74f0a8662ca973a0,
 src/vulkan/VulkanContext.cpp,19132,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,bc305211cca47b3954d32d6c231642ca70bfad17,
 src/vulkan/VulkanContext.hpp,3562,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,448758652a2b4ab31a7a0b3a89eb7cb2213c14c1,
-src/vulkan/VulkanError.hpp,1615,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3be681976c8e7d6102cc7d982b129b20bba3e888,
+src/vulkan/VulkanError.hpp,1615,76,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3be681976c8e7d6102cc7d982b129b20bba3e888,Stage 2 batch 1: Targeted error helper read; device-loss callsite recovery pending.
 src/vulkan/VulkanVideoFrameAccess.cpp,5685,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,461e10fc64e701610177c380d18d5736cd14ca58,
 src/vulkan/VulkanVideoFrameAccess.hpp,1217,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5f798452bdd679679798565f9ae6f0af502f4081,
-tests/blackbox_recorder_tests.cpp,12145,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6c178e682b06348fcb98f3d5f49c233618d0350b,
+tests/blackbox_recorder_tests.cpp,12145,461,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6c178e682b06348fcb98f3d5f49c233618d0350b,Stage 2 batch 1: Read test cases 226–461; synthetic writer and journal rotation; fixture helpers and stage 8/10 pending.
 tests/bmp_writer_tests.cpp,3587,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9bf62c1f8ee97bb9d759d207731f77af0c91a046,
-tests/command_line_options_tests.cpp,3988,83,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ed2f58e81003f411857a81ded5d6c7b494893aee,Full read; coverage for CLI overflow absent; test suite integration pending
+tests/command_line_options_tests.cpp,3988,83,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ed2f58e81003f411857a81ded5d6c7b494893aee,"Stage 2 batch 1: Full read 1–83; defaults/flags/ports, not duration overflow; stage 10 pending."
 tests/cvm1_semantic_style_tests.cpp,1663,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,84e508a7813f8772c76307862899277e130a9195,
 tests/cvm1_style_config_tests.cpp,2416,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,afd3ebe57b3e19afa5fd2de4e7bb3e7f6e6f4994,
 tests/diagnostic_api_codec_tests.cpp,19622,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,7c7f04216498239e6064730d5c9e8cf3638a3c7a,
@@ -281,7 +281,7 @@ tests/frame_sync_tests.cpp,11031,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf
 tests/gt_au_journal_tests.cpp,4451,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,dc2e8bb563e64ce8f872e37a7feb69738c1c52a1,
 tests/gt_ingest_stats_tests.cpp,2691,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d2a627f95100ed0ab573ee076a9638f50d1ddd0f,
 tests/gt_map_decode_tests.cpp,5402,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,56f6a8291ec3df0d4a207629c5347963ae4ef01d,
-tests/gt_map_worker_tests.cpp,8544,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e27198de210e23e2bef08fc13d27c5925325762b,
+tests/gt_map_worker_tests.cpp,8544,171,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e27198de210e23e2bef08fc13d27c5925325762b,Stage 2 batch 1: Full read; immutable publication/cache/reset and selection tests; no mixed-status concurrent validation; stage 10 pending.
 tests/gt_range_history_tests.cpp,11734,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3c19f5aeab45b248c85c8b4a816b302fb23e5093,
 tests/gt_sei_osd_tests.cpp,25469,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9e088b8aa293d6c40f98e5e98e063da4d55aa612,
 tests/h264_au_sei_tests.cpp,5061,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,34dd8c0333bf006a400990cb74407ba74b4cadd6,

@@ -18,3 +18,9 @@
 |GT interoperability|Real sanitized simulator KGT1 extension, KSM1/KDM1 fixtures and exact identity; hardware acceptance|Schema and source completeness verified separately from synthetic cases|
 |Blackbox acceptance (owner: never practically tested)|Первый сквозной тест записи на Windows: начальный запуск/остановка, смена сегмента, повторный запуск, циклическое хранение, отказ диска/ограничение очереди|Файлы читаемы, ошибки и потери явны; проверка сохранности и завершённости отдельно от счётчиков UI; NOT RUN|
 |Replay acceptance (owner: never practically tested)|Первое воспроизведение реально записанного набора, режимы VTR/legacy, задержка и пауза/остановка, пропуски/повреждение метаданных, несоответствие эпохи|Воспроизведение без ложного присоединения метаданных, явные неполные данные, достаточная совместимость и отсутствие зависания; NOT RUN|
+
+|REG-010|Fault injection after each successful FFmpeg allocation / before wrapper ownership; constructor fallback/network init failure|Matching release, no retained frame/packet/device ref; NOT RUN|
+|REG-011|Mixed Encoded/FrameMismatch metadata publication and concurrent validation, deterministic overlap + supported race sanitizer|No mutable alias after publish, no race; NOT RUN|
+|REG-012|Normal Live recorder startup with unwritable or non-directory output; benchmark separately|Raw liveness + visible recorder failure for ordinary Live; benchmark explicit integrity failure; NOT RUN|
+|REG-013|Inject write/flush failure after timing CSV open, including header flush|Output error visible, incomplete CSV flagged, no falsely successful diagnostic status; NOT RUN|
+|Stage 2 shutdown stress|Slow/blocking output, stop during reconnect/device rebuild, repeated worker teardown|Bounded or explicitly documented shutdown; no deadlock or stale callback; NOT RUN|
