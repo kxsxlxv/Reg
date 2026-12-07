@@ -47,3 +47,10 @@
 |REG-027|Isolated enum/array accessor boundary check|Sentinel/unsupported values do not access outside storage; NOT RUN|
 |REG-028|Mock generic Winsock startup error|Original result preserved in diagnostics; NOT RUN|
 |REG-029|Neutral UDP wrapper interface checks on Windows/Linux|Input completeness and length representability explicit; NOT RUN|
+
+|REG-030|Generic local preferences replacement with injected final output/replacement failure|Previous valid file preserved or recoverable; no false success; NOT RUN|
+|REG-031|Generic preferences save status after I/O failure and pending edits at exit|Saved indicator reflects actual checked completion; NOT RUN|
+|REG-032|Generic local JSON settings fixture with invalid late field|Failure leaves consistent previous state; version explicit; NOT RUN|
+|REG-033|Isolated UI context ownership failure check with unavailable font asset|Allocation ownership accounted for; NOT RUN|
+|REG-034|Inspect actual test compile command and independent intentionally failing assertion fixture|Correctness checks active in CI config; NOT RUN|
+|REG-035|Isolated test-fixture review|No user config mutation; NOT RUN|

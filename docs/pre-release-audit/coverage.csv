@@ -2,7 +2,7 @@ path,bytes,lines,stage,status,commit,blob,notes
 .gitattributes,402,8,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4da8af05ca66b8a27b627d9ae5e28ceb9563d187,Full text inspected in Stage 1 batch 1
 .github/workflows/diagnostics-headless.yml,5150,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,27bc0b47395aed4f43ed316b7f82054b392eccfb,
 .github/workflows/linux-build.yml,3844,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,dbbd7373eef318127e839a346dd57f8b44fdbcae,
-.github/workflows/self-hosted-reg-ci.yml,1673,46,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8fe0602669066a6b20983c4ea9b24a4f6d41ded9,Full read; stage 9 trust/CI audit pending
+.github/workflows/self-hosted-reg-ci.yml,1673,46,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8fe0602669066a6b20983c4ea9b24a4f6d41ded9,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
 .github/workflows/windows-build.yml,7108,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4368fe86997b93a62d59c70ee5e869fed5b4e5a3,
 .gitignore,122,11,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,7488908e51ecfea4816b0dd9faf65144468095d8,Full text inspected in Stage 1 batch 1
 .gitmodules,326,12,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,652c5680aa45238962892d0430dba085026a1b88,Full text inspected in Stage 1 batch 1
@@ -63,14 +63,14 @@ scripts/windows/bootstrap-ucrt64.sh,2909,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5c
 scripts/windows/build-netimgui.ps1,3715,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,7e19f7ec840350e47e59ae9a95ea790460a103e2,
 scripts/windows/enter-ucrt64.ps1,3611,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,86f4e7beada1b9a869fbcc2e5ffb2625ef81afaf,
 scripts/windows/package-update.py,5770,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,37a49ba898dab136243f65a875c3644fb74d00d0,
-scripts/windows/self-hosted-ci.sh,3379,69,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4c6a4566a049540283c37dd1f327725d0df233fc,Full read; stage 9 cache/toolchain audit pending
+scripts/windows/self-hosted-ci.sh,3379,69,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4c6a4566a049540283c37dd1f327725d0df233fc,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
 scripts/windows/test_package_update.py,4435,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1adae9e6963680ac67871616efb204a8468cade5,
 shaders/gt_map.frag,6972,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e53805e8ef05ad51e61a5d054697870f99189a2e,
 shaders/video.frag,675,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6e7c6edcbe5051e84151c6ba8798d66e45727463,
 shaders/video.vert,233,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1ccb376612078d0183e67edb8d6009b89d4e6242,
 src/app/CommandLine.cpp,12359,242,2,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,303caa23bbad6b5adafdb99bc84a1bdfa43cbe92,"Stage 2 batch 1: Full read 1–242; CLI stage 2 reviewed, Launcher numeric mapping previously checked; REG-001/002."
 src/app/CommandLine.hpp,1832,57,2,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6cfeff975c748b9fe673dc8a7061659f0a8f76dc,Stage 2 batch 1: Full read 1–57; defaults and feature flags checked.
-src/app/RuntimeUiState.hpp,5858,150,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,aafc523a53da3767d176ee23fb2be6ea2c3f0eae,Stage 2 batch 1: Full read; main-owned runtime UI state; stage 6 semantics pending.
+src/app/RuntimeUiState.hpp,5858,150,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,aafc523a53da3767d176ee23fb2be6ea2c3f0eae,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
 src/capture/BmpWriter.cpp,5418,221,8,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3949a6f85854a7f4a130b9bf2780df9b9af5399b,Stage 4: read complete text; general API/ownership and file integrity only
 src/capture/BmpWriter.hpp,485,23,8,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a3b6d4883b9d6e42cd48d4e7e242dd702e7c11c0,Stage 4: read complete text; general API/ownership and file integrity only
 src/diagnostics/ExactSyncDiagnostics.hpp,17920,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,69e8e3bbfe941b093422a563b9eaffb344aff508,
@@ -170,28 +170,28 @@ src/recorder/VtrJournal.hpp,2216,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6
 src/remote/NetImguiCoreLinkSmoke.cpp,509,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,51d80ee2e9f0e20a843198e71f264d494855c68e,
 src/remote/NetImguiEmbeddedApp.cpp,5398,206,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fe4a9d27f0cde094ed9879c3507091a4dfe0f69d,Stage 2 batch 2: Full read; texture lifetime main-thread bridge; stage 6 allocator and packet validation boundaries due.
 src/remote/NetImguiEmbeddedBridge.hpp,601,20,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,879d7ff81b6a108f38b51977d4374ef59faf170c,"Stage 2 batch 2: Full read; ownership/threading interface, stage 6."
-src/remote/NetImguiEmbeddedConfig.cpp,4911,180,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,28700c00fc4aaa959caf72f5e86ee09737cc244f,Stage 2 batch 2: Full read; config mutex/global lifecycle; stage 6.
-src/remote/NetImguiHost.cpp,9234,273,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d5fce7493ef44bb63dba52fe1a50540e0cb55949,"Stage 2 batch 2: Full read; network/client startup, shutdown, borrowed draw data, main-thread update; stage 6 upstream contracts due."
+src/remote/NetImguiEmbeddedConfig.cpp,4911,180,6,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,28700c00fc4aaa959caf72f5e86ee09737cc244f,Stage 6: complete text reviewed for generic theme/configuration ownership or test evidence
+src/remote/NetImguiHost.cpp,9234,273,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d5fce7493ef44bb63dba52fe1a50540e0cb55949,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
 src/remote/NetImguiHost.hpp,1815,61,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9de378a520aabe32522ebe07b2e32d694cd9cc47,Stage 2 batch 2: Full read; ownership and borrowed pointer contract; stage 6.
 src/remote/RemoteInputState.hpp,3382,107,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,daf5af08f7d8abce5a01c3732ef43b460d8fb7cf,"Stage 2 batch 2: Full read; mutex handoff, bounded text; UI behavior stage 6."
 src/remote/RemoteTextFocusGate.hpp,852,28,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,85d68177f2df98eb33017f2a0de50cff75907cd6,Stage 2 batch 2: Full read; atomic focus interface; stage 6.
 src/render/Cvm1SemanticStyle.hpp,5226,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d4b9d7360189c1a99fe8c39862d38b0404b5d7e2,
-src/render/Cvm1SemanticStyleConfig.cpp,5597,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,74bfd2a02b9707a7bf4d26b9c50536ad4f6771fa,
+src/render/Cvm1SemanticStyleConfig.cpp,5597,130,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,74bfd2a02b9707a7bf4d26b9c50536ad4f6771fa,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
 src/render/Cvm1SemanticStyleConfig.hpp,145,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,76b24f0632ce0e7e5d0e3d0970ec4572dee0cbf1,
 src/render/GtDepthPalette.hpp,2791,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,762a1e73f234b97cb8d3350c05b67ad23ba60a26,
 src/render/GtDepthScale.hpp,731,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a81b8efd77e40600aadc918d1c26cad666bc5aa1,
 src/render/GtOverlayBuilder.hpp,4919,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,53e76bb436f98cff65cca3d47873197a94683e82,
-src/render/GtRangeDashboard.cpp,29675,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,0e979303183b316ece24dce3e56b49ba05792fb6,
+src/render/GtRangeDashboard.cpp,29675,585,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,0e979303183b316ece24dce3e56b49ba05792fb6,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
 src/render/GtRangeDashboard.hpp,1309,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b1a2bdcc6b7f6eafcca5e7c2cfa9609e3723b1bc,
 src/render/ImGuiOverlayRenderer.cpp,22581,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,99c1e114eda455ebe8a0485db4c7d30bfd6aa86a,
 src/render/ImGuiOverlayRenderer.hpp,1582,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,92ca03f532f7e27028a2f1ea5d4b2cfaf33f7cc8,
-src/render/ImGuiTelemetryRenderer.cpp,106098,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f2024c71e55097daee9ff3488ff477ce1288663f,
-src/render/ImGuiTelemetryRenderer.hpp,2180,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,177f9b5d91aa3fced0ae443e825f2fd2c8f314eb,
-src/render/ImGuiTheme.cpp,7794,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,06cddef5e0638d5c6816ca5adecc58012029c0af,
-src/render/ImGuiTheme.hpp,739,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,86e7f7c59d33503d6a15a82e5d17070e3048998d,
+src/render/ImGuiTelemetryRenderer.cpp,106098,2454,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f2024c71e55097daee9ff3488ff477ce1288663f,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
+src/render/ImGuiTelemetryRenderer.hpp,2180,78,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,177f9b5d91aa3fced0ae443e825f2fd2c8f314eb,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
+src/render/ImGuiTheme.cpp,7794,213,6,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,06cddef5e0638d5c6816ca5adecc58012029c0af,Stage 6: complete text reviewed for generic theme/configuration ownership or test evidence
+src/render/ImGuiTheme.hpp,739,16,6,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,86e7f7c59d33503d6a15a82e5d17070e3048998d,Stage 6: complete text reviewed for generic theme/configuration ownership or test evidence
 src/render/OverlayChainRecorder.hpp,1265,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,84d18174efb335ebc2d5276e48c5ead82673f0bf,
 src/render/OverlayPrimitives.hpp,2039,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8217e0ed42bcf29d21ca58f1753b48843f8a763c,
-src/render/RemoteImGuiRenderer.cpp,14233,422,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9a289b4c2abb4404c503c0ee34d92041058ecde5,Stage 2 batch 2: Full read; construction rollback/shutdown ordering; Vulkan/ImGui lifetime stage 4/6.
+src/render/RemoteImGuiRenderer.cpp,14233,422,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9a289b4c2abb4404c503c0ee34d92041058ecde5,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
 src/render/RemoteImGuiRenderer.hpp,2265,66,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6460ddf0211cba157db5f1651ddf21e735a6c952,Stage 2 batch 2: Full read; render owner and callback interface; stage 6.
 src/render/TargetOverlayBuilder.cpp,7569,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b3f47acbb691ef137d793e535732d4167b1701ac,
 src/render/TargetOverlayBuilder.hpp,1495,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,aa8f85992e8756878b4bc9463a3ce4171259424d,
@@ -221,12 +221,12 @@ src/video/VideoFrame.hpp,1908,57,3,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf
 src/video/VideoTransform.cpp,2679,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e649cc379d1682955f3d68a1507c2308e3044e27,
 src/video/VideoTransform.hpp,1301,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1ac161e4eb224cfa63451d5e2b21be4bb97e22ac,
 src/vtr/VtrBoxGeometry.hpp,19888,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fac5093c56d6ba60f39d8d2768c15e4f52f54a41,
-src/vtr/VtrCatalog.cpp,6403,126,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,caae2f18fcf436cc3c995197bdf755271fa9f1dc,Full read; stage 6 parser/editor and file race cross-check pending
+src/vtr/VtrCatalog.cpp,6403,126,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,caae2f18fcf436cc3c995197bdf755271fa9f1dc,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
 src/vtr/VtrCatalog.hpp,4746,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6c4ea7ad0bf1b567774d3ad8057182b601790924,
 src/vtr/VtrCatalogRead.inc,12385,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,040e12608b17708a98677ee7d0f2a6cef0d0cf79,
 src/vtr/VtrDraw.hpp,9951,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,913da2e23895cb14ee01f70965b9bdacd621a504,
 src/vtr/VtrFrame.hpp,4581,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4aea229d89e1fc70f05fca53e83547356377f293,
-src/vtr/VtrLegend.cpp,36313,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,03a02efe16aaa0fbf77d6108dc0fc9e113907f92,
+src/vtr/VtrLegend.cpp,36313,653,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,03a02efe16aaa0fbf77d6108dc0fc9e113907f92,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
 src/vtr/VtrLegend.hpp,734,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ef2095b5ded1c3d7585550fda67984d37ca71d86,
 src/vtr/VtrPhoto.cpp,29799,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1d872bca1d5944d6360605a4470a38d17b0f2900,
 src/vtr/VtrPhoto.hpp,511,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,39cfec554a0ce7bfbbafc35466b18e47d0e7df1b,
@@ -260,7 +260,7 @@ tests/blackbox_recorder_tests.cpp,12145,461,10,PARTIAL,41a1b2dfc223b19dd54c025aa
 tests/bmp_writer_tests.cpp,3587,147,10,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9bf62c1f8ee97bb9d759d207731f77af0c91a046,Stage 4: read complete text; general API/ownership and file integrity only
 tests/command_line_options_tests.cpp,3988,83,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ed2f58e81003f411857a81ded5d6c7b494893aee,"Stage 2 batch 1: Full read 1–83; defaults/flags/ports, not duration overflow; stage 10 pending."
 tests/cvm1_semantic_style_tests.cpp,1663,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,84e508a7813f8772c76307862899277e130a9195,
-tests/cvm1_style_config_tests.cpp,2416,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,afd3ebe57b3e19afa5fd2de4e7bb3e7f6e6f4994,
+tests/cvm1_style_config_tests.cpp,2416,64,10,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,afd3ebe57b3e19afa5fd2de4e7bb3e7f6e6f4994,Stage 6: complete text reviewed for generic theme/configuration ownership or test evidence
 tests/diagnostic_api_codec_tests.cpp,19622,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,7c7f04216498239e6064730d5c9e8cf3638a3c7a,
 tests/diagnostic_api_contract_tests.cpp,1589,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,04a8ca62283800905b365b76cddf05eaa6f8e477,
 tests/diagnostic_fixture_bridge.cpp,7910,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ac7ce11223798d2bf6b6fbd549f974a94842bec4,
@@ -309,7 +309,7 @@ tests/telemetry_model_tests.cpp,10709,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce8
 tests/update_protocol_tests.cpp,1700,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,814ef1d5eedc2c2fe1b389443d37aacbd963bdd8,
 tests/update_release_selection_tests.cpp,2400,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b1be7b33ff45b242efa7852d59f27ae102deeff2,
 tests/vtr_box_geometry_tests.cpp,9067,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,46837360df5d2c1e9ed770085927f8ab7da1ece2,
-tests/vtr_catalog_tests.cpp,11483,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,58a7b6c4423b13c909bfb6299f3a47af12c3c69f,
+tests/vtr_catalog_tests.cpp,11483,202,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,58a7b6c4423b13c909bfb6299f3a47af12c3c69f,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
 tests/vtr_journal_tests.cpp,4033,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fcbb71120a797bb2ed4aadbfc8034efc7e25d68f,
 tests/vtr_legend_snapshot.cpp,23803,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9e3345c52a7027d99816654b089bb62623c09245,
 tests/vtr_rtsp_integration.cpp,12941,217,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a69d96fc962d363e4ab91c51306e9d67865fa0fa,"Stage 3 batch 1: Full read 1–217; opt-in synthetic headless integration covers file recording/redecode, not production UI/recovery; stage 8/10."
