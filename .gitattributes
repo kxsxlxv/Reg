@@ -3,3 +3,6 @@
 # on Windows Git checkouts with core.autocrlf=true.
 tests/fixtures/diagnostics/**/*.jsonl text eol=lf
 tests/fixtures/diagnostics/**/*.json text eol=lf
+
+# VTR identifies the exact catalogue bytes, including line endings.
+/config/vtr.toml text eol=lf

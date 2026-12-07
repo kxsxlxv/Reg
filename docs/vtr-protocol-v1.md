@@ -1,5 +1,7 @@
 # Vision To Reg (VTR) — minimal catalogue and OSD proposal
 
+> **Current live VTR workflow (December 2026):** see [VTR configuration, versions and deployment](VTR_CONFIG_WORKFLOW.md). The following sections describe historical implementation checkpoints; the phase-1 limitation is no longer the current live architecture.
+
 Status: **Reg phase 1 (TOML parser + offline OSD legend)**. This is **not**
 a live VTR UDP receiver and does not replace existing CVM1.
 

@@ -61,3 +61,15 @@ For research comparisons, retain baselines, model/build identities, ground truth
 Read docs/TELEMETRY_ANALYTICS_RESPONSIBILITIES.md whenever changing instrumentation, Diagnostics API, Jetson integration or agent tools. **Each component must own its measurements and primary statistics.** Compute count/sum/min/max/avg/histograms off time-critical threads. Central deterministic queries own cross-host joins and verdicts; LLM owns only hypotheses, drill-down selection and evidence-backed interpretation.
 
 Do not create APIs returning unlimited log tails or frame arrays to LLMs. Publish bounded overview and incident/episode queries with pagination and evidence refs; retain deeper samples outside the model context. Expose histogram-compatible sufficient statistics rather than averaging local P95. When changing a statistic, document population, censoring, windows, reset scope and correctness tests in the same PR.
+
+## VTR configuration and cross-host release
+Before changing a VTR profile, catalogue, sender, receiver or OSD editor, read
+[docs/VTR_CONFIG_WORKFLOW.md](docs/VTR_CONFIG_WORKFLOW.md). The Reg repository
+owns the canonical shared `config/vtr.toml`; kernel-vision mirrors exact
+bytes. Jetson algorithm profiles are not Reg configuration. Never reuse an
+output ID for a different meaning or bypass hash/FrameKey checks. Every catalogue
+change requires synchronization of both repositories and live copies, byte-hash
+verification, restart of both processes, and explicit evidence or pending live
+acceptance. Editor Save/Reload does not update a live receiver or remote sender.
+Document the active branches/commits, exact catalogue SHA-256, changed profiles,
+deployment paths and required restarts/rebuilds in the handoff.

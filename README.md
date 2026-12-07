@@ -26,6 +26,7 @@ Current components in active development branches include a GUI Launcher, multi-
 
 ## Start here
 
+- [VTR configuration, versions and cross-host deployment](docs/VTR_CONFIG_WORKFLOW.md)
 - [MVP architecture and hard real-time invariants](docs/MVP_ARCHITECTURE.md)
 - [Project pillar and experimental methodology: Testbed Intelligence](docs/TESTBED_INTELLIGENCE_VISION.md)
 - [Reg Diagnostic API contract and metric catalog (proposed)](docs/DIAGNOSTICS_API_SPEC.md)
