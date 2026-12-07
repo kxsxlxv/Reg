@@ -54,3 +54,6 @@
 |REG-033|Isolated UI context ownership failure check with unavailable font asset|Allocation ownership accounted for; NOT RUN|
 |REG-034|Inspect actual test compile command and independent intentionally failing assertion fixture|Correctness checks active in CI config; NOT RUN|
 |REG-035|Isolated test-fixture review|No user config mutation; NOT RUN|
+
+|REG-036|Generic multi-file export to an isolated temporary directory with a previous valid artifact set|Failed export does not silently damage the prior valid set; NOT RUN|
+|REG-037|Generic offline file reader size-limit evidence|Enforced bounds include input read before parse; NOT RUN|

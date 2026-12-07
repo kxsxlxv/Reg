@@ -78,13 +78,13 @@ src/diagnostics/FrameTimingLogger.cpp,17224,596,7,PARTIAL,41a1b2dfc223b19dd54c02
 src/diagnostics/FrameTimingLogger.hpp,1448,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,7554e17ad48cb8e27d791948e5d36c57d22d5239,
 src/diagnostics/GtIngestStats.hpp,6347,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,34ee53d7542b24f893cd33eae66652628f09ac78,
 src/diagnostics/adapter/TelemetryAdapter.hpp,42899,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,2f2a1d4b3c9f3c2761bc8600789be968ceddde86,
-src/diagnostics/api/DiagnosticContract.hpp,3812,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,577be10837d09b3a26e2e2f71183c56eb2f55373,
-src/diagnostics/api/codec/DiagnosticJsonApi.cpp,18319,392,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5c92dc95645775ef26f2443fadbab8df26a867b4,Routes 319–390 and endpoint list; remaining codec unread; stage 7
-src/diagnostics/api/codec/DiagnosticJsonApi.hpp,989,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a966e0b58b6c4c580536bc1d557e7ee576c9ba4a,
+src/diagnostics/api/DiagnosticContract.hpp,3812,111,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,577be10837d09b3a26e2e2f71183c56eb2f55373,"Stage 7: targeted generic serialization, offline file integrity or evidence interpretation; other contracts not signed off"
+src/diagnostics/api/codec/DiagnosticJsonApi.cpp,18319,392,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5c92dc95645775ef26f2443fadbab8df26a867b4,"Stage 7: targeted generic serialization, offline file integrity or evidence interpretation; other contracts not signed off"
+src/diagnostics/api/codec/DiagnosticJsonApi.hpp,989,25,7,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a966e0b58b6c4c580536bc1d557e7ee576c9ba4a,Stage 7: full interface/CLI text inspected
 src/diagnostics/api/codec/OpenApiDocument.hpp,14772,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4f362911dc9ce33268c3f1a3011b0113fed2dfa7,
-src/diagnostics/api/codec/README.md,6727,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,62d63f49f97b169d47aa0e45c1035011d5a7a77d,
-src/diagnostics/api/runtime/DiagnosticRuntime.cpp,5138,136,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,49530a8a991df8cfdeab1df2ca2165be0dc5087a,Stage 2 batch 1: Full read; start/stop and lifetime; stage 7 snapshot semantics pending.
-src/diagnostics/api/runtime/DiagnosticRuntime.hpp,2367,66,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a55717b40cf1e5f983a36621c88d6db27dbccc63,"Stage 2 batch 1: Full read; model ownership, sampler and server lifecycle; stage 7 pending."
+src/diagnostics/api/codec/README.md,6727,119,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,62d63f49f97b169d47aa0e45c1035011d5a7a77d,"Stage 7: targeted generic serialization, offline file integrity or evidence interpretation; other contracts not signed off"
+src/diagnostics/api/runtime/DiagnosticRuntime.cpp,5138,136,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,49530a8a991df8cfdeab1df2ca2165be0dc5087a,"Stage 7: targeted generic serialization, offline file integrity or evidence interpretation; other contracts not signed off"
+src/diagnostics/api/runtime/DiagnosticRuntime.hpp,2367,66,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a55717b40cf1e5f983a36621c88d6db27dbccc63,"Stage 7: targeted generic serialization, offline file integrity or evidence interpretation; other contracts not signed off"
 src/diagnostics/api/transport/LoopbackHttpServer.cpp,20151,478,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d215260d342e501f6e972a1cd6fcf06b28bdb8bf,Stage 2 batch 2: Full read; start/stop/worker/transport; REG-017; protocol and threat boundary stage 7.
 src/diagnostics/api/transport/LoopbackHttpServer.hpp,2293,62,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,bed102be40635cda423c21f3de76cbc616fa787c,"Stage 2 batch 2: Full read; owner lifecycle, worker and I/O bounds; stage 7."
 src/diagnostics/api/transport/README.md,5830,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9b448027361c657f623d0c7861675998021bfa6d,
@@ -320,8 +320,8 @@ tests/vulkan_error_tests.cpp,2373,102,10,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce
 tests/window_identity_tests.cpp,3249,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3b9cd3ce32866d7326afcad2d5409dcc446c0745,
 tools/diagnostic_scenarios/README.md,7156,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f9690a9fb409a8b735af34ec1ae1cc7a778053bd,
 tools/diagnostic_scenarios/__init__.py,187,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f75bdc4ee93874ddba185d676a930ac070c950eb,
-tools/diagnostic_scenarios/__main__.py,1733,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,47752a4a0710d3657fbb6944bb9a576d67297549,
-tools/diagnostic_scenarios/lab.py,28453,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f13491f442e181ddd25b8a7691e02db77501a3ac,
+tools/diagnostic_scenarios/__main__.py,1733,42,7,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,47752a4a0710d3657fbb6944bb9a576d67297549,Stage 7: full interface/CLI text inspected
+tools/diagnostic_scenarios/lab.py,28453,474,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f13491f442e181ddd25b8a7691e02db77501a3ac,"Stage 7: targeted generic serialization, offline file integrity or evidence interpretation; other contracts not signed off"
 tools/diagnostic_scenarios/test_cpp_integration.py,7595,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,961e023cdb7fc3e226bf76f7532632321719b1ba,
-tools/diagnostic_scenarios/test_lab.py,12353,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,88a05170e8466ff90cc6fd12c4fa5b2ac6f36b66,
+tools/diagnostic_scenarios/test_lab.py,12353,234,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,88a05170e8466ff90cc6fd12c4fa5b2ac6f36b66,"Stage 7: targeted generic serialization, offline file integrity or evidence interpretation; other contracts not signed off"
 tools/vtr_synthetic_source.py,12817,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,58f3597a72d93ad588102162c0a0bbafbb703290,
