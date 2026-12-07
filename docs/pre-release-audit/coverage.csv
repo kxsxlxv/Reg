@@ -71,8 +71,8 @@ shaders/video.vert,233,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1ccb37
 src/app/CommandLine.cpp,12359,242,2,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,303caa23bbad6b5adafdb99bc84a1bdfa43cbe92,"Stage 2 batch 1: Full read 1–242; CLI stage 2 reviewed, Launcher numeric mapping previously checked; REG-001/002."
 src/app/CommandLine.hpp,1832,57,2,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6cfeff975c748b9fe673dc8a7061659f0a8f76dc,Stage 2 batch 1: Full read 1–57; defaults and feature flags checked.
 src/app/RuntimeUiState.hpp,5858,150,6,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,aafc523a53da3767d176ee23fb2be6ea2c3f0eae,Stage 2 batch 1: Full read; main-owned runtime UI state; stage 6 semantics pending.
-src/capture/BmpWriter.cpp,5418,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3949a6f85854a7f4a130b9bf2780df9b9af5399b,
-src/capture/BmpWriter.hpp,485,,8,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a3b6d4883b9d6e42cd48d4e7e242dd702e7c11c0,
+src/capture/BmpWriter.cpp,5418,221,8,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3949a6f85854a7f4a130b9bf2780df9b9af5399b,Stage 4: read complete text; general API/ownership and file integrity only
+src/capture/BmpWriter.hpp,485,23,8,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a3b6d4883b9d6e42cd48d4e7e242dd702e7c11c0,Stage 4: read complete text; general API/ownership and file integrity only
 src/diagnostics/ExactSyncDiagnostics.hpp,17920,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,69e8e3bbfe941b093422a563b9eaffb344aff508,
 src/diagnostics/FrameTimingLogger.cpp,17224,596,7,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b861856ff9d2bb352624ae60758b369e6c8d52da,"Stage 3 batch 1: Stage 2 queue/stream read; stage 3 timestamp/producer error path 93–150,189–240,266–280,344–442,444–499,540–596; REG-013/019/020; metric pass stage 7."
 src/diagnostics/FrameTimingLogger.hpp,1448,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,7554e17ad48cb8e27d791948e5d36c57d22d5239,
@@ -150,8 +150,8 @@ src/metadata/Protocol.hpp,1579,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2
 src/metadata/TrackHistory.cpp,2031,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,eaea51bc62ad387d282a85e8d134b5233dc41f0c,
 src/metadata/TrackHistory.hpp,1042,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c574922c25f2dec418609e37e30eea11dd6de04d,
 src/platform/DisplayRouting.hpp,845,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9e00ed4a5e8d07e71a110af2959819dc3a57f1b8,
-src/platform/SDLPlatform.cpp,26117,793,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,41e62c5af69472ef974e288149820395fbe13a92,Stage 2 batch 2: Read 433–464 optional window creation failure; stage 4 full read pending.
-src/platform/SDLPlatform.hpp,3081,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3e64cde878fe6bc09d48e1691325db2758aea4c3,
+src/platform/SDLPlatform.cpp,26117,793,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,41e62c5af69472ef974e288149820395fbe13a92,"Stage 4: targeted generic resource ownership, native state or output integrity; no full rendering contract sign-off"
+src/platform/SDLPlatform.hpp,3081,99,4,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3e64cde878fe6bc09d48e1691325db2758aea4c3,Stage 4: read complete text; general API/ownership and file integrity only
 src/platform/SdlImGuiKeyMap.hpp,6123,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,96da216febd108304fd66043fc50d3cfdab9048f,
 src/platform/UdpSender.cpp,5928,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,2bd1bee9ba8f57bdd873c064cf525cd85f4a57ee,
 src/platform/UdpSender.hpp,792,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5d451c890d1d1d541ca0c6745487ba9b30bacce1,
@@ -242,22 +242,22 @@ src/vulkan/BlankRenderer.hpp,12546,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841eb
 src/vulkan/GtMapCompositor.cpp,21271,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f2a9e408495dd60e0953ff62040081457c91c288,
 src/vulkan/GtMapCompositor.hpp,3300,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,26899d217940cd8e6e59d85cb2ee85a4865d73a1,
 src/vulkan/NetImguiSettings.hpp,288,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ff52f0a58c09ebcc0cf99fcc2277b0c4ee1ade22,
-src/vulkan/RenderWindow.cpp,8717,348,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6d7e74e082e9fed3af3dd870cb278b365405a038,Stage 2 batch 2: Read 185–345 startup/surface recovery/disposal; REG-014/016; Windows hook sections and deeper stage 4 due.
-src/vulkan/RenderWindow.hpp,1306,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b32371b4418f09153b1fbea18fb7f591dc6fb0f6,
-src/vulkan/Swapchain.cpp,14540,420,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c559abc94723d3bea900f60277452ab0ac3d9c0b,"Stage 2 batch 2: Read 48–95,195–260 and previous 266–325; REG-009/014; full stage 4 due."
-src/vulkan/Swapchain.hpp,2741,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,97c78239fc044c3cebec959b2a54326deb6018a0,
-src/vulkan/VideoRenderer.cpp,53159,1509,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c82ed12cbd5194ff9561ac89fbb82b47e24c97b6,"Stage 2 batch 2: Read 86–105,145–215 and previous 1135–1190,1490–1509; startup/recovery/ownership stage 4 due."
-src/vulkan/VideoRenderer.hpp,8706,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4fc0c9d8d5cc7628e1543c1ff7ef6d611372e9c3,
+src/vulkan/RenderWindow.cpp,8717,348,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6d7e74e082e9fed3af3dd870cb278b365405a038,"Stage 4: targeted generic resource ownership, native state or output integrity; no full rendering contract sign-off"
+src/vulkan/RenderWindow.hpp,1306,53,4,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b32371b4418f09153b1fbea18fb7f591dc6fb0f6,Stage 4: read complete text; general API/ownership and file integrity only
+src/vulkan/Swapchain.cpp,14540,420,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c559abc94723d3bea900f60277452ab0ac3d9c0b,"Stage 4: targeted generic resource ownership, native state or output integrity; no full rendering contract sign-off"
+src/vulkan/Swapchain.hpp,2741,89,4,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,97c78239fc044c3cebec959b2a54326deb6018a0,Stage 4: read complete text; general API/ownership and file integrity only
+src/vulkan/VideoRenderer.cpp,53159,1509,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c82ed12cbd5194ff9561ac89fbb82b47e24c97b6,"Stage 4: targeted generic resource ownership, native state or output integrity; no full rendering contract sign-off"
+src/vulkan/VideoRenderer.hpp,8706,249,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4fc0c9d8d5cc7628e1543c1ff7ef6d611372e9c3,"Stage 4: targeted generic resource ownership, native state or output integrity; no full rendering contract sign-off"
 src/vulkan/VideoRendererBlank.cpp,1034,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,cccdbacff31bd5c0abe7413037636ec615d6e141,
 src/vulkan/VideoRendererNetImgui.cpp,3683,122,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3e1cb913bb38aa978a21280f4284814f0fca39b2,"Stage 2 batch 2: Full read; prestarted listener, exclusive role, exception fallback; stage 4/6 dependency contracts due."
 src/vulkan/VideoUvRegion.hpp,2230,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,76e08f2a7417f140c6949fba74f0a8662ca973a0,
-src/vulkan/VulkanContext.cpp,19132,455,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,bc305211cca47b3954d32d6c231642ca70bfad17,Stage 2 batch 2: Targeted startup checkVk callsites and constructor search; full stage 4 due.
-src/vulkan/VulkanContext.hpp,3562,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,448758652a2b4ab31a7a0b3a89eb7cb2213c14c1,
-src/vulkan/VulkanError.hpp,1615,76,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3be681976c8e7d6102cc7d982b129b20bba3e888,"Stage 2 batch 2: Full read; DeviceLost conversion, REG-014; stage 4 GPU error paths due."
+src/vulkan/VulkanContext.cpp,19132,455,4,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,bc305211cca47b3954d32d6c231642ca70bfad17,"Stage 4: targeted generic resource ownership, native state or output integrity; no full rendering contract sign-off"
+src/vulkan/VulkanContext.hpp,3562,90,4,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,448758652a2b4ab31a7a0b3a89eb7cb2213c14c1,Stage 4: read complete text; general API/ownership and file integrity only
+src/vulkan/VulkanError.hpp,1615,76,4,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3be681976c8e7d6102cc7d982b129b20bba3e888,Stage 4: read complete text; general API/ownership and file integrity only
 src/vulkan/VulkanVideoFrameAccess.cpp,5685,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,461e10fc64e701610177c380d18d5736cd14ca58,
 src/vulkan/VulkanVideoFrameAccess.hpp,1217,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5f798452bdd679679798565f9ae6f0af502f4081,
 tests/blackbox_recorder_tests.cpp,12145,461,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6c178e682b06348fcb98f3d5f49c233618d0350b,Stage 2 batch 1: Read test cases 226–461; synthetic writer and journal rotation; fixture helpers and stage 8/10 pending.
-tests/bmp_writer_tests.cpp,3587,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9bf62c1f8ee97bb9d759d207731f77af0c91a046,
+tests/bmp_writer_tests.cpp,3587,147,10,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9bf62c1f8ee97bb9d759d207731f77af0c91a046,Stage 4: read complete text; general API/ownership and file integrity only
 tests/command_line_options_tests.cpp,3988,83,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ed2f58e81003f411857a81ded5d6c7b494893aee,"Stage 2 batch 1: Full read 1–83; defaults/flags/ports, not duration overflow; stage 10 pending."
 tests/cvm1_semantic_style_tests.cpp,1663,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,84e508a7813f8772c76307862899277e130a9195,
 tests/cvm1_style_config_tests.cpp,2416,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,afd3ebe57b3e19afa5fd2de4e7bb3e7f6e6f4994,
@@ -316,7 +316,7 @@ tests/vtr_rtsp_integration.cpp,12941,217,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5
 tests/vtr_scene_tests.cpp,4589,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,0d37a25330297cabcf10e83e827a0091e63399ce,
 tests/vtr_vulkan_snapshot.cpp,16378,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5130a4517e25f126aa2e7707c80e967500122e1f,
 tests/vtr_wire_tests.cpp,14276,200,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9d009abcdf6b3c25dce29859366f12051a8b0af7,Full read; stage 5/10 cross-check pending
-tests/vulkan_error_tests.cpp,2373,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,eac1f699d17f0fd32e5c973c6f10ccd8c656bf29,
+tests/vulkan_error_tests.cpp,2373,102,10,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,eac1f699d17f0fd32e5c973c6f10ccd8c656bf29,Stage 4: read complete text; general API/ownership and file integrity only
 tests/window_identity_tests.cpp,3249,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3b9cd3ce32866d7326afcad2d5409dcc446c0745,
 tools/diagnostic_scenarios/README.md,7156,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f9690a9fb409a8b735af34ec1ae1cc7a778053bd,
 tools/diagnostic_scenarios/__init__.py,187,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f75bdc4ee93874ddba185d676a930ac070c950eb,

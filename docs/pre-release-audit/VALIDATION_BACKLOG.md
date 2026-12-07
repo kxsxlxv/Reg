@@ -37,3 +37,8 @@
 |REG-020|Inject diagnostic producer formatting/enqueue failure|No misattributed RTSP outage, diagnostic loss explicit; NOT RUN|
 |REG-021|Fault-inject FFmpeg option insertion failure|Error surfaced and partial dictionary released; NOT RUN|
 |RTSP incident (R5)|Separate controlled neutral-source reproduction, compare time-aligned sender/server/receiver logs, visible symptom and recording integrity; no transport tuning based on suspicion|Evidence identifies fault boundary; prior issue root cause remains unverified; NOT RUN|
+
+|REG-022|Isolated native-resource ownership mock, failure after a successful acquisition|Every acquired resource accounted for; NOT RUN|
+|REG-023|Generic BMP writer with synthetic pixels and final output error|Success status requires checked completion, incomplete output identified; NOT RUN|
+|REG-024|Isolated SDL allocation/resource bookkeeping fault|Matching resource release or documented owner; NOT RUN|
+|REG-025|Neutral Win32 window operation failure|Native state and bookkeeping consistent; NOT RUN|
