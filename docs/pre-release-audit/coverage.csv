@@ -1,17 +1,17 @@
 path,bytes,lines,stage,status,commit,blob,notes
 .gitattributes,402,8,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4da8af05ca66b8a27b627d9ae5e28ceb9563d187,Full text inspected in Stage 1 batch 1
-.github/workflows/diagnostics-headless.yml,5150,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,27bc0b47395aed4f43ed316b7f82054b392eccfb,
-.github/workflows/linux-build.yml,3844,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,dbbd7373eef318127e839a346dd57f8b44fdbcae,
-.github/workflows/self-hosted-reg-ci.yml,1673,46,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8fe0602669066a6b20983c4ea9b24a4f6d41ded9,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
-.github/workflows/windows-build.yml,7108,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4368fe86997b93a62d59c70ee5e869fed5b4e5a3,
+.github/workflows/diagnostics-headless.yml,5150,117,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,27bc0b47395aed4f43ed316b7f82054b392eccfb,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
+.github/workflows/linux-build.yml,3844,127,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,dbbd7373eef318127e839a346dd57f8b44fdbcae,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
+.github/workflows/self-hosted-reg-ci.yml,1673,46,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8fe0602669066a6b20983c4ea9b24a4f6d41ded9,Stage 9: full generic packaging/build evidence text inspected
+.github/workflows/windows-build.yml,7108,193,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4368fe86997b93a62d59c70ee5e869fed5b4e5a3,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
 .gitignore,122,11,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,7488908e51ecfea4816b0dd9faf65144468095d8,Full text inspected in Stage 1 batch 1
 .gitmodules,326,12,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,652c5680aa45238962892d0430dba085026a1b88,Full text inspected in Stage 1 batch 1
 AGENTS.md,7480,75,1,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b64b0b881198b0802cb57ff172f2b536e5ef5cb1,Full text inspected in Stage 1 batch 1
 CMakeLists.txt,47505,1150,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b3bebaabb7a35382ef86032fa1f8b4b93ed99b8c,Full 1–1150 read; target/CTest map; dependency and packaging audit pending
 README.md,4500,46,1,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fe990b8c61c20ac1e1655a7320bdea4786ba5401,Full text inspected in Stage 1 batch 1
-cmake/DeployWindowsRuntime.cmake,1874,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fbd7db0ac960eb4a26f15b1756e4a4f9dd433f9a,
-cmake/FindFFmpeg.cmake,2470,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b28056bc6064a75dc467882181348dce18d0eeb4,
-cmake/RegFonts.cmake,2117,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,34293554631765290316d52f221d0b66fec164e6,
+cmake/DeployWindowsRuntime.cmake,1874,53,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fbd7db0ac960eb4a26f15b1756e4a4f9dd433f9a,Stage 9: full generic packaging/build evidence text inspected
+cmake/FindFFmpeg.cmake,2470,91,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b28056bc6064a75dc467882181348dce18d0eeb4,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
+cmake/RegFonts.cmake,2117,59,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,34293554631765290316d52f221d0b66fec164e6,Stage 9: full generic packaging/build evidence text inspected
 cmake/RegNetImgui.cmake,6195,181,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,437e69197d0fbf396c275e911f651717b16b24d1,Full read; stage 9 build variants pending
 cmake/VtrFactory.hpp.in,155,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3c155ff3f224f009c2c7c2061da620bfe3392a94,
 config/gt-range-ui.json,1485,,6,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9cc757799088a1e05bb860d9c1f2e961c4393c52,
@@ -33,7 +33,7 @@ docs/MVP_ARCHITECTURE.md,10798,267,1,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841e
 docs/NETIMGUI_INTEGRATION.md,1704,23,1,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4efc7f3845d3877baf4d492ca22ba74f22992da4,Full documentation text inspected in stage 1 batch 2; historical vs current scope reconciled
 docs/PHASE_A_SMOKE_TEST.md,4189,92,1,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,07336e0a21dcb8ea8ae48cfa7a0731c5eb6b1168,Full documentation text inspected in stage 1 batch 2; historical vs current scope reconciled
 docs/RESTART_RECOVERY_VALIDATION.md,4672,77,1,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4c014150fbd78f3036c3fe81dbebca8de94f147b,Full documentation text inspected in stage 1 batch 2; historical vs current scope reconciled
-docs/SELF_HOSTED_CI.md,1263,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ec6248dfd926b5c998b9f0c614e5222a0d555221,
+docs/SELF_HOSTED_CI.md,1263,19,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ec6248dfd926b5c998b9f0c614e5222a0d555221,Stage 9: full generic packaging/build evidence text inspected
 docs/SIMULATOR_GT_INTEGRATION_STAGES.md,11963,64,1,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,57e4c3e284a6e5d5915029b51644ee8f2c25ef5d,Full document read and reconciled in Stage 1 batch 3
 docs/SOURCE_IDENTITY_VALIDATION.md,2154,77,1,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1ba44f0a32e240ac83ef938fc27e764e05b5bfd5,Full documentation text inspected in stage 1 batch 2; historical vs current scope reconciled
 docs/TELEMETRY_ANALYTICS_RESPONSIBILITIES.md,12482,103,1,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,991663c89f60b30842c66b066d8fb6b7014d248c,Full documentation text inspected in stage 1 batch 2; historical vs current scope reconciled
@@ -58,13 +58,13 @@ integrations/unigine/CMakeLists.txt,1534,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5c
 integrations/unigine/RegRtspFrameIdentityBridge.hpp,6193,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,62054a09b7fab871e67735c19c36b46022f3f36d,
 netimgui,,,9,EXCLUDED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,836f296ae9a5aea48785c6e79a304513fa518a9f,Dependency implementation excluded; pinned integration/API audit pending
 scripts/linux/reg-launcher.desktop,241,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a5f2d7bed08982a881afbf935ecfa6baf5c94fab,
-scripts/windows/bootstrap-ucrt64.ps1,949,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4e04692ea29c0779b466b71ffd09466f911ba683,
-scripts/windows/bootstrap-ucrt64.sh,2909,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,82907a4e296ee2490eee8b121565c66f45981ed8,
+scripts/windows/bootstrap-ucrt64.ps1,949,36,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4e04692ea29c0779b466b71ffd09466f911ba683,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
+scripts/windows/bootstrap-ucrt64.sh,2909,79,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,82907a4e296ee2490eee8b121565c66f45981ed8,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
 scripts/windows/build-netimgui.ps1,3715,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,7e19f7ec840350e47e59ae9a95ea790460a103e2,
 scripts/windows/enter-ucrt64.ps1,3611,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,86f4e7beada1b9a869fbcc2e5ffb2625ef81afaf,
-scripts/windows/package-update.py,5770,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,37a49ba898dab136243f65a875c3644fb74d00d0,
-scripts/windows/self-hosted-ci.sh,3379,69,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4c6a4566a049540283c37dd1f327725d0df233fc,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
-scripts/windows/test_package_update.py,4435,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1adae9e6963680ac67871616efb204a8468cade5,
+scripts/windows/package-update.py,5770,138,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,37a49ba898dab136243f65a875c3644fb74d00d0,Stage 9: full generic packaging/build evidence text inspected
+scripts/windows/self-hosted-ci.sh,3379,69,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4c6a4566a049540283c37dd1f327725d0df233fc,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
+scripts/windows/test_package_update.py,4435,93,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1adae9e6963680ac67871616efb204a8468cade5,Stage 9: full generic packaging/build evidence text inspected
 shaders/gt_map.frag,6972,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e53805e8ef05ad51e61a5d054697870f99189a2e,
 shaders/video.frag,675,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,6e7c6edcbe5051e84151c6ba8798d66e45727463,
 shaders/video.vert,233,,4,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1ccb376612078d0183e67edb8d6009b89d4e6242,
@@ -100,17 +100,17 @@ src/launcher/LauncherDisplay.hpp,491,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841
 src/launcher/LauncherLayout.hpp,777,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5ec3bcac7da2d22cca90caebe0e1ba49ab7ad0d5,
 src/launcher/ProcessManager.cpp,8579,269,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ae6f8d40c6dd919297a798abc078d89da8cbeae6,"Stage 3 batch 1: Read 123–213 stdout/stderr process redirection, outputFile grep; REG-018; full launcher stage 9."
 src/launcher/ProcessManager.hpp,897,42,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,431435d03181e9cffff1c32bd259030d59ff252b,Full interface read; implementation/cancellation stage 9
-src/launcher/UpdateManager.cpp,19566,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,76fe9b41665ec4374c4e16826a23e0810667cbd6,
+src/launcher/UpdateManager.cpp,19566,474,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,76fe9b41665ec4374c4e16826a23e0810667cbd6,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
 src/launcher/UpdateManager.hpp,1502,61,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,dd43e6cd0915713c37a5589bba7cfaa3c4fa35e7,Full interface read; worker and trust implementation stage 9
 src/launcher/UpdateReleaseSelection.hpp,2670,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,393af3847115164cbd35b54dd9431bbba687140b,
-src/launcher/UpdateShared.cpp,5454,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,981ac8989f0bd58731edbe80eb6d88149830a928,
+src/launcher/UpdateShared.cpp,5454,146,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,981ac8989f0bd58731edbe80eb6d88149830a928,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
 src/launcher/UpdateShared.hpp,683,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,090b1db6fa7a74320d9a11fc8c6f1ccc6eb9fb61,
 src/launcher/VtrLauncherControls.hpp,957,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4a83b4ec014ba8eecc9c350da1c4120d6c825b79,
 src/launcher/WindowIdentity.hpp,3477,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4faef24b51e023b576e1c56b7b100e4e39fa258c,
 src/launcher/WindowTiling.cpp,8034,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,dfe1fc696d9178537ec4e836bb0abeaf01dc5ede,
 src/launcher/WindowTiling.hpp,946,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1539c33fbde9fd539bf7e8f5fb97fe654fad7205,
 src/launcher/main.cpp,56634,1303,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ee8d272b09244dfc17bf6842c32527360ca8e017,"Full 1–1303 read; stage 9 UI/process/update cross-check pending; REG-007,008"
-src/launcher/updater_main.cpp,9036,251,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d9d381b7119152dc2c0cb5646d4d29dec3d23f2c,Full 1–251 read; stage 9 trust/paths/rollback and fault injection pending
+src/launcher/updater_main.cpp,9036,251,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d9d381b7119152dc2c0cb5646d4d29dec3d23f2c,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
 src/main.cpp,94650,2065,2,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ce79b156154fa92b7192717e7f0a2086ac59fac5,"Stage 2 batch 2: Full read 1–2065 (batches 1/2); orchestration stage complete; REG-003–005,011–012,014–016. Deeper GPU, transport, metrics, recording passes still due."
 src/media/CameraImuDedup.hpp,3429,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c63cd361e96e95d34619cc692fb66f39f13b3629,
 src/media/CompressedVideoPacket.cpp,1499,62,3,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f88e5d47c90c2ac936d973b4c19be33c11f1d1e8,"Stage 3 batch 1: Full read; ownership, shared references, REG-010; recorder stage 8 consumer cross-check."

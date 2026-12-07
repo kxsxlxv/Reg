@@ -61,3 +61,10 @@
 |REG-038|Review local storage privacy policy against files left by earlier application instances|User-visible retention statement accurately reflects verified file retention; NOT RUN|
 |REG-039|Generic file exporter provenance check in a disposable directory|Pre-existing unrelated user file preserved on collision/failure; NOT RUN|
 |REG-040|Generic local archive preservation check with incomplete new export|Previous valid artifacts not silently discarded on failed output; NOT RUN|
+
+|REG-041|Generic output directory ownership and preservation review|Unrelated user data never silently removed; NOT RUN|
+|REG-042|Compare immutable release identity claims with archived package digests and repository policy|Provenance and mutability accurately represented; NOT VERIFIED|
+|REG-043|Inspect build evidence and dependency input identities independently|Cache keys not mistaken for byte provenance; NOT VERIFIED|
+|REG-044|Review effective CI token roles and publication separation|Least privilege documented; NOT VERIFIED|
+|REG-045|Review local asset content provenance against pinned source|Asset identity verified by contents; NOT VERIFIED|
+|REG-046|Independent portable-package dependency inventory|No unverified claim of dependency completeness; NOT VERIFIED|
