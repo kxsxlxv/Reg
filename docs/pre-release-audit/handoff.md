@@ -52,3 +52,6 @@ Stage 10 limited final reconciliation complete. Full audit incomplete. Verdict I
 
 ## Checkpoint DR03 (2026-12-08)
 [Пакет DR03](deep_review_03.md), [метаданные релизов](deep_review_03_release_metadata.csv), [ledger](deep_review_ledger.csv). 5 прежних ID повторно проверены (REG-042–046), 14 суммарно. 50 находок (0/3/31/16). REG-042 дополнена live metadata; архив исторического CI до 2026-12-10T14:46:51Z, API digest совпадает с сохранённым stage_09. Не выдавать это за повторную проверку ZIP. Исходники/CI неизменны, новый CI и Windows NOT RUN, runner NOT VERIFIED. Следующее — общие вопросы приватности и согласованности пользовательских файлов; точные диапазоны и границы доказательств обязательны.
+
+## Checkpoint DR04 (2026-12-08)
+[Отчёт DR04](deep_review_04.md), [ledger](deep_review_ledger.csv). REG-018 перепроверена; REG-051 P3 и REG-052 P2 новые. Текущая сумма 52 (0/3/32/17), 15 прежних ID перепроверены, 3 новых в DR01–04. Не считать 11 наблюдений в probe 11 тестами приложения. Исходники, CI неизменны; Windows и runner NOT RUN/NOT VERIFIED. Следующее — документация для портфолио, границы свидетельств и незавершённой инспекции; не объявлять полное покрытие.

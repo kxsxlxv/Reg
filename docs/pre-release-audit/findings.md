@@ -321,3 +321,16 @@ REG-007, REG-031, REG-032 статически перепроверены; REG-0
 
 ## Дополнение DR03 — происхождение артефактов (2026-12-08)
 REG-042: API вернул immutable=false для всех десяти опубликованных релизов в выборке; exact audited tag 404. REG-043/044/046 — повторно подтверждены ограничения статических свидетельств. REG-045 — независимый пример: файлы одинакового размера имеют разные SHA-256; фактические ресурсы приложения не проверены. [Пакет DR03](deep_review_03.md). ID и приоритеты не изменились.
+
+## REG-051 — маскирование URL не охватывает чувствительные значения query (DR04)
+P3 | high confidence in helper, conditional confidentiality impact | extracted pure helper dummy cases confirmed.
+Location: [src/launcher/LauncherConfig.cpp:411–433](https://github.com/kxsxlxv/Reg/blob/41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f/src/launcher/LauncherConfig.cpp#L411-L433), [docs/LAUNCHER.md:32–36](https://github.com/kxsxlxv/Reg/blob/41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f/docs/LAUNCHER.md#L32-L36).
+Redaction covers userinfo, not query values, which remain in the manifest. If a user puts sensitive data there, it remains unmasked; actual use of query credentials NOT VERIFIED. Distinct from REG-018 logs and REG-048 file permissions. No real secrets or network calls. [DR04](deep_review_04.md).
+
+## REG-052 — создание именованного профиля может заменить существующий (DR04)
+P2 | confidence high | STATICALLY DEMONSTRATED (conditional).
+Location: [src/launcher/main.cpp:255–263](https://github.com/kxsxlxv/Reg/blob/41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f/src/launcher/main.cpp#L255-L263), [726–737](https://github.com/kxsxlxv/Reg/blob/41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f/src/launcher/main.cpp#L726-L737), [src/launcher/LauncherConfig.cpp:142–169](https://github.com/kxsxlxv/Reg/blob/41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f/src/launcher/LauncherConfig.cpp#L142-L169), [284–295](https://github.com/kxsxlxv/Reg/blob/41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f/src/launcher/LauncherConfig.cpp#L284-L295).
+Create handler uses the same replacing save routine as the regular Save action, with no collision confirmation; an existing profile of the same exact name can be overwritten with current settings. Name validation and staged writes are positive, but do not establish permission to replace. GUI NOT RUN. [DR04](deep_review_04.md).
+
+## Дополнение DR04
+REG-018 статически перепроверена с положительной границей manifest userinfo и прав локального файла; реальных секретов не исследовали. REG-051/052 — новые ID. [Доказательства](deep_review_04.md).
