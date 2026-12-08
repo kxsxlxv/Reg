@@ -61,3 +61,6 @@ Stage 10 limited final reconciliation complete. Full audit incomplete. Verdict I
 
 ## Итоговая контрольная точка DR-SUMMARY (2026-12-08)
 [DEEP_REVIEW_SUMMARY.md](DEEP_REVIEW_SUMMARY.md) и [deep_review_evidence.csv](deep_review_evidence.csv). Ограниченный повторный проход DR01–DR05 закрыт. Полный исходный code review не выполнен: INSUFFICIENT EVIDENCE. 53 уникальных записей (0/3/32/18), из 49 первоначальных повторно проверено 15, 4 новые. 93 REVIEWED / 94 PARTIAL / 135 UNREAD / 4 gitlink — неизменённый исторический snapshot. Новых запусков Reg и CI нет, target Windows и runner NOT VERIFIED. Различать статические наблюдения, независимые пробы, метаданные и собственно испытания; исходники и ветки разработки не менялись.
+
+## Дополнение DR06: полный инвентарь (2026-12-08)
+[SOURCE_INVENTORY.md](SOURCE_INVENTORY.md), [full_source_inventory.csv](full_source_inventory.csv). Все 322 blobs пересчитаны и сверены с Git SHA, 55 873 физических строки (45 799 C++). 134 недостающих значения и 188 ранее записанных проверены. Исходный coverage.csv сохранён; автоматическая обработка не повышает статус review. 53 ID и verdict INSUFFICIENT EVIDENCE без изменений. Новый CI и сборки NOT RUN.
