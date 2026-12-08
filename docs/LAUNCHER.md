@@ -30,8 +30,8 @@ can create named profiles. Names are restricted to ASCII letters, digits,
 underscore and dash for safe cross-platform filenames.
 
 Each launch writes data/sessions/<timestamp>:
-- session.json (RTSP authentication redacted)
-- stdout.log and stderr.log (complete child output)
+- session.json (URL userinfo, query and fragment redacted; host and path remain visible)
+- stdout.log and stderr.log (complete child output; may contain credentials or other sensitive data, review before sharing)
 - logs/frame_timing_*.csv (the existing timing trace, inside session cwd)
 - screenshots/ (when screenshots are requested)
 

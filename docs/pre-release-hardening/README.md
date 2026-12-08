@@ -81,3 +81,11 @@ or security against concurrent hostile mutation of the parent directory. Applica
 GUI, caller behavior, Windows, CI and runner: NOT RUN. REG-050 implementation addressed for
 local text replacement; integration verification remains open. No protocol, recorder,
 replay, or legacy implementation changed.
+
+## H03 — REG-051: URL confidentiality in the local manifest
+
+The display-only redaction helper now masks the entire userinfo, query and fragment, including unknown parameter names. Empty inputs remain empty; some clearly malformed strings are suppressed. Host and path remain visible; secrets embedded there are not covered. This helper does not parse connection settings or alter the original URL. The local manifest still calls the same public redaction wrapper. The launcher documentation now describes the actual scope rather than broadly promising authentication redaction.
+
+Independent C++17 probe of the actual helper: 26 exact string cases and 1,000 generated query/fragment cases passed under NDEBUG. AddressSanitizer and UndefinedBehaviorSanitizer also passed with leak detection disabled (LeakSanitizer could not start under the execution environment). No actual credentials, network requests, or application execution. [Probe](url_redaction_probe.cpp).
+
+REG-051: implementation addressed as scoped; actual manifest generation and Windows not tested. REG-018 (raw child logs) is separate and remains open. No legacy implementation, protocol, recorder, replay, or connection behavior changed. Build, CI and runner NOT RUN.

@@ -1,5 +1,6 @@
 #include "launcher/LauncherConfig.hpp"
 #include "launcher/LocalTextFile.hpp"
+#include "launcher/UrlRedaction.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -407,15 +408,7 @@ std::filesystem::path newSessionDirectory() {
 }
 
 std::string redactCredentials(const std::string& url) {
-    const auto scheme = url.find("://");
-    if (scheme == std::string::npos) return url;
-    const auto begin = scheme + 3;
-    const auto authorityEnd = url.find_first_of("/?#", begin);
-    const auto at = url.find('@', begin);
-    if (at == std::string::npos || (authorityEnd != std::string::npos && at > authorityEnd)) {
-        return url;
-    }
-    return url.substr(0, begin) + "***@" + url.substr(at + 1);
+    return detail::redactUrlForDisplay(url);
 }
 
 void saveSessionManifest(
