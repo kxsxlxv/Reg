@@ -57,7 +57,7 @@ implot,,,9,EXCLUDED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,09e2ba71766e25d8805
 integrations/unigine/CMakeLists.txt,1534,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ae9d914dc58d4a19ab027ae4417a885c7d5a140e,
 integrations/unigine/RegRtspFrameIdentityBridge.hpp,6193,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,62054a09b7fab871e67735c19c36b46022f3f36d,
 netimgui,,,9,EXCLUDED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,836f296ae9a5aea48785c6e79a304513fa518a9f,Dependency implementation excluded; pinned integration/API audit pending
-scripts/linux/reg-launcher.desktop,241,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a5f2d7bed08982a881afbf935ecfa6baf5c94fab,
+scripts/linux/reg-launcher.desktop,241,7,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a5f2d7bed08982a881afbf935ecfa6baf5c94fab,"Stage 10: full generic interface, desktop metadata or test text inspected"
 scripts/windows/bootstrap-ucrt64.ps1,949,36,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4e04692ea29c0779b466b71ffd09466f911ba683,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
 scripts/windows/bootstrap-ucrt64.sh,2909,79,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,82907a4e296ee2490eee8b121565c66f45981ed8,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
 scripts/windows/build-netimgui.ps1,3715,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,7e19f7ec840350e47e59ae9a95ea790460a103e2,
@@ -93,24 +93,24 @@ src/diagnostics/stats/README.md,9557,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841
 src/diagnostics/stats/Statistics.hpp,26654,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,76de763278ac6d7942e518f72f869f7928fea1af,
 src/jetson/MetadataBridge.cpp,1367,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a0f9417f2b3ff4f244ed342377afefc4a4accef6,
 src/jetson/MetadataBridge.hpp,2145,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,e363cafdda3717128939f886d180379e84539dd5,
-src/launcher/LauncherConfig.cpp,16694,436,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,404ed46c91fc15c0506e82c0abf1e7b21f09b928,Full read; stage 9 config validity/credential redaction/persistence cross-check; REG-007
+src/launcher/LauncherConfig.cpp,16694,436,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,404ed46c91fc15c0506e82c0abf1e7b21f09b928,"Stage 10: targeted generic test isolation, confidentiality or truthful file-status evidence; other contracts not signed off"
 src/launcher/LauncherConfig.hpp,2029,62,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,68048a69ae5cd49556787dc197d0353a9a70eedf,Full read; stage 9 CLI/profile cross-check pending
 src/launcher/LauncherDisplay.cpp,5338,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,2c9bcb5d1e7c394ee7f0a3e000484f402d344117,
-src/launcher/LauncherDisplay.hpp,491,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,cb16bef58e77e5fc0d4b1c283a1ac974d11a4ade,
-src/launcher/LauncherLayout.hpp,777,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5ec3bcac7da2d22cca90caebe0e1ba49ab7ad0d5,
+src/launcher/LauncherDisplay.hpp,491,19,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,cb16bef58e77e5fc0d4b1c283a1ac974d11a4ade,"Stage 10: full generic interface, desktop metadata or test text inspected"
+src/launcher/LauncherLayout.hpp,777,22,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5ec3bcac7da2d22cca90caebe0e1ba49ab7ad0d5,"Stage 10: full generic interface, desktop metadata or test text inspected"
 src/launcher/ProcessManager.cpp,8579,269,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ae6f8d40c6dd919297a798abc078d89da8cbeae6,"Stage 3 batch 1: Read 123–213 stdout/stderr process redirection, outputFile grep; REG-018; full launcher stage 9."
 src/launcher/ProcessManager.hpp,897,42,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,431435d03181e9cffff1c32bd259030d59ff252b,Full interface read; implementation/cancellation stage 9
 src/launcher/UpdateManager.cpp,19566,474,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,76fe9b41665ec4374c4e16826a23e0810667cbd6,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
 src/launcher/UpdateManager.hpp,1502,61,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,dd43e6cd0915713c37a5589bba7cfaa3c4fa35e7,Full interface read; worker and trust implementation stage 9
-src/launcher/UpdateReleaseSelection.hpp,2670,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,393af3847115164cbd35b54dd9431bbba687140b,
-src/launcher/UpdateShared.cpp,5454,146,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,981ac8989f0bd58731edbe80eb6d88149830a928,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
-src/launcher/UpdateShared.hpp,683,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,090b1db6fa7a74320d9a11fc8c6f1ccc6eb9fb61,
+src/launcher/UpdateReleaseSelection.hpp,2670,75,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,393af3847115164cbd35b54dd9431bbba687140b,"Stage 10: full generic interface, desktop metadata or test text inspected"
+src/launcher/UpdateShared.cpp,5454,146,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,981ac8989f0bd58731edbe80eb6d88149830a928,"Stage 10: targeted generic test isolation, confidentiality or truthful file-status evidence; other contracts not signed off"
+src/launcher/UpdateShared.hpp,683,19,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,090b1db6fa7a74320d9a11fc8c6f1ccc6eb9fb61,"Stage 10: full generic interface, desktop metadata or test text inspected"
 src/launcher/VtrLauncherControls.hpp,957,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4a83b4ec014ba8eecc9c350da1c4120d6c825b79,
-src/launcher/WindowIdentity.hpp,3477,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4faef24b51e023b576e1c56b7b100e4e39fa258c,
+src/launcher/WindowIdentity.hpp,3477,94,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,4faef24b51e023b576e1c56b7b100e4e39fa258c,"Stage 10: full generic interface, desktop metadata or test text inspected"
 src/launcher/WindowTiling.cpp,8034,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,dfe1fc696d9178537ec4e836bb0abeaf01dc5ede,
-src/launcher/WindowTiling.hpp,946,,9,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1539c33fbde9fd539bf7e8f5fb97fe654fad7205,
+src/launcher/WindowTiling.hpp,946,33,9,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1539c33fbde9fd539bf7e8f5fb97fe654fad7205,"Stage 10: full generic interface, desktop metadata or test text inspected"
 src/launcher/main.cpp,56634,1303,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ee8d272b09244dfc17bf6842c32527360ca8e017,"Full 1–1303 read; stage 9 UI/process/update cross-check pending; REG-007,008"
-src/launcher/updater_main.cpp,9036,251,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d9d381b7119152dc2c0cb5646d4d29dec3d23f2c,"Stage 9: targeted generic provenance, privacy, update trust or CI evidence; other contracts not signed off"
+src/launcher/updater_main.cpp,9036,251,9,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,d9d381b7119152dc2c0cb5646d4d29dec3d23f2c,"Stage 10: targeted generic test isolation, confidentiality or truthful file-status evidence; other contracts not signed off"
 src/main.cpp,94650,2065,2,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ce79b156154fa92b7192717e7f0a2086ac59fac5,"Stage 2 batch 2: Full read 1–2065 (batches 1/2); orchestration stage complete; REG-003–005,011–012,014–016. Deeper GPU, transport, metrics, recording passes still due."
 src/media/CameraImuDedup.hpp,3429,,5,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,c63cd361e96e95d34619cc692fb66f39f13b3629,
 src/media/CompressedVideoPacket.cpp,1499,62,3,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f88e5d47c90c2ac936d973b4c19be33c11f1d1e8,"Stage 3 batch 1: Full read; ownership, shared references, REG-010; recorder stage 8 consumer cross-check."
@@ -296,9 +296,9 @@ tests/jetson-vtr-contract/source/vtr/ScenePrimitives.hpp,1298,,10,UNREAD,41a1b2d
 tests/jetson-vtr-contract/source/vtr/Sender.hpp,2248,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,ec4494c5162b4d3b8006f5c986e06b2195ede497,
 tests/jetson-vtr-contract/tests/vtrSenderTest.cpp,6686,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5a5fafbf79c64114d2d5181026968d2bb606df9b,
 tests/jetson_metadata_bridge_tests.cpp,8656,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a4d3b1a89b81a54c73a2023990f10551f6f287a8,
-tests/launcher_config_tests.cpp,6327,134,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5c1748458d657d74a8555fda842f3f1204a76e5d,Full read; primary test audit stage 10; roundtrip/migration/monitor/redaction
-tests/launcher_layout_tests.cpp,930,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a6b9b0bab8d9fc5420684a7332c0b0b010d7f751,
-tests/launcher_process_tests.cpp,2761,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,2f0719dbee02f1cfbc5074465433adc081b1f2af,
+tests/launcher_config_tests.cpp,6327,134,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5c1748458d657d74a8555fda842f3f1204a76e5d,"Stage 10: targeted generic test isolation, confidentiality or truthful file-status evidence; other contracts not signed off"
+tests/launcher_layout_tests.cpp,930,21,10,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,a6b9b0bab8d9fc5420684a7332c0b0b010d7f751,"Stage 10: full generic interface, desktop metadata or test text inspected"
+tests/launcher_process_tests.cpp,2761,84,10,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,2f0719dbee02f1cfbc5074465433adc081b1f2af,"Stage 10: full generic interface, desktop metadata or test text inspected"
 tests/metadata_sender_tests.cpp,4592,200,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,cf92649ebfd8a146b6e30d9ad3925f9989c7ba89,Stage 5: targeted general parser/input boundary evidence; no protocol/operational semantics sign-off
 tests/overlay_model_tests.cpp,12070,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,8583effd65bd4a4e93c9825a006f3dffaddf9398,
 tests/reconnect_render_contract_tests.cpp,2163,77,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5f6dedfc8ab9b0b5888a2aee544b64ba0b3c129d,Stage 3 batch 1: Full read; IoDeadline boundary and overlay order only; no actual reconnect/FFmpeg fault injection; stage 10.
@@ -306,8 +306,8 @@ tests/replay_foundation_tests.cpp,4341,185,10,PARTIAL,41a1b2dfc223b19dd54c025aa9
 tests/source_frame_identity_injector_tests.cpp,11241,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,572ea762feee809381d46a68400d7d1f4773182a,
 tests/telemetry_keyboard_routing_tests.cpp,2228,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,669ec3952452f4a49dc02f38792bbad946ad1fe4,
 tests/telemetry_model_tests.cpp,10709,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,deb9905161657678939e88be6c4c7198c19ee693,
-tests/update_protocol_tests.cpp,1700,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,814ef1d5eedc2c2fe1b389443d37aacbd963bdd8,
-tests/update_release_selection_tests.cpp,2400,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b1be7b33ff45b242efa7852d59f27ae102deeff2,
+tests/update_protocol_tests.cpp,1700,42,10,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,814ef1d5eedc2c2fe1b389443d37aacbd963bdd8,"Stage 10: full generic interface, desktop metadata or test text inspected"
+tests/update_release_selection_tests.cpp,2400,64,10,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,b1be7b33ff45b242efa7852d59f27ae102deeff2,"Stage 10: full generic interface, desktop metadata or test text inspected"
 tests/vtr_box_geometry_tests.cpp,9067,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,46837360df5d2c1e9ed770085927f8ab7da1ece2,
 tests/vtr_catalog_tests.cpp,11483,202,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,58a7b6c4423b13c909bfb6299f3a47af12c3c69f,"Stage 6: targeted generic local persistence, UI resource, privacy or test evidence; no application-specific visual/network sign-off"
 tests/vtr_journal_tests.cpp,4033,55,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,fcbb71120a797bb2ed4aadbfc8034efc7e25d68f,"Stage 8: targeted local archive preservation, privacy policy and source-only test evidence; other contracts not signed off"
@@ -317,7 +317,7 @@ tests/vtr_scene_tests.cpp,4589,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d
 tests/vtr_vulkan_snapshot.cpp,16378,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5130a4517e25f126aa2e7707c80e967500122e1f,
 tests/vtr_wire_tests.cpp,14276,200,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,9d009abcdf6b3c25dce29859366f12051a8b0af7,Full read; stage 5/10 cross-check pending
 tests/vulkan_error_tests.cpp,2373,102,10,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,eac1f699d17f0fd32e5c973c6f10ccd8c656bf29,Stage 4: read complete text; general API/ownership and file integrity only
-tests/window_identity_tests.cpp,3249,,10,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3b9cd3ce32866d7326afcad2d5409dcc446c0745,
+tests/window_identity_tests.cpp,3249,71,10,PARTIAL,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,3b9cd3ce32866d7326afcad2d5409dcc446c0745,"Stage 10: targeted generic test isolation, confidentiality or truthful file-status evidence; other contracts not signed off"
 tools/diagnostic_scenarios/README.md,7156,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f9690a9fb409a8b735af34ec1ae1cc7a778053bd,
 tools/diagnostic_scenarios/__init__.py,187,,7,UNREAD,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f75bdc4ee93874ddba185d676a930ac070c950eb,
 tools/diagnostic_scenarios/__main__.py,1733,42,7,REVIEWED,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,47752a4a0710d3657fbb6944bb9a576d67297549,Stage 7: full interface/CLI text inspected

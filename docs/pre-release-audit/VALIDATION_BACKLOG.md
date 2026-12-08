@@ -68,3 +68,7 @@
 |REG-044|Review effective CI token roles and publication separation|Least privilege documented; NOT VERIFIED|
 |REG-045|Review local asset content provenance against pinned source|Asset identity verified by contents; NOT VERIFIED|
 |REG-046|Independent portable-package dependency inventory|No unverified claim of dependency completeness; NOT VERIFIED|
+
+|REG-047|Independent neutral test-fixture ownership review|No deletion or write to non-owned paths; NOT RUN|
+|REG-048|Inspect local secret-bearing temporary-file permission policy using nonsecret dummy data|Confidentiality scope and permissions documented; NOT VERIFIED|
+|REG-049|Review generic installation failure reporting and file preservation evidence|Reported restoration outcome distinguishable from unknown; NOT VERIFIED|
