@@ -84,3 +84,6 @@ REG-042: метаданные 10 опубликованных релизов п�
 
 ## Дополнение DR04
 REG-018 — статическая повторная проверка без реальных журналов, NOT RUN. REG-051 — чистая строковая функция проверена на фиктивных данных, фактический manifest с секретами NOT RUN. REG-052 — статическое подтверждение, GUI/коллизия реального профиля NOT RUN. Положительные проверки имени отдельно в [DR04](deep_review_04.md).
+
+## Дополнение DR05
+REG-053: direct default branch metadata and exact README verified; documentation presentation only, no changes. 42 Markdown files hashed, 39 relative inline links resolved, no broken paths in that bounded scan. Semantic review and application UI NOT RUN. [DR05](deep_review_05.md).

@@ -334,3 +334,8 @@ Create handler uses the same replacing save routine as the regular Save action, 
 
 ## Дополнение DR04
 REG-018 статически перепроверена с положительной границей manifest userinfo и прав локального файла; реальных секретов не исследовали. REG-051/052 — новые ID. [Доказательства](deep_review_04.md).
+
+## REG-053 — публичная первая страница проекта не представляет разработанный проект (DR05)
+P3 | confidence high | observed repository metadata and immutable commit snapshot | portfolio/documentation.
+Location: [README на проверенном master](https://github.com/kxsxlxv/Reg/blob/efbd18996d4d04a58ed64722d1195a5a3db210b1/README.md), [README базы:44–46](https://github.com/kxsxlxv/Reg/blob/41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f/README.md#L44-L46).
+Public GitHub default branch master contains 2 ordinary blobs, README is one line. The baseline README has a substantive index and explicitly notes the scaffold status of master, invisible to default landing-page visitors. This is a portfolio presentation gap, not runtime defect. [DR05](deep_review_05.md). No repository metadata, source or default branch changed.
