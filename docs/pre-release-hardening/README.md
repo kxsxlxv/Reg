@@ -89,3 +89,24 @@ The display-only redaction helper now masks the entire userinfo, query and fragm
 Independent C++17 probe of the actual helper: 26 exact string cases and 1,000 generated query/fragment cases passed under NDEBUG. AddressSanitizer and UndefinedBehaviorSanitizer also passed with leak detection disabled (LeakSanitizer could not start under the execution environment). No actual credentials, network requests, or application execution. [Probe](url_redaction_probe.cpp).
 
 REG-051: implementation addressed as scoped; actual manifest generation and Windows not tested. REG-018 (raw child logs) is separate and remains open. No legacy implementation, protocol, recorder, replay, or connection behavior changed. Build, CI and runner NOT RUN.
+
+## H04 — REG-052: prevent ordinary UI profile-name collisions
+
+Owner clarification: confidentiality hardening is not a pre-release requirement for this
+local research project. REG-018 and REG-048 remain recorded but deferred; H03 is retained
+without making it an acceptance condition. Do not spend this pass expanding privacy work.
+
+The Create action now checks that the requested profile path does not already exist before
+committing edited fields or calling the ordinary save routine. The check treats dangling
+symlinks and directories as occupied and rejects them too; the existing UI exception handler
+reports the collision. The ordinary Save action is unchanged. No profile schema or setting
+interpretation changed.
+
+Independent C++17 probe of the exact filesystem predicate, on disposable paths: absent path,
+absent parent, occupied file, occupied directory and dangling symlink all behaved as expected.
+The existing file contents and symlink were preserved. [Probe](profile_name_collision_probe.cpp).
+
+REG-052: PARTIAL — ordinary single-instance UI collision guard implemented. A separate
+check followed by a write is not an atomic no-replace operation under concurrent writers;
+the full application, GUI and Windows have not been tested. No target CI or runner run.
+No legacy implementation was removed in this change.

@@ -253,8 +253,12 @@ struct Ui {
     }
 
     void createProfile() {
-        commitEdits();
         const std::string name(newName.data());
+        const auto path = reg::launcher::profilePath(name);
+        if (fs::symlink_status(path).type() != fs::file_type::not_found) {
+            throw std::runtime_error("Профиль с таким именем уже существует");
+        }
+        commitEdits();
         reg::launcher::saveProfile(name, profile);
         profileNames = reg::launcher::listProfiles();
         selectProfile(name);
