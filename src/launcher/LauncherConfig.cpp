@@ -259,6 +259,8 @@ void setLastSelectedProfile(const std::string& name) {
     std::ofstream out(dataDirectory() / "last-profile.txt", std::ios::trunc);
     if (!out) throw std::runtime_error("Cannot store selected profile");
     out << name << '\n';
+    out.close();
+    if (!out) throw std::runtime_error("Cannot store selected profile");
 }
 
 Profile loadProfile(const std::string& name) {
