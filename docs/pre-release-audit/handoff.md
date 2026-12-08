@@ -49,3 +49,6 @@ Stage 10 limited final reconciliation complete. Full audit incomplete. Verdict I
 
 ## Checkpoint DR02 (2026-12-08)
 [Отчёт DR02](deep_review_02.md), [ledger](deep_review_ledger.csv). 5 предыдущих ID перепроверено, 1 новая P3 (REG-050). Текущее накопительное число 50 (0/3/31/16), исходный YAML остаётся историческим. 9 предыдущих ID перепроверены в DR01–DR02. Локальные эксперименты обычного C++ assert/fixture и close failure, не исполнение Reg. Windows NOT RUN, runner NOT VERIFIED. Следующее — нейтральная provenance/сохранность файлов; не считать частичные диапазоны прочтением всего файла. Исходники и CI не изменялись.
+
+## Checkpoint DR03 (2026-12-08)
+[Пакет DR03](deep_review_03.md), [метаданные релизов](deep_review_03_release_metadata.csv), [ledger](deep_review_ledger.csv). 5 прежних ID повторно проверены (REG-042–046), 14 суммарно. 50 находок (0/3/31/16). REG-042 дополнена live metadata; архив исторического CI до 2026-12-10T14:46:51Z, API digest совпадает с сохранённым stage_09. Не выдавать это за повторную проверку ZIP. Исходники/CI неизменны, новый CI и Windows NOT RUN, runner NOT VERIFIED. Следующее — общие вопросы приватности и согласованности пользовательских файлов; точные диапазоны и границы доказательств обязательны.
