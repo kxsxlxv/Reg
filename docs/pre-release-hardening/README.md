@@ -131,3 +131,46 @@ uniquely named fixture directory. No reuse or cleanup of old directories is atte
 
 REG-047: fixture isolation implemented; actual project tests and Windows integration
 remain unverified. No project build, CI, runner, or operational checks performed.
+
+## H06 — grouped local profile data-integrity work
+
+Owner requested grouped changes rather than one small fix per turn. Scope remains local
+user-file integrity and truthful documentation; confidentiality work is deferred.
+
+### REG-052 — no-overwrite publication
+
+H04's UI path check remains for a friendly collision message. In addition, the Create action
+now explicitly requests CreateNew instead of the ordinary replacing Save action. The existing
+profile schema, validation and JSON formatting are unchanged. The new local file helper writes
+a fully checked temporary file on the same filesystem and publishes it using a no-replace hard
+link. If the destination already exists or links are unsupported, it fails without a replacing
+fallback. Ordinary Save retains its original behavior. A hard-link-capable filesystem is required
+for this new path; no claim of Windows validation or crash durability. The implementation uses
+only ordinary filesystem operations on local user files.
+
+### REG-007 — avoid changing the active profile name on failed load
+
+The selection handler now loads the candidate and persists the new selection name before
+changing active in-memory state. The old name, profile and input buffers remain unchanged if
+loading or selection-state writing fails. A compile-time assertion guards the nonthrowing move
+assignment of the profile at commit. This addresses the erroneous name/content pairing in the
+idle UI; startup recovery from an invalid profile is not implemented. GUI behavior NOT RUN.
+
+### Evidence
+
+- Exact standalone new-file helper: create, collision with a file/directory/dangling symlink,
+  controlled create/replace write failure, old content retained, cleanup, explicit replacement.
+- 40 rounds of eight competing writers under optimized NDEBUG build; exactly one published
+  file per name, all contents verified and no staging residue. Repeated under ASan/UBSan,
+  leak detection disabled: 80 total rounds / 640 competing attempts across both runs.
+- H02 previous replacement probe recompiled against the new helper and passed, including 50
+  concurrent replacements, failure preservation and staging cleanup.
+- Compile-only C++17 public header probe confirms no-throw state publication type and updated
+  save interface. This is not a full application build or GUI test.
+
+[File probe](profile_file_probe.cpp), [compile-only probe](api_shape_probe.cpp).
+REG-052: new-file publication implementation addressed; application integration unverified.
+REG-007: partial, idle UI name/content consistency only; startup and GUI verification open.
+REG-053: a link to this status is added to the branch README; public default branch still open.
+Application build, platform runner and end-to-end testing NOT RUN. No protocol, legacy,
+recorder, replay or processing behavior changed.

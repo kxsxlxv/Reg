@@ -47,7 +47,9 @@ std::vector<std::string> listProfiles();
 std::string lastSelectedProfile();
 void setLastSelectedProfile(const std::string& name);
 Profile loadProfile(const std::string& name);
-void saveProfile(const std::string& name, const Profile& profile);
+enum class ProfileWriteMode { ReplaceExisting, CreateNew };
+void saveProfile(const std::string& name, const Profile& profile,
+                 ProfileWriteMode mode = ProfileWriteMode::ReplaceExisting);
 std::string validate(const Profile& profile);
 std::vector<std::string> arguments(
     const Profile& profile,

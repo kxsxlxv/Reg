@@ -10,9 +10,11 @@
 
 namespace reg::launcher::detail {
 
-// Local preference text only. Do not use for crash-durable or secret storage.
-inline void replaceLocalTextFile(const std::filesystem::path& destination,
-                                 std::string_view text) {
+// Local user files; not a guarantee of crash durability or secret storage.
+enum class LocalTextWriteMode { Replace, CreateNew };
+
+inline void writeLocalTextFile(const std::filesystem::path& destination,
+                               std::string_view text, LocalTextWriteMode mode) {
     namespace fs = std::filesystem;
     const auto parent = destination.parent_path();
     if (!parent.empty()) {
@@ -59,7 +61,9 @@ inline void replaceLocalTextFile(const std::filesystem::path& destination,
         fs::perm_options::replace);
 #endif
 
-    std::ofstream out(staging.file, std::ios::out | std::ios::trunc);
+    auto flags = std::ios::out | std::ios::trunc;
+    if (mode == LocalTextWriteMode::CreateNew) flags |= std::ios::binary;
+    std::ofstream out(staging.file, flags);
     if (!out) throw std::runtime_error("Cannot open temporary local text file");
     out << text;
     out.close();
@@ -71,7 +75,23 @@ inline void replaceLocalTextFile(const std::filesystem::path& destination,
 #endif
 
     // Same filesystem; never remove the previous destination on error.
-    fs::rename(staging.file, destination);
+    if (mode == LocalTextWriteMode::CreateNew) {
+        // Link publication is no-replace. If unsupported or occupied, fail
+        // without falling back to a truncating or replacing write.
+        fs::create_hard_link(staging.file, destination);
+    } else {
+        fs::rename(staging.file, destination);
+    }
+}
+
+inline void replaceLocalTextFile(const std::filesystem::path& destination,
+                                 std::string_view text) {
+    writeLocalTextFile(destination, text, LocalTextWriteMode::Replace);
+}
+
+inline void createLocalTextFile(const std::filesystem::path& destination,
+                                std::string_view text) {
+    writeLocalTextFile(destination, text, LocalTextWriteMode::CreateNew);
 }
 
 } // namespace reg::launcher::detail

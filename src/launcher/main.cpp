@@ -31,6 +31,7 @@
 #include <cstdint>
 #include <cmath>
 #include <utility>
+#include <type_traits>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -231,12 +232,15 @@ struct Ui {
     }
 
     void selectProfile(const std::string& name) {
-        profileName = name;
-        profile = reg::launcher::loadProfile(profileName);
+        static_assert(std::is_nothrow_move_assignable_v<reg::launcher::Profile>);
+        std::string nextName = name;
+        auto nextProfile = reg::launcher::loadProfile(nextName);
+        reg::launcher::setLastSelectedProfile(nextName);
+        profileName.swap(nextName);
+        profile = std::move(nextProfile);
         copyTo(url, profile.rtspUrl);
         copyTo(bind, profile.metadataBind);
         copyTo(vtrCatalogPath, profile.vtrCatalog);
-        reg::launcher::setLastSelectedProfile(name);
         message.clear();
     }
 
@@ -259,7 +263,7 @@ struct Ui {
             throw std::runtime_error("Профиль с таким именем уже существует");
         }
         commitEdits();
-        reg::launcher::saveProfile(name, profile);
+        reg::launcher::saveProfile(name, profile, reg::launcher::ProfileWriteMode::CreateNew);
         profileNames = reg::launcher::listProfiles();
         selectProfile(name);
         newName.fill('\0');

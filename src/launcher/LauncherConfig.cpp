@@ -280,7 +280,7 @@ Profile loadProfile(const std::string& name) {
     return p;
 }
 
-void saveProfile(const std::string& name, const Profile& profile) {
+void saveProfile(const std::string& name, const Profile& profile, ProfileWriteMode mode) {
     // Allow an empty URL when configuring a profile; Start will require one.
     Profile candidate = profile;
     if (candidate.rtspUrl.empty()) {
@@ -290,7 +290,13 @@ void saveProfile(const std::string& name, const Profile& profile) {
     if (!error.empty()) {
         throw std::runtime_error(error);
     }
-    writeJson(profilePath(name), toJson(profile));
+    const auto path = profilePath(name);
+    if (mode == ProfileWriteMode::CreateNew) {
+        detail::createLocalTextFile(path,
+            toJson(profile).dump(2, ' ', false, json::error_handler_t::replace) + '\n');
+    } else {
+        writeJson(path, toJson(profile));
+    }
 }
 
 std::string validate(const Profile& p) {

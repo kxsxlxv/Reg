@@ -44,3 +44,7 @@ Current components in active development branches include a GUI Launcher, multi-
 ## Development branch note
 
 At the time of this update, GitHub's master branch contains only early repository scaffolding. Most of the implemented Reg application lives on active feature/integration branches. Confirm the intended base branch before building or merging changes. This documentation PR targets feat/netimgui-russian-detr. Source code is unchanged by this design update.
+
+## Pre-release review status
+
+The project is under active development. The [historical inspection reports](https://github.com/kxsxlxv/Reg/tree/0287493674987ae141b3874e30606223adf32d53/docs/pre-release-audit) and [current general software-quality fixes](docs/pre-release-hardening/README.md) are tracked separately. The [issue register](docs/pre-release-hardening/triage.csv) distinguishes implemented changes, deferred items, and unverified integration. This is a research portfolio project; these records do not constitute release readiness or certification.
