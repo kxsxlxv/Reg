@@ -54,3 +54,30 @@ No release published. No default or audit branch changes.
 The independent [stream probe](stream_probe.cpp) is supplied as an audit fixture, not a
 project build target. The Linux test requires a newly created disposable directory and
 the standard /dev/full device. It does not exercise project components.
+
+## H02 — REG-050: preserve the previous local selection file
+
+H02 supersedes the partial source fix in H01, but its original evidence stays historical.
+The local selection text is staged in an exclusively created temporary directory on the
+same filesystem, explicitly closed and checked, then renamed over the old file. On failure,
+there is no remove-and-retry of the destination. Cleanup only removes the owned staging
+file and directory, never recursively. POSIX staging and file permissions are restricted.
+Only the last-selected name is affected; no changes to the profile contents or interpretation.
+
+Independent Linux probe includes the actual standard-library-only helper with C++17,
+NDEBUG, warnings as errors and pthread support. Results:
+
+| Case | Result |
+|---|---|
+| New file and normal replacement | PASS |
+| Failed rename onto nonempty directory; sentinel intact | PASS |
+| Controlled write failure (RLIMIT_FSIZE); previous contents intact | PASS |
+| 50 concurrent replacements on two threads; final contents intact | PASS |
+| Staging cleanup after each case | PASS |
+
+[Probe source](local_text_file_probe.cpp). The probe is not part of the application build.
+Linux-only evidence. No guarantee of power-loss durability, Windows replacement behavior,
+or security against concurrent hostile mutation of the parent directory. Application build,
+GUI, caller behavior, Windows, CI and runner: NOT RUN. REG-050 implementation addressed for
+local text replacement; integration verification remains open. No protocol, recorder,
+replay, or legacy implementation changed.

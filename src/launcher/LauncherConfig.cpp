@@ -1,4 +1,5 @@
 #include "launcher/LauncherConfig.hpp"
+#include "launcher/LocalTextFile.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -255,12 +256,7 @@ std::string lastSelectedProfile() {
 
 void setLastSelectedProfile(const std::string& name) {
     checkName(name);
-    std::filesystem::create_directories(dataDirectory());
-    std::ofstream out(dataDirectory() / "last-profile.txt", std::ios::trunc);
-    if (!out) throw std::runtime_error("Cannot store selected profile");
-    out << name << '\n';
-    out.close();
-    if (!out) throw std::runtime_error("Cannot store selected profile");
+    detail::replaceLocalTextFile(dataDirectory() / "last-profile.txt", name + '\n');
 }
 
 Profile loadProfile(const std::string& name) {
