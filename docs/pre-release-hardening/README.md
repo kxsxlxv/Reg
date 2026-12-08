@@ -3,6 +3,24 @@
 Research/portfolio project, not certification. Baseline: `41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f`.
 Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree/0287493674987ae141b3874e30606223adf32d53/docs/pre-release-audit).
 
+## Current change status (H08)
+
+| Historical ID | Implemented scope | Remaining verification or limitation |
+|---|---|---|
+| REG-007 | Idle profile selection state consistency | Startup recovery and GUI not verified |
+| REG-023 | Checked BMP finalization | Direct output is not atomic; isolated writer tests passed |
+| REG-047 | Exclusive test fixture directories | Project integration not verified |
+| REG-050 | Checked local selection-file replacement | Application and Windows not verified |
+| REG-051 | Optional manifest redaction | Not an acceptance criterion |
+| REG-052 | No-replace publication on profile creation | Application and Windows not verified |
+| REG-053 | Branch README links to review records | Public default branch unchanged |
+| REG-034, REG-035 | Legacy-only acceptance excluded | Legacy implementation remains in source |
+| REG-018, REG-048 | Deferred | Owner does not require confidentiality hardening |
+
+The numbered entries below preserve the change history. The [triage table](triage.csv) is
+a scope overlay of the 53 historical findings, not a claim of full application review.
+Run the [independent Linux checks](run_local_checks.sh) for the narrow verified scope.
+
 ## Owner's scope decision (2026-12-08)
 
 Legacy compatibility (including CVM1) is not an acceptance requirement for this pre-release.
@@ -207,3 +225,27 @@ running the locally assembled verification tree. All temporary outputs were remo
 Actual JSON writer integration, Windows and application CI remain NOT RUN. No change to network,
 legacy protocol implementation, replay, recording, or processing behavior. Existing legacy and
 privacy deferrals remain unchanged.
+
+## H08 — REG-023: checked completion of generic BMP output
+
+The standalone BMP encoder previously checked writes but did not check final stream close.
+It now explicitly closes and checks that result before returning success. Header/pixel layout,
+input contracts and capture behavior are not changed. Direct truncating output remains; this
+is not an atomic replacement or a guarantee of persistence through power loss.
+
+The existing generic 2x2 BMP test uses the exclusive test fixture directory helper instead of
+an unowned timestamp path. Its format and byte assertions are unchanged. The new
+[completion probe](bmp_completion_probe.cpp) compiles only the actual standalone BMP writer
+with synthetic single-pixel arrays; it does not use any rendered, recorded or live data.
+
+Negative control: the SHA-matched parent writer returned success on /dev/full, causing the
+new probe to fail (exit 1). After the patch, both input orders reported the device failure,
+a controlled regular-file write failure and opening a directory were rejected, and both
+normal files had the expected size. The existing generic BMP test passed as well.
+
+The aggregate Linux script now runs these two isolated BMP checks with C++20 as well as
+the earlier seven C++17 probes and compile-only check. All ten checks passed in the locally
+assembled tree. The completion probe also passed ASan/UBSan with leak detection disabled.
+No full application, live capture,
+GUI, Windows, CI or runner exercise. REG-023's completion portion is implemented and
+verified in isolation; incomplete output after a failed direct write remains possible.

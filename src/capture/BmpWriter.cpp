@@ -216,6 +216,12 @@ void writeBmp32(
                 "Failed to write BMP pixel data");
         }
     }
+
+    stream.close();
+    if (!stream) {
+        throw std::runtime_error(
+            "Failed to finish writing BMP: " + path.string());
+    }
 }
 
 } // namespace reg::capture

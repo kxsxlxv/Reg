@@ -1,7 +1,7 @@
 #include "capture/BmpWriter.hpp"
+#include "TestTempDir.hpp"
 
 #include <array>
-#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
@@ -38,15 +38,8 @@ std::uint32_t readLe32(
 }
 
 void bmpHeaderAndChannelOrderAreStable() {
-    const auto unique =
-        std::to_string(
-            std::chrono::steady_clock::now()
-                .time_since_epoch()
-                .count());
-
-    const auto path =
-        std::filesystem::temp_directory_path() /
-        ("reg_bmp_test_" + unique + ".bmp");
+    const reg::test::TestTempDir fixture("reg_bmp_test");
+    const auto path = fixture.path() / "image.bmp";
 
     // Top row: red, green. Bottom row: blue, white. Input is RGBA.
     constexpr std::array<std::uint8_t, 16>
@@ -57,7 +50,7 @@ void bmpHeaderAndChannelOrderAreStable() {
             255, 255, 255, 255,
         };
 
-    try {
+    {
         reg::capture::writeBmp32(
             path,
             2,
@@ -120,12 +113,7 @@ void bmpHeaderAndChannelOrderAreStable() {
                 bytes[64] == 255 &&
                 bytes[65] == 255,
             "BMP top-row conversion mismatch");
-    } catch (...) {
-        std::filesystem::remove(path);
-        throw;
     }
-
-    std::filesystem::remove(path);
 }
 
 } // namespace

@@ -33,4 +33,15 @@ for probe in "${probes[@]}"; do
 done
 printf '\n== api_shape_probe (compile only) ==\n'
 "$compiler" "${flags[@]}" -fsyntax-only "$doc/api_shape_probe.cpp"
-printf '\n%s\n' 'PASS: seven independent probes and one compile-only check'
+printf '\n== BMP writer regression (synthetic pixels only) ==\n'
+bmp_flags=(-std=c++20 -O2 -DNDEBUG -Wall -Wextra -Werror -pedantic
+           -I "$root/src" -I "$root/tests")
+"$compiler" "${bmp_flags[@]}" "$root/src/capture/BmpWriter.cpp" \
+    "$root/tests/bmp_writer_tests.cpp" -o "$work/bmp_writer_tests"
+mkdir -- "$work/bmp-test.data"
+TMPDIR="$work/bmp-test.data" "$work/bmp_writer_tests"
+"$compiler" "${bmp_flags[@]}" "$root/src/capture/BmpWriter.cpp" \
+    "$doc/bmp_completion_probe.cpp" -o "$work/bmp_completion_probe"
+mkdir -- "$work/bmp-completion.data"
+"$work/bmp_completion_probe" "$work/bmp-completion.data"
+printf '\n%s\n' 'PASS: seven independent probes, one compile-only check, and two isolated BMP tests'
