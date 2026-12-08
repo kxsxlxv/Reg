@@ -110,3 +110,24 @@ REG-052: PARTIAL — ordinary single-instance UI collision guard implemented. A 
 check followed by a write is not an atomic no-replace operation under concurrent writers;
 the full application, GUI and Windows have not been tested. No target CI or runner run.
 No legacy implementation was removed in this change.
+
+## H05 — REG-047: independent temporary directories for test fixtures
+
+The three historical tests named in REG-047 previously used fixed temporary names.
+Their fixture setup now uses a shared standard-library-only RAII directory owner: a
+random candidate becomes owned only after successful exclusive directory creation.
+Existing candidates are not removed or reused. Cleanup targets only the directory
+acquired by the current fixture, on normal return and ordinary exception unwinding.
+The profile fixture also checks the result of the environment redirection before
+writing any settings. No application implementation or test semantics changed.
+
+Independent Linux probe of the exact new helper, C++17 with NDEBUG and warnings as errors:
+ordinary nested cleanup, exception cleanup, failed acquisition on a non-directory parent,
+200 parallel acquisitions per run, existing fixed-path sentinel untouched. Four earlier
+runs of the parallel/cleanup checks and one final expanded run all passed (1,000 acquisitions
+in total). [Probe](temp_dir_probe.cpp). The helper is not a hardened sandbox against
+hostile concurrent mutation of the temp parent; abrupt process termination can leave a
+uniquely named fixture directory. No reuse or cleanup of old directories is attempted.
+
+REG-047: fixture isolation implemented; actual project tests and Windows integration
+remain unverified. No project build, CI, runner, or operational checks performed.

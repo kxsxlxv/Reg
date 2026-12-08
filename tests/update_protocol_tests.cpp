@@ -1,4 +1,5 @@
 #include "launcher/UpdateShared.hpp"
+#include "TestTempDir.hpp"
 
 #include <cassert>
 #include <filesystem>
@@ -28,8 +29,8 @@ int main() {
         assert(!validManagedPath(candidate));
     }
 
-    const auto dir = std::filesystem::temp_directory_path() / "launcher-sha-test";
-    std::filesystem::create_directories(dir);
+    const reg::test::TestTempDir fixture("launcher-sha-test");
+    const auto& dir = fixture.path();
     const auto file = dir / "test.txt";
     {
         std::ofstream out(file, std::ios::binary | std::ios::trunc);
@@ -37,6 +38,4 @@ int main() {
     }
     assert(reg::launcher::sha256File(file) ==
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
-    std::filesystem::remove(file);
-    std::filesystem::remove(dir);
 }

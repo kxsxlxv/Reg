@@ -1,4 +1,5 @@
 #include "launcher/LauncherConfig.hpp"
+#include "TestTempDir.hpp"
 #include "platform/DisplayRouting.hpp"
 #include <algorithm>
 #include <cassert>
@@ -13,13 +14,16 @@
 int main() {
     namespace fs = std::filesystem;
     using namespace reg::launcher;
-    const auto root = fs::temp_directory_path() / "reg-launcher-test-profile";
-    fs::remove_all(root);
-    fs::create_directories(root);
+    const reg::test::TestTempDir fixture("reg-launcher-test-profile");
+    const auto& root = fixture.path();
 #ifdef _WIN32
-    _putenv_s("LOCALAPPDATA", root.string().c_str());
+    if (_putenv_s("LOCALAPPDATA", root.string().c_str()) != 0) {
+        throw std::runtime_error("Cannot redirect test data directory");
+    }
 #else
-    setenv("XDG_DATA_HOME", root.string().c_str(), 1);
+    if (setenv("XDG_DATA_HOME", root.c_str(), 1) != 0) {
+        throw std::runtime_error("Cannot redirect test data directory");
+    }
 #endif
     // Placement must avoid a Jetson-owned monitor during hot-plug.
     using reg::platform::selectUsableDisplay;
@@ -129,6 +133,5 @@ int main() {
     profile.netImguiPort = 8899;
     profile.reconnectMaxMs = 10;
     assert(!validate(profile).empty());
-    fs::remove_all(root);
     std::cout << "launcher config tests passed\n";
 }

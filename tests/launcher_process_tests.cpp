@@ -1,4 +1,5 @@
 #include "launcher/ProcessManager.hpp"
+#include "TestTempDir.hpp"
 
 #include <cassert>
 #include <chrono>
@@ -25,10 +26,8 @@ int main(int argc, char** argv) {
 
     namespace fs = std::filesystem;
     using reg::launcher::ProcessManager;
-    const auto directory = fs::temp_directory_path() / "reg-launcher-process-test";
-    std::error_code ignored;
-    fs::remove_all(directory, ignored);
-    fs::create_directories(directory);
+    const reg::test::TestTempDir fixture("reg-launcher-process-test");
+    const auto& directory = fixture.path();
 
 #ifdef _WIN32
     std::wstring path(32768, L'\0');
@@ -80,5 +79,4 @@ int main(int argc, char** argv) {
     }
     assert(stdoutText.find("launcher-stdout") != std::string::npos);
     assert(stderrText.find("launcher-stderr") != std::string::npos);
-    fs::remove_all(directory);
 }
