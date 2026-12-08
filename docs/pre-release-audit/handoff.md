@@ -58,3 +58,6 @@ Stage 10 limited final reconciliation complete. Full audit incomplete. Verdict I
 
 ## Checkpoint DR05 (2026-12-08)
 [Отчёт DR05](deep_review_05.md), [inventory](deep_review_05_doc_inventory.csv), [links](deep_review_05_links.csv). REG-053 P3 новая документарная находка. Сумма 53 (0/3/32/18), 15 прежних ID перепроверены, 4 новых в DR01–05. 42/42 документарных SHA совпали; 39/39 ограниченно обнаруженных относительных ссылок существуют. Историческое coverage.csv не меняется. Следующая точка — цельный приоритетный обзор результатов для владельца, отдельно отметить непроверенные области и границы работы. Исходники, default branch и CI неизменны.
+
+## Итоговая контрольная точка DR-SUMMARY (2026-12-08)
+[DEEP_REVIEW_SUMMARY.md](DEEP_REVIEW_SUMMARY.md) и [deep_review_evidence.csv](deep_review_evidence.csv). Ограниченный повторный проход DR01–DR05 закрыт. Полный исходный code review не выполнен: INSUFFICIENT EVIDENCE. 53 уникальных записей (0/3/32/18), из 49 первоначальных повторно проверено 15, 4 новые. 93 REVIEWED / 94 PARTIAL / 135 UNREAD / 4 gitlink — неизменённый исторический snapshot. Новых запусков Reg и CI нет, target Windows и runner NOT VERIFIED. Различать статические наблюдения, независимые пробы, метаданные и собственно испытания; исходники и ветки разработки не менялись.

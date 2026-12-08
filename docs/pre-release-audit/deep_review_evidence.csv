@@ -1,0 +1,20 @@
+id,severity,title,batch,new_to_deep_review,evidence_category,project_end_to_end_test,report
+REG-041,P2,packaging output directory removal lacks user-data ownership check,DR01,NO,DUMMY_DIRECT,NOT_RUN,deep_review_01.md
+REG-048,P2,secret-bearing profile temporary file precedes restrictive Linux permissions,DR01,NO,GENERIC_EXPERIMENT,NOT_RUN,deep_review_01.md
+REG-047,P3,several launcher tests assume ownership of fixed temporary paths,DR01,NO,STATIC_ONLY,NOT_RUN,deep_review_01.md
+REG-030,P2,user preferences replacement can discard last valid file,DR01,NO,STATIC_ONLY,NOT_RUN,deep_review_01.md
+REG-007,P2,Launcher profile loading not failure-atomic or recoverable,DR02,NO,STATIC_ONLY,NOT_RUN,deep_review_02.md
+REG-031,P2,failed preference save is recorded as completed,DR02,NO,STATIC_ONLY,NOT_RUN,deep_review_02.md
+REG-032,P2,user preferences load is not failure-atomic,DR02,NO,STATIC_ONLY,NOT_RUN,deep_review_02.md
+REG-034,P2,configuration test assertions can be compiled out,DR02,NO,GENERIC_EXPERIMENT,NOT_RUN,deep_review_02.md
+REG-035,P3,test mutates an existing workspace configuration,DR02,NO,GENERIC_EXPERIMENT,NOT_RUN,deep_review_02.md
+REG-050,P3,не подтверждена запись последнего выбранного профиля (DR02),DR02,YES,GENERIC_EXPERIMENT,NOT_RUN,deep_review_02.md
+REG-042,P2,documentation promises immutable releases but publication permits asset replacement,DR03,NO,LIVE_METADATA,NOT_RUN,deep_review_03.md
+REG-043,P2,hosted dependency cache does not establish exact provenance,DR03,NO,STATIC_ONLY,NOT_RUN,deep_review_03.md
+REG-044,P3,hosted build and PR test job have unnecessary publication permission,DR03,NO,STATIC_ONLY,NOT_RUN,deep_review_03.md
+REG-045,P3,pinned font source is not verified by content,DR03,NO,GENERIC_EXPERIMENT,NOT_RUN,deep_review_03.md
+REG-046,P2,portable package success does not prove dependency closure,DR03,NO,STATIC_ONLY,NOT_RUN,deep_review_03.md
+REG-018,P2,RTSP URL credentials written verbatim into session logs,DR04,NO,STATIC_ONLY,NOT_RUN,deep_review_04.md
+REG-051,P3,маскирование URL не охватывает чувствительные значения query (DR04),DR04,YES,PURE_HELPER,NOT_RUN,deep_review_04.md
+REG-052,P2,создание именованного профиля может заменить существующий (DR04),DR04,YES,STATIC_ONLY,NOT_RUN,deep_review_04.md
+REG-053,P3,публичная первая страница проекта не представляет разработанный проект (DR05),DR05,YES,LIVE_METADATA,NOT_RUN,deep_review_05.md
