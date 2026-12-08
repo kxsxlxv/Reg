@@ -64,3 +64,6 @@ Stage 10 limited final reconciliation complete. Full audit incomplete. Verdict I
 
 ## Дополнение DR06: полный инвентарь (2026-12-08)
 [SOURCE_INVENTORY.md](SOURCE_INVENTORY.md), [full_source_inventory.csv](full_source_inventory.csv). Все 322 blobs пересчитаны и сверены с Git SHA, 55 873 физических строки (45 799 C++). 134 недостающих значения и 188 ранее записанных проверены. Исходный coverage.csv сохранён; автоматическая обработка не повышает статус review. 53 ID и verdict INSUFFICIENT EVIDENCE без изменений. Новый CI и сборки NOT RUN.
+
+## Дополнение DR07: целостность свидетельств (2026-12-08)
+[EVIDENCE_INTEGRITY.md](EVIDENCE_INTEGRITY.md), [report_reference_check.csv](report_reference_check.csv). 31/31 Git blob отчётов совпали с опубликованным снимком до DR07, 250/250 ссылок на базовый SHA, 85/85 относительных ссылок, 39 строк ledger и 72 интервала согласованы; 53 ID и приоритеты не изменились. Структурная проверка не подтверждает семантику всех находок. Историческое покрытие неизменно; новых запусков приложения и CI не было.
