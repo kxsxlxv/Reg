@@ -11,10 +11,10 @@
 namespace reg::launcher::detail {
 
 // Local user files; not a guarantee of crash durability or secret storage.
-enum class LocalTextWriteMode { Replace, CreateNew };
-
-inline void writeLocalTextFile(const std::filesystem::path& destination,
-                               std::string_view text, LocalTextWriteMode mode) {
+template <typename Publish>
+inline void writeStagedLocalTextFile(const std::filesystem::path& destination,
+                                     std::string_view text, std::ios::openmode extraFlags,
+                                     Publish publish) {
     namespace fs = std::filesystem;
     const auto parent = destination.parent_path();
     if (!parent.empty()) {
@@ -61,9 +61,7 @@ inline void writeLocalTextFile(const std::filesystem::path& destination,
         fs::perm_options::replace);
 #endif
 
-    auto flags = std::ios::out | std::ios::trunc;
-    if (mode == LocalTextWriteMode::CreateNew) flags |= std::ios::binary;
-    std::ofstream out(staging.file, flags);
+    std::ofstream out(staging.file, std::ios::out | std::ios::trunc | extraFlags);
     if (!out) throw std::runtime_error("Cannot open temporary local text file");
     out << text;
     out.close();
@@ -74,24 +72,26 @@ inline void writeLocalTextFile(const std::filesystem::path& destination,
         fs::perm_options::replace);
 #endif
 
-    // Same filesystem; never remove the previous destination on error.
-    if (mode == LocalTextWriteMode::CreateNew) {
-        // Link publication is no-replace. If unsupported or occupied, fail
-        // without falling back to a truncating or replacing write.
-        fs::create_hard_link(staging.file, destination);
-    } else {
-        fs::rename(staging.file, destination);
-    }
+    // Publication happens only after a checked close. The caller must not
+    // remove or truncate the previous destination if publication fails.
+    publish(staging.file, destination);
 }
 
 inline void replaceLocalTextFile(const std::filesystem::path& destination,
                                  std::string_view text) {
-    writeLocalTextFile(destination, text, LocalTextWriteMode::Replace);
+    writeStagedLocalTextFile(destination, text, std::ios::openmode{},
+        [](const auto& temporary, const auto& target) {
+            std::filesystem::rename(temporary, target);
+        });
 }
 
 inline void createLocalTextFile(const std::filesystem::path& destination,
                                 std::string_view text) {
-    writeLocalTextFile(destination, text, LocalTextWriteMode::CreateNew);
+    writeStagedLocalTextFile(destination, text, std::ios::binary,
+        [](const auto& temporary, const auto& target) {
+            // No-replace publication; unsupported filesystems fail safely.
+            std::filesystem::create_hard_link(temporary, target);
+        });
 }
 
 } // namespace reg::launcher::detail

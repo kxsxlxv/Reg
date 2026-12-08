@@ -142,32 +142,20 @@ Profile fromJson(const json& j) {
 }
 
 void writeJson(const std::filesystem::path& path, const json& j) {
-    std::filesystem::create_directories(path.parent_path());
-    auto temporary = path;
-    temporary += ".tmp";
-    {
-        std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-        if (!out) {
-            throw std::runtime_error("Cannot write " + temporary.string());
-        }
-        out << j.dump(2, ' ', false, json::error_handler_t::replace) << '\n';
-        out.flush();
-        if (!out) {
-            throw std::runtime_error("Failed writing " + temporary.string());
-        }
-    }
+    detail::writeStagedLocalTextFile(path,
+        j.dump(2, ' ', false, json::error_handler_t::replace) + '\n',
+        std::ios::binary,
+        [](const auto& temporary, const auto& target) {
 #ifdef _WIN32
-    if (!MoveFileExW(temporary.c_str(), path.c_str(),
-            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        throw std::system_error(static_cast<int>(GetLastError()),
-            std::system_category(), "Cannot replace profile");
-    }
+            if (!MoveFileExW(temporary.c_str(), target.c_str(),
+                    MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+                throw std::system_error(static_cast<int>(GetLastError()),
+                    std::system_category(), "Cannot replace profile");
+            }
 #else
-    std::filesystem::rename(temporary, path);
-    std::filesystem::permissions(path,
-        std::filesystem::perms::owner_read | std::filesystem::perms::owner_write,
-        std::filesystem::perm_options::replace);
+            std::filesystem::rename(temporary, target);
 #endif
+        });
 }
 
 std::string asText(int number) {

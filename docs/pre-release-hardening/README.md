@@ -174,3 +174,36 @@ REG-007: partial, idle UI name/content consistency only; startup and GUI verific
 REG-053: a link to this status is added to the branch README; public default branch still open.
 Application build, platform runner and end-to-end testing NOT RUN. No protocol, legacy,
 recorder, replay or processing behavior changed.
+
+## H07 — consolidate local JSON file staging and regressions
+
+H06 added no-replace publication for Create. H07 also removes the fixed-name temporary file
+from the ordinary local JSON writer: both profile Save and local manifest serialization now
+use the shared staging helper with a checked explicit close. JSON formatting and validation
+are unchanged; the existing Windows MoveFileExW replacement flags are retained in the JSON
+writer, and POSIX uses rename. The old destination is never deliberately removed on error.
+This is a user-file integrity change, not renewed confidentiality work. No new issue ID or
+severity change is claimed; REG-050/052 still have integration verification outstanding.
+
+New probe of the exact shared staging helper: binary bytes (including CRLF and embedded NUL),
+callback after complete staging, injected publication failure, controlled write failure before
+publication, unchanged pre-existing fixed .tmp file, concurrent replacement and reader checks.
+Three runs (normal, aggregate regression and ASan/UBSan with leak detection disabled): 720
+replacements and 3,257 observed complete reads, all passed. These counts are observations of
+local disposable files, not project tests or performance metrics.
+
+A single reproducible [Linux-only command](run_local_checks.sh) runs seven independent probes
+and one compile-only check, without building or running Reg:
+
+```sh
+bash docs/pre-release-hardening/run_local_checks.sh
+```
+
+The complete set passed with GCC 14.2.0, C++17, NDEBUG and warnings as errors. It uses a fresh
+temporary directory; set TMPDIR to an existing writable directory if system temporary storage
+is unavailable. Ten unchanged input files were SHA-matched against the published parent before
+running the locally assembled verification tree. All temporary outputs were removed on exit.
+
+Actual JSON writer integration, Windows and application CI remain NOT RUN. No change to network,
+legacy protocol implementation, replay, recording, or processing behavior. Existing legacy and
+privacy deferrals remain unchanged.
