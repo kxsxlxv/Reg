@@ -72,3 +72,6 @@
 |REG-047|Independent neutral test-fixture ownership review|No deletion or write to non-owned paths; NOT RUN|
 |REG-048|Inspect local secret-bearing temporary-file permission policy using nonsecret dummy data|Confidentiality scope and permissions documented; NOT VERIFIED|
 |REG-049|Review generic installation failure reporting and file preservation evidence|Reported restoration outcome distinguishable from unknown; NOT VERIFIED|
+
+## Дополнение DR01 (2026-12-08)
+Исторические отметки выше не заменены. [Новые доказательства](deep_review_01.md): REG-041 — локальный искусственный сбой на фиктивных файлах, критерий сохранности FAIL; REG-048 — подтверждение режимов обычного файла на Linux, фактическая конфиденциальность NOT VERIFIED; REG-047 и REG-030 — повторная статическая проверка, динамическая проверка NOT RUN. Runner NOT VERIFIED, Windows NOT RUN.

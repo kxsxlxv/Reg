@@ -43,3 +43,6 @@ audit:
   tests_executed_in_this_audit: none
 ```
 Stage 10 limited final reconciliation complete. Full audit incomplete. Verdict INSUFFICIENT EVIDENCE. No source edits or new CI.
+
+## Углублённый проход: checkpoint DR01 (2026-12-08)
+Предшествующий YAML — исторический снимок первого прохода. Новая точка: [deep_review_01.md](deep_review_01.md), [deep_review_ledger.csv](deep_review_ledger.csv). REG-041 воспроизведён на фиктивных данных с контролируемым сбоем; REG-048 подтверждён только на независимом Linux-примере; REG-047 и REG-030 повторно подтверждены статически. Runner NOT VERIFIED; новый CI NOT RUN. Продолжать с нейтральной изоляцией тестов и сохранностью локальных пользовательских настроек, фиксируя точные диапазоны и вид доказательства. Не менять прежние счётчики файлов или приоритеты без основания.

@@ -1,0 +1,8 @@
+batch,finding,path,line_ranges,baseline_commit,blob_sha,evidence_status,coverage_changed
+DR01,REG-041,scripts/windows/package-update.py,74–90;123–134,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,37a49ba898dab136243f65a875c3644fb74d00d0,REPRODUCED_DUMMY_FAILURE,NO
+DR01,REG-041,scripts/windows/test_package_update.py,1–93,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,1adae9e6963680ac67871616efb204a8468cade5,FIXTURE_READ_FULL,NO
+DR01,REG-048,src/launcher/LauncherConfig.cpp,71–75;142–169;176–186;284–295;383–395;423–434,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,404ed46c91fc15c0506e82c0abf1e7b21f09b928,GENERIC_MODE_PATTERN_CONFIRMED,NO
+DR01,REG-047,tests/launcher_config_tests.cpp,13–23,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,5c1748458d657d74a8555fda842f3f1204a76e5d,STATIC_RECONFIRMED,NO
+DR01,REG-047,tests/launcher_process_tests.cpp,26–32;81–84,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,2f0719dbee02f1cfbc5074465433adc081b1f2af,STATIC_RECONFIRMED,NO
+DR01,REG-047,tests/update_protocol_tests.cpp,31–41,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,814ef1d5eedc2c2fe1b389443d37aacbd963bdd8,STATIC_RECONFIRMED,NO
+DR01,REG-030,src/render/ImGuiTelemetryRenderer.cpp,229–250,41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f,f2024c71e55097daee9ff3488ff477ce1288663f,STATIC_RECONFIRMED,NO
