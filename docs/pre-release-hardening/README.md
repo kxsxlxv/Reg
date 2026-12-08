@@ -6,9 +6,12 @@ Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree
 ## Owner's scope decision (2026-12-08)
 
 Legacy compatibility (including CVM1) is not an acceptance requirement for this pre-release.
-The historical audit remains intact. No source, fixtures or existing recordings are removed
-as part of that scope decision. Other legacy-only findings may be excluded once their scope
-is established; mixed findings must not be discarded wholesale.
+The owner explicitly authorizes complete removal of obsolete legacy implementations,
+not merely exclusion of their compatibility tests from acceptance. This is a scope decision,
+not a claim that removal has already been performed. The historical audit remains intact.
+No source, fixtures or existing recordings are removed by this documentation change.
+Other legacy-only findings may be excluded once their scope is established; mixed findings
+must not be discarded wholesale. Existing user data is not covered by the source-removal authorization.
 
 - REG-034, REG-035: legacy-only CVM1 configuration test; excluded from the current acceptance criteria.
   This does not make the historical observations false or the old test safe to execute.
