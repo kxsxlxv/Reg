@@ -310,3 +310,11 @@ The updater attempts best-effort restoration on failure and preserves the origin
 
 ## Дополнение: повторная верификация DR01 (2026-12-08)
 Указания NOT RUN выше относятся к первому проходу. [Пакет DR01](deep_review_01.md) добавляет эксперимент с фиктивным output и контролируемым сбоем для REG-041, независимый Linux-эксперимент прав временного файла для REG-048 (не проверка фактического приложения), повторную статическую проверку REG-047 и REG-030. Приоритеты и ID сохранены.
+
+## REG-050 — не подтверждена запись последнего выбранного профиля (DR02)
+P3 | confidence high | STATICALLY DEMONSTRATED; independent ordinary stream fault pattern confirmed, actual app NOT RUN.
+Location: [src/launcher/LauncherConfig.cpp:240–262](https://github.com/kxsxlxv/Reg/blob/41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f/src/launcher/LauncherConfig.cpp#L240-L262), [src/launcher/main.cpp:233–240](https://github.com/kxsxlxv/Reg/blob/41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f/src/launcher/main.cpp#L233-L240).
+A selection-state file is truncated and the open status is checked, but insertion and final close status are not verified. This can silently lose the last-selected name on an I/O failure; the underlying profile JSON is not written by this helper. Reading has a fallback, which limits consequences. Distinct from REG-007, REG-030, REG-048. An independent Linux dummy stream experiment confirmed that open and insertion may report success while close fails. Actual application and Windows NOT RUN. [DR02 evidence](deep_review_02.md).
+
+## Дополнение DR02 — ранее зарегистрированные ID
+REG-007, REG-031, REG-032 статически перепроверены; REG-034, REG-035 — дополнительно независимая C++ проба общих механизмов. Исторический CI verdict не пересмотрен. [Пакет DR02](deep_review_02.md).
