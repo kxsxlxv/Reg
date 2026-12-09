@@ -1,4 +1,5 @@
 #include "capture/BmpWriter.hpp"
+#include "common/StagedFile.hpp"
 
 #include <array>
 #include <cstddef>
@@ -48,10 +49,22 @@ void writeBmp32(
             "BMP dimensions must be non-zero");
     }
 
+    constexpr std::uint32_t fileHeaderSize = 14;
+    constexpr std::uint32_t dibHeaderSize = 40;
+    constexpr std::uint32_t pixelOffset =
+        fileHeaderSize + dibHeaderSize;
+    constexpr std::uint64_t maxPixelBytes =
+        std::numeric_limits<std::uint32_t>::max() - pixelOffset;
+
     constexpr std::uint64_t bytesPerPixel = 4;
     const std::uint64_t rowBytes =
         static_cast<std::uint64_t>(width) *
         bytesPerPixel;
+    // Check the file-size bound before multiplying the two dimensions.
+    if (rowBytes > maxPixelBytes / static_cast<std::uint64_t>(height)) {
+        throw std::overflow_error(
+            "BMP file exceeds 32-bit BMP size field");
+    }
     const std::uint64_t pixelBytes =
         rowBytes *
         static_cast<std::uint64_t>(height);
@@ -70,31 +83,21 @@ void writeBmp32(
             "BMP pixel buffer size does not match dimensions");
     }
 
-    constexpr std::uint32_t fileHeaderSize = 14;
-    constexpr std::uint32_t dibHeaderSize = 40;
-    constexpr std::uint32_t pixelOffset =
-        fileHeaderSize + dibHeaderSize;
-
     const std::uint64_t totalSize64 =
         static_cast<std::uint64_t>(
             pixelOffset) +
         pixelBytes;
 
-    if (totalSize64 >
-        std::numeric_limits<
-            std::uint32_t>::max()) {
-        throw std::overflow_error(
-            "BMP file exceeds 32-bit BMP size field");
+    // Only ordinary local output files are supported; do not overwrite
+    // directories, devices or symlinks.
+    const auto targetType = std::filesystem::symlink_status(path).type();
+    if (targetType != std::filesystem::file_type::not_found &&
+        targetType != std::filesystem::file_type::regular) {
+        throw std::runtime_error("Not an ordinary BMP output file: " + path.string());
     }
-
-    const auto parent = path.parent_path();
-    if (!parent.empty()) {
-        std::filesystem::create_directories(
-            parent);
-    }
-
+    const reg::files::StagedFile staging(path);
     std::ofstream stream(
-        path,
+        staging.path(),
         std::ios::binary |
             std::ios::out |
             std::ios::trunc);
@@ -222,6 +225,10 @@ void writeBmp32(
         throw std::runtime_error(
             "Failed to finish writing BMP: " + path.string());
     }
+
+    // Same-filesystem publication of complete output. No remove-and-retry:
+    // on publication failure the previous destination is left in place.
+    std::filesystem::rename(staging.path(), path);
 }
 
 } // namespace reg::capture

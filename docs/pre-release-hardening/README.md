@@ -3,12 +3,12 @@
 Research/portfolio project, not certification. Baseline: `41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f`.
 Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree/0287493674987ae141b3874e30606223adf32d53/docs/pre-release-audit).
 
-## Current change status (H08)
+## Current change status (H09)
 
 | Historical ID | Implemented scope | Remaining verification or limitation |
 |---|---|---|
 | REG-007 | Idle profile selection state consistency | Startup recovery and GUI not verified |
-| REG-023 | Checked BMP finalization | Direct output is not atomic; isolated writer tests passed |
+| REG-023 | Checked BMP finalization and staged local replacement | Isolated Linux writer tests passed; Windows/application integration open |
 | REG-047 | Exclusive test fixture directories | Project integration not verified |
 | REG-050 | Checked local selection-file replacement | Application and Windows not verified |
 | REG-051 | Optional manifest redaction | Not an acceptance criterion |
@@ -249,3 +249,38 @@ assembled tree. The completion probe also passed ASan/UBSan with leak detection 
 No full application, live capture,
 GUI, Windows, CI or runner exercise. REG-023's completion portion is implemented and
 verified in isolation; incomplete output after a failed direct write remains possible.
+
+## H09 — REG-023: preserve local BMP output on a failed write
+
+H08 checked completion but retained direct truncating output. The generic BMP writer now
+stages output in an exclusively acquired same-parent directory, explicitly closes/checks
+its stream and then replaces an ordinary destination via rename. It rejects directory,
+symlink and device destinations. The encoder's valid-input file layout is unchanged.
+The common staging owner is shared by the existing local text helper; that helper's
+publication behavior and caller interface remain unchanged. No old output is removed as
+an error fallback. This is not a power-loss or metadata preservation guarantee, nor a
+sandbox against hostile mutation of the parent directory.
+
+The expanded completion probe uses only synthetic single-pixel arrays. Negative control:
+the SHA-matched H08 parent failed because the injected regular-file write failure left a
+partial new file. H09 passed: failed create leaves no destination, failed replacement
+preserves the prior bytes, device/directory/symlink targets are rejected without mutation,
+ordinary create and replace succeed (including a missing parent directory), and staging
+cleanup succeeds. This supersedes H08's direct-output limitation for these local tests.
+
+The historical H08 probe and its original result remain in commit dd654864c6eb2c4870c048c15d4e1344e1a6debe.
+REG-023 implementation addressed in this isolated writer; Windows and application capture
+integration remain unverified. No actual application capture, build, runner or CI performed.
+
+### Additional generic input-size observation (H09-INPUT-BOUND)
+
+The standalone encoder multiplied row bytes and height before enforcing the 32-bit file
+size bound. With invalid dimensions the intermediate unsigned product could wrap.
+The bound is now checked by division before multiplication, so oversized dimensions are
+rejected before output creation or buffer access. The old extreme-input case was not run
+(to avoid excessive allocation); the patched standalone probe verifies three oversized
+pairs and an ordinary mismatched buffer. Existing small valid-file byte checks still pass.
+This is a supplemental implementation observation, not a renumbering of the historical 53 IDs.
+
+The final assembled-tree regression suite passed all ten isolated checks; the expanded BMP
+probe also passed ASan/UBSan with leak detection disabled. No new application test is claimed.

@@ -13,8 +13,9 @@ enum class PixelOrder {
 
 // Writes a lossless 32-bit Windows BMP. Input rows are tightly packed and use
 // top-left origin; BMP rows are emitted bottom-up.
-// Throws on open, write or final close failure. Direct output is not atomic;
-// a failed write may leave an incomplete destination.
+// Ordinary local file output only. Stages and checks the complete write
+// before replacing the destination; does not promise power-loss durability.
+// Throws on staging, write, close or publication failure.
 void writeBmp32(
     const std::filesystem::path& path,
     std::uint32_t width,
