@@ -207,6 +207,8 @@ void GtAuJournal::manifest() noexcept {
            <<"  \"max_file_bytes\":\""<<config_.maxFileBytes<<"\"\n}\n";
         out.flush();
         if(!out)fail();
+        out.close();
+        if(!out)fail();
     } catch(...) {fail();}
 }
 

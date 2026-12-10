@@ -3,7 +3,7 @@
 Research/portfolio project, not certification. Baseline: `41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f`.
 Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree/0287493674987ae141b3874e30606223adf32d53/docs/pre-release-audit).
 
-## Current change status (H13)
+## Current change status (H14)
 
 | Historical ID | Implemented scope | Remaining verification or limitation |
 |---|---|---|
@@ -14,6 +14,9 @@ Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree
 | REG-007 | Idle profile selection state consistency | Startup recovery and GUI not verified |
 | REG-010 | RAII guards for FFmpeg packet, codec parameters, frame and device refs during construction | Allocation/network/device fault injection open |
 | REG-011 | Immutable AU publication; frame-local bbox/IMU validation | Worker/PTS/frame regression added; live target verification open |
+| REG-012 | Optional live recorder startup failure isolated; mandatory benchmark preserved | Windows runtime fault injection open |
+| REG-013 | Checked async CSV header/batches/close; failure latch and discarded-row report | Portable stream fault tests pass; live disk injection open |
+| REG-015 | Observer-independent benchmark checks and final exit status | Pure health tests pass; integrated benchmark acceptance open |
 | REG-040 | Failed MKV trailer/close excluded from completion and retention | Actual disk failure injection open |
 | REG-023 | Checked BMP finalization and staged local replacement | Isolated Linux writer tests passed; Windows/application integration open |
 | REG-047 | Exclusive test fixture directories | Project integration not verified |
@@ -435,3 +438,30 @@ reads, the real map worker, valid and size-mismatched synthetic FFmpeg frame
 references, and release of cloned references. Ordinary recorder tests exercise
 the normal completion path. Windows CI and target fault injection are required;
 no claim of live acceptance or of actual disk/network/allocation failure testing.
+
+## H14 — REG-012, REG-013 and REG-015 (2026-12-10)
+
+- REG-012: catch optional live recorder construction failures without aborting
+  Raw; keep benchmark startup fail-closed. Existing recorder failure counter and
+  local operator event distinguish startup failure from no packets.
+- REG-013: asynchronous CSV writer checks header, each row and batch flush; on
+  failure disables enqueue, reports unconfirmed/discarded rows and joins safely.
+  The owning logger checks final flush and close. CSV format and producer
+  pipeline counters are unchanged.
+- REG-015: benchmark health checks are scheduled regardless of Telemetry/API;
+  after both recorder workers stop, validate failure counters and accepted/written
+  counts against local demux count. Empty capture or failed finalization yields
+  a nonzero exit status (3); existing other error codes retained. RGAU1 checks
+  manifest close. PASS is local capture evidence only.
+
+**Observability impact:** existing recorder failure total includes startup fault
+(1, process scope). Existing benchmark status now independent of optional
+observer scheduling; final summary and exit code include final writer failures.
+Local CSV failure warning distinguishes incomplete diagnostic evidence from
+video loss. No new remote endpoint, schema, fields or exporter mapping.
+
+**Evidence:** portable isolated recorder health and actual async CSV writer tests
+pass, including header flush failure, row write failure, batch flush failure,
+normal drain, live vs mandatory startup, missing/dropped packets and final
+archive failure. Previous H13 Windows and headless workflows both succeeded.
+Current target integration and live hardware/disk acceptance remain pending.

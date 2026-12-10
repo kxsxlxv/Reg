@@ -21,6 +21,8 @@
 #include "render/ImGuiOverlayRenderer.hpp"
 #include "render/ImGuiTelemetryRenderer.hpp"
 #include "recorder/BlackboxRecorder.hpp"
+#include "recorder/RecorderStartup.hpp"
+#include "recorder/BenchmarkCaptureHealth.hpp"
 #include "recorder/GtAuJournal.hpp"
 #include "telemetry/TelemetryModel.hpp"
 #include "video/FrameSynchronizer.hpp"
@@ -237,12 +239,12 @@ int runApplication(
                 reg::vtr::seedFactoryCatalog(vtrCatalogPath);
         }
         const auto vtrCatalogBytes=cvEnabled?reg::vtr::readCatalogBytes(vtrCatalogPath):std::string{};
-        std::unique_ptr<reg::recorder::BlackboxRecorder>
-            blackboxRecorder;
-
-        if (options.recorderEnabled) {
-            blackboxRecorder =
-                std::make_unique<
+        std::exception_ptr startupRecorderError;
+        const bool benchmarkRequested =
+            options.gtCapturePolicy == reg::app::GtCapturePolicy::Benchmark;
+        auto blackboxRecorder = reg::recorder::startRecorder(
+            options.recorderEnabled, benchmarkRequested, [&] {
+                return std::make_unique<
                     reg::recorder::BlackboxRecorder>(
                     reg::recorder::BlackboxRecorderConfig{
                         .writer =
@@ -272,7 +274,7 @@ int runApplication(
                                 options.recordQueueCapacity),
                         .vtrCatalogBytes=vtrCatalogBytes,
                     });
-        }
+            }, startupRecorderError);
 
         std::unique_ptr<reg::recorder::GtAuJournal> benchmarkAuJournal;
         if (options.gtCapturePolicy ==
@@ -335,6 +337,23 @@ int runApplication(
         telemetryModel.log(
             reg::telemetry::Severity::Info,
             "Application started");
+        if (startupRecorderError) {
+            // Keep the failure observable even if no recorder object exists.
+            try {
+                std::string message = "Blackbox recorder unavailable until restart";
+                try { std::rethrow_exception(startupRecorderError); }
+                catch (const std::exception& error) { message += ": "; message += error.what(); }
+                catch (...) { message += ": unknown error"; }
+                std::cerr << "[recorder] " << message << '\n';
+                telemetryModel.log(reg::telemetry::Severity::Error, std::move(message));
+            } catch (...) {}
+        }
+        const auto readRecorderStats = [&] {
+            if (blackboxRecorder) return blackboxRecorder->stats();
+            reg::recorder::BlackboxRecorderStats stats{};
+            if (startupRecorderError) { stats.failed = true; stats.failures = 1; }
+            return stats;
+        };
         const auto reportMetadataFailure = [&](std::exception_ptr error) {
             std::string message = "VTR receiver failed; CV unavailable until restart. "
                 "RGB/recording are not stopped by this error; CV coverage is incomplete";
@@ -848,9 +867,10 @@ int runApplication(
         std::optional<reg::video::SynchronizedFrame>
             pendingOverlayFrame;
         std::uint64_t observedSessionGeneration{0};
-        bool recorderFailureLogged{false};
+        bool recorderFailureLogged{static_cast<bool>(startupRecorderError)};
         bool gtBenchmarkLossLogged{false};
         bool gtBenchmarkLossObserved{false};
+        auto nextBenchmarkHealthCheck = std::chrono::steady_clock::now();
         bool videoSignalStateInitialized{false};
         bool previousVideoSignalPresent{false};
         bool metadataFailureHandled{false};
@@ -1560,49 +1580,33 @@ int runApplication(
                 const bool sampleApiNow =
                     diagnosticRuntime &&
                     telemetryNow >= nextDiagnosticCountersAt;
+                // Capture verdict belongs to the recorder, not optional observers.
+                if (benchmarkRequested && telemetryNow >= nextBenchmarkHealthCheck) {
+                    nextBenchmarkHealthCheck = telemetryNow + std::chrono::milliseconds{250};
+                    gtBenchmarkLossObserved = gtBenchmarkLossObserved ||
+                        reg::recorder::benchmarkCaptureFailed(
+                            readRecorderStats(), benchmarkAuJournal->stats());
+                    if (gtBenchmarkLossObserved && !gtBenchmarkLossLogged) {
+                        gtBenchmarkLossLogged = true;
+                        std::cerr << "[benchmark] capture failed; recording is not lossless\n";
+                        telemetryModel.log(reg::telemetry::Severity::Error,
+                            "BENCHMARK CAPTURE FAILED: recording is not lossless");
+                    }
+                }
                 if (renderTelemetryNow || sampleApiNow) {
                     const bool receiverFailed=metadataHealth.failed();
                     const auto receiverStats=readReceiverStats();
                     const auto vtrStats=vtrInput?vtrInput->stats():reg::vtr::ReceiverStats{};
 
-                    reg::recorder::BlackboxRecorderStats
-                        recorderStats{};
-
-                    reg::recorder::GtAuJournalStats archiveStats{};
-                    if (benchmarkAuJournal) {
-                        archiveStats = benchmarkAuJournal->stats();
-                    }
-                    if (blackboxRecorder) {
-                        recorderStats =
-                            blackboxRecorder->stats();
-                        if (options.gtCapturePolicy ==
-                                reg::app::GtCapturePolicy::Benchmark &&
-                            (recorderStats.packetsDroppedQueueFull != 0U ||
-                             recorderStats.failed ||
-                             recorderStats.failures != 0U ||
-                             recorderStats.packetsWaitingForKeyframe != 0U ||
-                             archiveStats.failed ||
-                             archiveStats.dropped != 0U ||
-                             archiveStats.fileErrors != 0U)) {
-                            gtBenchmarkLossObserved = true;
-                            if (!gtBenchmarkLossLogged) {
-                                gtBenchmarkLossLogged = true;
-                                telemetryModel.log(
-                                    reg::telemetry::Severity::Error,
-                                    "BENCHMARK CAPTURE FAILED: compressed AU "
-                                    "recorder lost packets or failed; "
-                                    "capture is not lossless");
-                            }
-                        }
-
-                        if (recorderStats.failed &&
-                            !recorderFailureLogged) {
-                            recorderFailureLogged = true;
-                            telemetryModel.log(
-                                reg::telemetry::Severity::Error,
-                                std::string("Blackbox recorder degraded: ") +
-                                    blackboxRecorder->lastError());
-                        }
+                    const auto recorderStats = readRecorderStats();
+                    const auto archiveStats = benchmarkAuJournal
+                        ? benchmarkAuJournal->stats() : reg::recorder::GtAuJournalStats{};
+                    if (blackboxRecorder && recorderStats.failed && !recorderFailureLogged) {
+                        recorderFailureLogged = true;
+                        telemetryModel.log(
+                            reg::telemetry::Severity::Error,
+                            std::string("Blackbox recorder degraded: ") +
+                                blackboxRecorder->lastError());
                     }
 
                     const auto gtStats = gtIngestStats.snapshot();
@@ -1780,6 +1784,19 @@ int runApplication(
 
         stopAndJoin();
 
+        if (benchmarkRequested) {
+            const auto recorderStats = readRecorderStats();
+            const auto archiveStats = benchmarkAuJournal->stats();
+            const auto expected = demuxedVideoPackets.load(std::memory_order_relaxed);
+            gtBenchmarkLossObserved = gtBenchmarkLossObserved ||
+                reg::recorder::benchmarkCaptureFailed(recorderStats, archiveStats, expected);
+            std::cout << "[benchmark] " << (gtBenchmarkLossObserved ? "FAIL" : "PASS")
+                      << " demuxed=" << expected
+                      << " mkv_written=" << recorderStats.packetsWritten
+                      << " archive_written=" << archiveStats.written
+                      << " archive_file_errors=" << archiveStats.fileErrors << '\n';
+        }
+
         if (metadataHealth.failed()) {
             std::cerr << "[vtr] CV receive failed during this session; "
                          "CV recording completeness is not established\n";
@@ -1943,7 +1960,7 @@ int runApplication(
             }
         }
 
-        return 0;
+        return gtBenchmarkLossObserved ? 3 : 0;
 }
 
 } // namespace

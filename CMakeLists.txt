@@ -735,6 +735,13 @@ if(REG_BUILD_TESTS)
     add_test(NAME decoder_cleanup_gate COMMAND reg_decoder_cleanup_gate_tests)
     set_tests_properties(decoder_cleanup_gate PROPERTIES TIMEOUT 20)
     add_test(NAME optional_receiver_health COMMAND reg_optional_receiver_health_tests)
+    add_executable(reg_recorder_health_tests tests/recorder_health_tests.cpp)
+    target_include_directories(reg_recorder_health_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    add_test(NAME recorder_health COMMAND reg_recorder_health_tests)
+    add_executable(reg_frame_timing_csv_writer_tests tests/frame_timing_csv_writer_tests.cpp)
+    target_include_directories(reg_frame_timing_csv_writer_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(reg_frame_timing_csv_writer_tests PRIVATE Threads::Threads)
+    add_test(NAME frame_timing_csv_writer COMMAND reg_frame_timing_csv_writer_tests)
     set_tests_properties(optional_receiver_health PROPERTIES TIMEOUT 10)
     # Byte-identical source snapshot of kernel-vision PR 14's portable sender.
     # This proves codec interoperability; it is not a Jetson production build.

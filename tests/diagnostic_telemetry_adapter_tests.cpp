@@ -419,8 +419,22 @@ void nativeVtrSignalAndGtAssociationMetrics(){
     out=makeSnapshot(restart,context(105));
     require(status(section(out,"cv"),"cvReceiverFailed").booleanValue==false,"new process can retry receiver");
 }
+void recorderStartupFailureMetric(){
+    Snapshot in;Counters c;c.recorderFailures=1;c.rawPresentedFrames=12;
+    sample(in,100,c);
+    auto out=makeSnapshot(in,context(100));
+    const auto& failure=metric(section(out,"recorder"),"recorder.failures_total");
+    require(failure.counter==1 && failure.resetScope=="process","startup failure counts without recorder instance");
+    require(metric(section(out,"recorder"),"recorder.packets_written_total").counter==0,"no recorded packets");
+    c.decoderSessions=2;c.rawPresentedFrames=24;sample(in,101,c);
+    out=makeSnapshot(in,context(101));
+    require(metric(section(out,"recorder"),"recorder.failures_total").counter==1,"RTSP reopen does not reset startup failure");
+    Snapshot restart;Counters fresh;sample(restart,102,fresh);
+    out=makeSnapshot(restart,context(102));
+    require(metric(section(out,"recorder"),"recorder.failures_total").counter==0,"new process clears failure");
+}
 int main(){
- try {nativeVtrSignalAndGtAssociationMetrics();unknownAndZero();measuredRates();insufficientAndResets();staleAndSparse();
+ try {recorderStartupFailureMetric();nativeVtrSignalAndGtAssociationMetrics();unknownAndZero();measuredRates();insufficientAndResets();staleAndSparse();
       cameraImuObservabilityAndFpsSeparation();exactPopulationAndIdentity();uint64AndIsolation();resetIdentityCodecAndRetention();siblingDomainResetDoesNotBridgeRate();
       std::cout<<"diagnostic_telemetry_adapter_tests: PASS\n";return 0;}
  catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}

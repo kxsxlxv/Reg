@@ -232,3 +232,15 @@ blanked and current target/store state cleared; old recorded metadata remain
 historical observations, not proof of complete coverage. Fix the socket/bind
 cause and restart Reg; RTSP reconnect does not clear this fault. Do not treat
 a healthy listener or continued MKV writing as successful CV recording.
+
+### Recorder and CSV failure interpretation
+
+For a live run with Raw progressing but no recording, inspect
+`recorder.failures_total` and local recorder error events. A startup failure
+counts even if the recorder never existed; the event indicates recording is
+unavailable until restart. A benchmark run must check process exit and final
+`[benchmark]` summary in addition to the RGAU1 manifest; exit 3 means the local
+capture failed after startup, including failure during writer drain or manifest
+close. A successful local capture does not establish producer completeness.
+If stderr reports `[timing] CSV ... failed`, treat the timing trace as incomplete
+and do not misinterpret missing CSV rows as RTSP, decode or present losses.

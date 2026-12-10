@@ -1,4 +1,5 @@
 #include "diagnostics/FrameTimingLogger.hpp"
+#include "diagnostics/FrameTimingCsvWriter.hpp"
 
 #include "media/CompressedVideoPacket.hpp"
 #include "media/FrameIdentity.hpp"
@@ -11,17 +12,13 @@ extern "C" {
 }
 
 #include <array>
-#include <atomic>
 #include <chrono>
-#include <condition_variable>
 #include <cstdio>
-#include <deque>
 #include <fstream>
 #include <iostream>
 #include <mutex>
 #include <optional>
 #include <string>
-#include <thread>
 #include <utility>
 
 namespace reg::diagnostics {
@@ -29,7 +26,6 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 constexpr std::size_t kFieldCount = 42U;
-constexpr std::size_t kMaxPendingRows = 16384U;
 
 enum Field : std::size_t {
     Event = 0,
@@ -187,7 +183,7 @@ void setIdentityFields(
 } // namespace
 
 struct FrameTimingLogger::Impl {
-    Impl() {
+    Impl() : writer(stream) {
         std::error_code error;
         std::filesystem::create_directories("logs", error);
         if (error) {
@@ -212,23 +208,21 @@ struct FrameTimingLogger::Impl {
             return;
         }
 
-        stream
-            << "event,steady_ns,wall_unix_ms,session,time_base_num,time_base_den,"
-            << "packet_pts,packet_dts,packet_duration,packet_size,keyframe,"
-            << "packet_media_ms,packet_pts_delta_ms,packet_arrival_delta_ms,"
-            << "frame_pts,frame_best_effort_pts,frame_pkt_dts,frame_duration,"
-            << "frame_media_ms,frame_timestamp_delta_ms,"
-            << "source_epoch,source_frame_id,source_time_ns,source_delta_ms,"
-            << "source_frame_delta,source_missing,decoded_total,"
-            << "decode_arrival_delta_ms,since_last_packet_ms,present_total,"
-            << "decoded_since_present,present_interval_ms,render_call_ms,"
-            << "render_not_ready_attempts,render_attempt_total_ms,"
-            << "decode_to_present_ms,present_source_frame_delta,present_missing,"
-            << "gt_json_bytes,gt_parse_us,camera_imu_state,camera_imu_samples\n";
-        stream.flush();
-
-        isEnabled = true;
-        writer = std::thread([this] { writerLoop(); });
+        if (!writer.start(
+            "event,steady_ns,wall_unix_ms,session,time_base_num,time_base_den,"
+            "packet_pts,packet_dts,packet_duration,packet_size,keyframe,"
+            "packet_media_ms,packet_pts_delta_ms,packet_arrival_delta_ms,"
+            "frame_pts,frame_best_effort_pts,frame_pkt_dts,frame_duration,"
+            "frame_media_ms,frame_timestamp_delta_ms,"
+            "source_epoch,source_frame_id,source_time_ns,source_delta_ms,"
+            "source_frame_delta,source_missing,decoded_total,"
+            "decode_arrival_delta_ms,since_last_packet_ms,present_total,"
+            "decoded_since_present,present_interval_ms,render_call_ms,"
+            "render_not_ready_attempts,render_attempt_total_ms,"
+            "decode_to_present_ms,present_source_frame_delta,present_missing,"
+            "gt_json_bytes,gt_parse_us,camera_imu_state,camera_imu_samples\n")) {
+            return;
+        }
 
         std::cout
             << "[timing] frame diagnostics: "
@@ -237,71 +231,24 @@ struct FrameTimingLogger::Impl {
     }
 
     ~Impl() {
-        if (!isEnabled) {
-            return;
+        writer.finish();
+        if (stream.is_open()) {
+            stream.flush();
+            if (!stream) writer.fail("final flush");
+            stream.close();
+            if (!stream) writer.fail("close");
         }
-
-        {
-            std::scoped_lock lock(queueMutex);
-            stop = true;
-        }
-        queueCondition.notify_one();
-
-        if (writer.joinable()) {
-            writer.join();
-        }
-
-        stream.flush();
-        stream.close();
-
-        const auto dropped = droppedRows.load(std::memory_order_relaxed);
+        const auto dropped = writer.droppedRows();
         if (dropped != 0U) {
-            std::cerr
-                << "[timing] dropped "
-                << dropped
-                << " diagnostic rows because the writer queue was full\n";
+            std::cerr << "[timing] dropped " << dropped
+                      << " diagnostic rows because the writer queue was full\n";
         }
     }
 
     void enqueue(Row row) {
-        if (!isEnabled) {
-            return;
-        }
-
+        if (!writer.enabled()) return;
         row[WallUnixMs] = std::to_string(wallUnixMs());
-        const std::string line = csvLine(row);
-
-        std::scoped_lock lock(queueMutex);
-        if (pendingRows.size() >= kMaxPendingRows) {
-            droppedRows.fetch_add(1U, std::memory_order_relaxed);
-            return;
-        }
-        pendingRows.push_back(line);
-    }
-
-    void writerLoop() {
-        std::deque<std::string> local;
-
-        while (true) {
-            {
-                std::unique_lock lock(queueMutex);
-                queueCondition.wait_for(
-                    lock,
-                    std::chrono::milliseconds{250},
-                    [this] { return stop; });
-
-                pendingRows.swap(local);
-                if (stop && local.empty()) {
-                    break;
-                }
-            }
-
-            for (const auto& line : local) {
-                stream << line;
-            }
-            local.clear();
-            stream.flush();
-        }
+        writer.enqueue(csvLine(row));
     }
 
     Row baseRow(const char* eventName, Clock::time_point time) const {
@@ -314,16 +261,9 @@ struct FrameTimingLogger::Impl {
         return row;
     }
 
-    bool isEnabled{};
     std::filesystem::path path;
     std::ofstream stream;
-    std::thread writer;
-
-    std::mutex queueMutex;
-    std::condition_variable queueCondition;
-    std::deque<std::string> pendingRows;
-    bool stop{};
-    std::atomic_uint64_t droppedRows{0};
+    FrameTimingCsvWriter writer;
 
     std::mutex stateMutex;
     std::uint64_t session{};
@@ -347,7 +287,7 @@ FrameTimingLogger::FrameTimingLogger()
 FrameTimingLogger::~FrameTimingLogger() = default;
 
 bool FrameTimingLogger::enabled() const noexcept {
-    return impl_ != nullptr && impl_->isEnabled;
+    return impl_ != nullptr && impl_->writer.enabled();
 }
 
 const std::filesystem::path& FrameTimingLogger::path() const noexcept {

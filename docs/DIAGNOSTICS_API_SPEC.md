@@ -430,7 +430,7 @@ Measured **gauges** using current Reg steady clock, snapshot via TelemetryModel 
 
 Existing `decoder.demuxed_video_packet_rate_*`, `decoder.decoded_fps_*`, `raw.presented_fps_*` and `overlay.presented_decisions_rate_*` retain distinct denominators. A successful Vulkan present attempt does **not** prove physical scanout, and a healthy packet-level GT parse does **not** prove Reg 60 FPS. Source-local clocks are not subtracted from receiver monotonic clocks. No high-cardinality labels contain FrameKey/run_id. New compressed-AU/PTS association counters and benchmark-capture status are internal work-in-progress; exposed percentages and coverage denominators require a producer manifest before claiming 100% complete source output.
 
-**Availability:** these new metrics require the corresponding development runtime. Prior Reg releases mark fields unsupported/unavailable, not zero. Benchmark capture mode `--gt-capture-policy benchmark` is explicit, and `gtBenchmarkEnabled` / `gtBenchmarkFailed` are read-only status booleans; failure is sticky within the process if recorder reports packet queue loss or writing failure. A nonfailed rolling recorder is not evidence of a lossless non-rolling benchmark archive.
+**Availability:** these new metrics require the corresponding development runtime. Prior Reg releases mark fields unsupported/unavailable, not zero. Benchmark capture mode `--gt-capture-policy benchmark` is explicit, and `gtBenchmarkEnabled` / `gtBenchmarkFailed` are read-only status booleans; failure is sticky within the runtime session if either recorder reports packet loss or writing failure, independent of observer availability. Final benchmark verdict checks both writers after drain and manifest close against the demuxed video packet count; zero packets, missing records, or recorder/manifest failure produce exit status 3 (other fatal/identity errors retain their existing nonzero exit status). PASS establishes only local compressed-packet bookkeeping, not complete producer delivery or physical display. A nonfailed rolling recorder is not evidence of a lossless non-rolling benchmark archive.
 
 See `docs/SIMULATOR_GT_INTEGRATION_STAGES.md` for stage status, limits and pending hardware gates.
 
@@ -488,3 +488,19 @@ The existing CV section reports the fault independently from video and recorder.
 A healthy `/healthz` or growing compressed packet count does not establish
 CV coverage or a complete metadata journal. Valid catalogue and native protocol
 validation are unchanged. Fault remains latched until Reg restarts.
+
+### Recorder startup and local timing trace failures
+
+In live mode a recorder construction failure disables recording until the next runtime
+session; Raw and independent CV remain available. Existing
+`recorder.failures_total` (decimal-string count, process/reset identity and snapshot
+freshness unchanged) includes one startup failure when no recorder instance could
+be created, in addition to the pre-existing asynchronous worker failure case.
+Zero written packets alone do not establish failure. Reconnect does not reset the
+startup failure. Benchmark mode remains mandatory and fails startup.
+The local timing CSV detects failed header, row write, batch flush and final
+flush/close. On failure it latches disabled, discards pending rows and reports
+an incomplete trace to the local stderr; batch rows are unconfirmed, not proven
+lost video packets. The existing CSV has no remotely exposed file pointer or
+CSV health metric: file-level diagnostics remain local, separate from the
+source-owned pipeline counters. No new API field, exporter mapping or schema.
