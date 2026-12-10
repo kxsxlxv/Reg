@@ -19,6 +19,9 @@
 #include <ws2tcpip.h>
 #else
 #include <arpa/inet.h>
+#include <fcntl.h>
+#include <sys/select.h>
+#include <sys/resource.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/time.h>
@@ -295,6 +298,38 @@ void testDestructorShutdown() {
             "destructor shutdown must not wait for read timeout");
 }
 
+#ifndef _WIN32
+void testHighDescriptorListener() {
+    // All descriptors opened here are owned by this scope. The next socket
+    // must be above the select bitset capacity, even with no other workload.
+    rlimit limit{};
+    require(getrlimit(RLIMIT_NOFILE, &limit)==0,"read descriptor limit");
+    if (limit.rlim_cur <= static_cast<rlim_t>(FD_SETSIZE + 4)) {
+        std::cout << "high descriptor regression skipped: low RLIMIT_NOFILE\n";
+        return;
+    }
+    struct Fds {
+        std::vector<int> values;
+        ~Fds(){for(int fd:values) closeSocket(fd);}
+    } fds;
+    fds.values.reserve(FD_SETSIZE+1);
+    for (;;) {
+        int fd = ::open("/dev/null", O_RDONLY);
+        require(fd >= 0,"open high descriptor fixture");
+        fds.values.push_back(fd);
+        if(fd >= FD_SETSIZE-1) break;
+    }
+    LoopbackHttpServer server([](const HttpRequest&) {
+        return HttpResponse{200,"application/json","{}"};
+    },0);
+    server.start();
+    require(server.isRunning() && server.boundPort()!=0,"high descriptor listener running");
+    verifyLengths(tcpExchange(server.boundPort(),request()),"{}");
+    server.stop();
+    require(!server.isRunning(),"high descriptor listener stop");
+}
+#endif
+
 void testDeadline() {
     LoopbackHttpServer server([](const HttpRequest&) { return HttpResponse{}; }, 0);
     server.start();
@@ -312,6 +347,9 @@ void testDeadline() {
 int main() {
     try {
         testServer();
+#ifndef _WIN32
+        testHighDescriptorListener();
+#endif
         testDeadline();
         testDestructorShutdown();
         std::cout << "diagnostic_http_transport_tests: PASS\n";

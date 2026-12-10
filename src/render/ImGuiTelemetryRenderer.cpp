@@ -1748,8 +1748,8 @@ struct ImGuiTelemetryRenderer::Impl final : VideoOverlayRecorder {
     }
 
     void shutdownBackend() {
-        if (backendInitialized) {
-            setCurrentContext();
+        setCurrentContext();
+        if (ImGui::GetIO().BackendRendererUserData != nullptr) {
             ImGui_ImplVulkan_Shutdown();
             backendInitialized = false;
         }
@@ -1787,6 +1787,7 @@ struct ImGuiTelemetryRenderer::Impl final : VideoOverlayRecorder {
         initInfo.PipelineInfoMain.PipelineRenderingCreateInfo =
             pipelineRenderingInfo;
         initInfo.UseDynamicRendering = true;
+        initInfo.CheckVkResultFn=[](VkResult result){vulkan::checkVk(result,"ImGui Vulkan telemetry");};
         initInfo.MinAllocationSize = 1024U * 1024U;
         if (!ImGui_ImplVulkan_Init(&initInfo)) {
             throw std::runtime_error(
@@ -2397,32 +2398,32 @@ ImGuiTelemetryRenderer::ImGuiTelemetryRenderer(
             "ImGui::CreateContext(telemetry) failed");
     }
 
-    ImGui::SetCurrentContext(impl_->context);
-    impl_->plotContext = ImPlot::CreateContext();
-    if (impl_->plotContext == nullptr) {
-        ImGui::DestroyContext(impl_->context);
-        impl_->context = nullptr;
-        throw std::runtime_error(
-            "ImPlot::CreateContext(telemetry) failed");
-    }
-
-    impl_->setCurrentContext();
-    ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    io.LogFilename = nullptr;
-    configureRegImGuiTheme(initialSwapchain.contentScale());
-    // Telemetry-only photo atlas (Raw / replay do not load the demo asset).
-    vtr::installPreviewPhoto(ImGui::GetIO().Fonts);
-    ImPlot::GetStyle().UseLocalTime = false;
-
     try {
+        ImGui::SetCurrentContext(impl_->context);
+        impl_->plotContext = ImPlot::CreateContext();
+        if (impl_->plotContext == nullptr) {
+            throw std::runtime_error("ImPlot::CreateContext(telemetry) failed");
+        }
+
+        impl_->setCurrentContext();
+        ImGuiIO& io = ImGui::GetIO();
+        io.IniFilename = nullptr;
+        io.LogFilename = nullptr;
+        configureRegImGuiTheme(initialSwapchain.contentScale());
+        // Telemetry-only photo atlas.
+        vtr::installPreviewPhoto(ImGui::GetIO().Fonts);
+        ImPlot::GetStyle().UseLocalTime = false;
         impl_->initializeBackend(initialSwapchain);
         impl_->installEventWatch();
     } catch (...) {
         impl_->uninstallEventWatch();
+        impl_->stopTextInput();
         impl_->setCurrentContext();
-        ImPlot::DestroyContext(impl_->plotContext);
-        impl_->plotContext = nullptr;
+        impl_->shutdownBackend();
+        if (impl_->plotContext != nullptr) {
+            ImPlot::DestroyContext(impl_->plotContext);
+            impl_->plotContext = nullptr;
+        }
         ImGui::DestroyContext(impl_->context);
         impl_->context = nullptr;
         throw;

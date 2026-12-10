@@ -3,7 +3,7 @@
 Research/portfolio project, not certification. Baseline: `41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f`.
 Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree/0287493674987ae141b3874e30606223adf32d53/docs/pre-release-audit).
 
-## Current change status (H14)
+## Current change status (H15)
 
 | Historical ID | Implemented scope | Remaining verification or limitation |
 |---|---|---|
@@ -16,6 +16,9 @@ Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree
 | REG-011 | Immutable AU publication; frame-local bbox/IMU validation | Worker/PTS/frame regression added; live target verification open |
 | REG-012 | Optional live recorder startup failure isolated; mandatory benchmark preserved | Windows runtime fault injection open |
 | REG-013 | Checked async CSV header/batches/close; failure latch and discarded-row report | Portable stream fault tests pass; live disk injection open |
+| REG-014 | Terminal stop checked before Vulkan retries and during recovery backoff | Isolated SIGTERM cancellation test passes; real repeated device loss open |
+| REG-016 | Independent optional output startup transactions and constructor cleanup | Portable rollback/status tests pass; GPU failure injection open |
+| REG-017 | POSIX listener poll supports high-numbered descriptors | Real Linux high-descriptor listener regression passes |
 | REG-015 | Observer-independent benchmark checks and final exit status | Pure health tests pass; integrated benchmark acceptance open |
 | REG-040 | Failed MKV trailer/close excluded from completion and retention | Actual disk failure injection open |
 | REG-023 | Checked BMP finalization and staged local replacement | Isolated Linux writer tests passed; Windows/application integration open |
@@ -465,3 +468,39 @@ pass, including header flush failure, row write failure, batch flush failure,
 normal drain, live vs mandatory startup, missing/dropped packets and final
 archive failure. Previous H13 Windows and headless workflows both succeeded.
 Current target integration and live hardware/disk acceptance remain pending.
+
+## H15 — REG-016, REG-014 and REG-017 (2026-12-10)
+
+- REG-016: treat each optional display's SDL window, swapchain and renderers as
+  a startup transaction. Local failure rolls back only that output in reverse
+  dependency order. Do not feed a failed Overlay queue; Raw, CV reception,
+  recorder and the other output remain independent. DeviceLostError is not
+  downgraded: it reaches full GPU recovery. Close stale SDL events from rolled
+  back windows cannot stop Raw. Constructor failure cleanup covers SDL window
+  registration, native subclass tracking, swapchain images, command resources
+  and ImGui backend/context initialization.
+- REG-014: process signal sets a lock-free atomic stop flag. Outer retry loop
+  checks it before startup, the watchdog backoff polls it at most every 50 ms
+  (subject to normal scheduling), and no further startup is attempted after
+  observing stop. This does not interrupt an already blocked Vulkan driver call.
+- REG-017: POSIX listener uses poll with the existing 100 ms timeout instead
+  of FD_SET indexing; Winsock single-socket select remains unchanged.
+
+**Observability impact:** additive nullable video statuses
+`overlayStartupFailed` and `telemetryStartupFailed`, source-owned runtime startup
+outcome with snapshot freshness and runtime-session latch. Disabled/null, local
+fault/true and successful startup/false are distinct; successful startup does
+not assert current output progress. Operator error log identifies the affected
+output; CV and recording counters retain their existing meanings. No new
+watchdog state schema or HTTP transport metric: the existing stop, connection
+and listener behavior remains authoritative. See diagnostics spec, agent guide
+and OpenAPI. No changes to image or metadata processing algorithms.
+
+**Evidence:** portable startup transaction tests inject each stage and a global
+failure; real SDL/Vulkan fault injection still required. Real SIGTERM cancels
+the otherwise five-second backoff in the isolated helper test. Actual HTTP
+server test on Linux holds descriptors through FD_SETSIZE-1, sends a loopback
+request to the high-descriptor listener, then verifies bounded shutdown.
+Diagnostic adapter and codec tests pass with new status semantics. Previous
+H14 Windows 62/62 CTest and headless workflows passed. Current Windows
+integration pending; no claim of live hardware verification.

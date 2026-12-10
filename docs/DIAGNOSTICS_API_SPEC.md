@@ -504,3 +504,21 @@ an incomplete trace to the local stderr; batch rows are unconfirmed, not proven
 lost video packets. The existing CSV has no remotely exposed file pointer or
 CSV health metric: file-level diagnostics remain local, separate from the
 source-owned pipeline counters. No new API field, exporter mapping or schema.
+
+### Optional display startup faults
+
+The video section has two additive nullable boolean statuses:
+`overlayStartupFailed` and `telemetryStartupFailed`. A configured output
+reports false after successful startup or true after a contained local failure.
+An unconfigured output is unavailable (null); an unsampled/stale snapshot
+retains the normal section freshness semantics. Statuses are measured by
+the runtime startup transaction, remain latched across RTSP decoder reconnect,
+and are re-evaluated upon full runtime restart (including shared-device recovery).
+They do not describe later surface loss, display scanout, CV arrival, or recorder
+completeness. No credentials, native handles or failure paths are exposed.
+On Overlay startup failure its presentation queue is not fed; CV reception and
+recording remain independent. Actual global GPU loss continues to the existing
+watchdog. The Linux diagnostic HTTP transport uses poll for its listener rather
+than an FD-indexed select bitset; API contract, binding, limits and deadlines
+are unchanged. POSIX process-stop during the device-recovery backoff prevents
+further retry; no new API control capability or metrics.

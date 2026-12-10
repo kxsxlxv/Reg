@@ -1,6 +1,8 @@
 #include "app/CommandLine.hpp"
 #include "app/DecoderCleanupGate.hpp"
 #include "app/ReconnectDelay.hpp"
+#include "app/RecoveryWait.hpp"
+#include "app/OptionalDisplayStartup.hpp"
 #include <SDL3/SDL_filesystem.h>
 #include "app/RuntimeUiState.hpp"
 #include "telemetry/CvSignal.hpp"
@@ -54,8 +56,9 @@
 
 namespace {
 
-volatile std::sig_atomic_t gStopSignal = 0;
-void onStopSignal(int) noexcept { gStopSignal = 1; }
+static_assert(std::atomic_bool::is_always_lock_free);
+std::atomic_bool gStopSignal{false};
+void onStopSignal(int) noexcept { gStopSignal.store(true, std::memory_order_relaxed); }
 
 constexpr auto kVideoSignalStaleAfter =
     std::chrono::milliseconds{1500};
@@ -136,6 +139,7 @@ reg::render::OverlayScene makeFrameIdentityDiagnosticScene(
 
 int runApplication(
     const reg::app::CommandLineOptions& options) {
+        if (gStopSignal.load(std::memory_order_relaxed)) return 0;
         reg::platform::SDLPlatform platform;
         reg::diagnostics::FrameTimingLogger frameTimingLog;
         reg::diagnostics::GtIngestStats gtIngestStats;
@@ -168,54 +172,6 @@ int runApplication(
 
         std::unique_ptr<reg::vulkan::RenderWindow> overlayWindow;
         std::unique_ptr<reg::vulkan::RenderWindow> telemetryWindow;
-
-        if (options.overlayEnabled) {
-            SDL_Window* overlaySdlWindow = platform.createVulkanWindow(
-                "Reg - Exact CV Overlay",
-                1280,
-                720,
-                false);
-
-            if (!platform.placeWindowOnDisplay(
-                    overlaySdlWindow,
-                    1,
-                    options.overlayDisplay, options.reservedDisplay)) {
-                std::cerr
-                    << "[display] overlay display 1 unavailable; using window-manager placement\n";
-            }
-
-            overlayWindow = std::make_unique<reg::vulkan::RenderWindow>(
-                vulkan,
-                overlaySdlWindow,
-                reg::vulkan::PresentPolicy::Stable);
-        }
-
-        if (options.telemetryEnabled) {
-            // Telemetry hosts editable ImGui controls. Unlike passive
-            // CV Overlay, this window MUST be keyboard-focusable; Raw
-            // receives its own U/T/NetImgui keys again when refocused.
-            SDL_Window* telemetrySdlWindow =
-                platform.createVulkanWindow(
-                    "Reg - Telemetry",
-                    1280,
-                    720,
-                    true);
-
-            if (!platform.placeWindowOnDisplay(
-                    telemetrySdlWindow,
-                    2,
-                    options.telemetryDisplay, options.reservedDisplay)) {
-                std::cerr
-                    << "[display] telemetry display 2 unavailable; using window-manager placement\n";
-            }
-
-            telemetryWindow =
-                std::make_unique<reg::vulkan::RenderWindow>(
-                    vulkan,
-                    telemetrySdlWindow,
-                    reg::vulkan::PresentPolicy::
-                        LowLatencyTearingAllowed);
-        }
 
         reg::media::VulkanHwDevice hwDevice(vulkan);
 
@@ -396,26 +352,58 @@ int runApplication(
         }
 
 
-        if (options.overlayEnabled) {
-            // Construct after the decoder so renderer-owned VkImageViews are
-            // destroyed before FFmpeg releases its hardware-frame pool.
-            overlayRenderer =
-                std::make_unique<reg::vulkan::VideoRenderer>(vulkan);
-
-            overlaySceneRenderer =
-                std::make_unique<
-                    reg::render::ImGuiOverlayRenderer>(
-                        vulkan,
-                        overlayWindow->swapchain());
-        }
-
-        if (options.telemetryEnabled) {
-            telemetryRenderer =
-                std::make_unique<
-                    reg::render::ImGuiTelemetryRenderer>(
-                        vulkan,
-                        telemetryWindow->swapchain(),vtrCatalogPath);
-        }
+        // Optional outputs are initialized as separate transactions, including
+        // their renderer resources. Destroy renderers before swapchains/SDL
+        // windows on failure; a lost shared device still requires full restart.
+        SDL_Window* overlaySdlWindow = nullptr;
+        SDL_Window* telemetrySdlWindow = nullptr;
+        const auto overlayStartupError = reg::app::startOptionalDisplay<reg::vulkan::DeviceLostError>(
+            options.overlayEnabled, [&] {
+                overlaySdlWindow = platform.createVulkanWindow("Reg - Exact CV Overlay", 1280, 720, false);
+                if (!platform.placeWindowOnDisplay(overlaySdlWindow, 1, options.overlayDisplay, options.reservedDisplay))
+                    std::cerr << "[display] overlay display unavailable; using window-manager placement\n";
+                overlayWindow = std::make_unique<reg::vulkan::RenderWindow>(
+                    vulkan, overlaySdlWindow, reg::vulkan::PresentPolicy::Stable);
+                overlayRenderer = std::make_unique<reg::vulkan::VideoRenderer>(vulkan);
+                overlaySceneRenderer = std::make_unique<reg::render::ImGuiOverlayRenderer>(
+                    vulkan, overlayWindow->swapchain());
+            }, [&]() noexcept {
+                overlaySceneRenderer.reset();
+                overlayRenderer.reset();
+                overlayWindow.reset();
+                platform.destroyWindow(overlaySdlWindow);
+                overlaySdlWindow = nullptr;
+            });
+        const auto telemetryStartupError = reg::app::startOptionalDisplay<reg::vulkan::DeviceLostError>(
+            options.telemetryEnabled, [&] {
+                // Telemetry must remain keyboard-focusable.
+                telemetrySdlWindow = platform.createVulkanWindow("Reg - Telemetry", 1280, 720, true);
+                if (!platform.placeWindowOnDisplay(telemetrySdlWindow, 2, options.telemetryDisplay, options.reservedDisplay))
+                    std::cerr << "[display] telemetry display unavailable; using window-manager placement\n";
+                telemetryWindow = std::make_unique<reg::vulkan::RenderWindow>(
+                    vulkan, telemetrySdlWindow, reg::vulkan::PresentPolicy::LowLatencyTearingAllowed);
+                telemetryRenderer = std::make_unique<reg::render::ImGuiTelemetryRenderer>(
+                    vulkan, telemetryWindow->swapchain(), vtrCatalogPath);
+            }, [&]() noexcept {
+                telemetryRenderer.reset();
+                telemetryWindow.reset();
+                platform.destroyWindow(telemetrySdlWindow);
+                telemetrySdlWindow = nullptr;
+            });
+        const auto reportDisplayFailure = [&](const char* role, const std::exception_ptr& error) {
+            if (!error) return;
+            try {
+                std::string message = std::string(role) + " startup failed; output disabled until runtime restart";
+                try { std::rethrow_exception(error); }
+                catch (const std::exception& exception) { message += ": "; message += exception.what(); }
+                catch (...) { message += ": unknown error"; }
+                std::cerr << "[display] " << message << '\n';
+                telemetryModel.log(reg::telemetry::Severity::Error, std::move(message));
+            } catch (...) {}
+        };
+        reportDisplayFailure("Overlay", overlayStartupError);
+        reportDisplayFailure("Telemetry", telemetryStartupError);
+        const bool overlayOutputActive = static_cast<bool>(overlayWindow);
 
         reg::diagnostics::ExactSyncDiagnostics exactSyncDiagnostics;
         std::atomic<std::int64_t> lastAcceptedMetadataNs{0};
@@ -602,7 +590,7 @@ int runApplication(
                                         frame->gt(), frame->decodedAt());
                                     rawMailbox.publish(frame);
 
-                                    if (options.overlayEnabled && metadataHealth.active()) {
+                                    if (overlayOutputActive && metadataHealth.active()) {
                                         const auto pushResult =
                                             overlayFrames.push(frame);
 
@@ -897,7 +885,7 @@ int runApplication(
         try {
             while (!decoderFinished.load(
                 std::memory_order_acquire)) {
-                if (gStopSignal != 0 || platform.pollQuitRequested()) {
+                if (gStopSignal.load(std::memory_order_relaxed) || platform.pollQuitRequested()) {
                     break;
                 }
 
@@ -1149,7 +1137,7 @@ int runApplication(
                             reg::telemetry::Severity::Info,
                             "CV / Jetson signal restored");
                     } else {
-                        if (options.overlayEnabled && signalPresent) {
+                        if (overlayOutputActive && signalPresent) {
                             overlayFrames.clear();
                             clearMetadata();
                             exactSyncDiagnostics.clearPending();
@@ -1188,7 +1176,7 @@ int runApplication(
                             }
                         }
 
-                        if (options.overlayEnabled &&
+                        if (overlayOutputActive &&
                             overlayWindow &&
                             overlayWindow->available() &&
                             overlayRenderer &&
@@ -1403,7 +1391,7 @@ int runApplication(
                         }
                     }
 
-                    if (options.overlayEnabled &&
+                    if (overlayOutputActive &&
                         overlayWindow &&
                         overlayWindow->available() &&
                         overlayRenderer &&
@@ -1621,6 +1609,8 @@ int runApplication(
                             .cvSignalPresent = cvSignalPresent && !receiverFailed,
                             .cvReceiverFailed = receiverFailed,
                             .cvPacketAgeMs = cvPacketAgeMs,
+                            .overlayStartupFailed = options.overlayEnabled ? std::optional{static_cast<bool>(overlayStartupError)} : std::nullopt,
+                            .telemetryStartupFailed = options.telemetryEnabled ? std::optional{static_cast<bool>(telemetryStartupError)} : std::nullopt,
                             .decoderSessions =
                                 decoderSessionGeneration.load(
                                     std::memory_order_relaxed),
@@ -2004,7 +1994,7 @@ int main(int argc, char** argv) {
     constexpr auto maxRecoveryDelay =
         std::chrono::milliseconds{5000};
 
-    while (true) {
+    while (!gStopSignal.load(std::memory_order_relaxed)) {
         try {
             return runApplication(options);
         } catch (
@@ -2021,8 +2011,9 @@ int main(int argc, char** argv) {
                 << recoveryDelay.count()
                 << '\n';
 
-            std::this_thread::sleep_for(
-                recoveryDelay);
+            if (!reg::app::waitForRecoveryDelay(recoveryDelay, [] {
+                    return gStopSignal.load(std::memory_order_relaxed);
+                })) break;
 
             recoveryDelay =
                 std::min(
@@ -2041,4 +2032,5 @@ int main(int argc, char** argv) {
             return 1;
         }
     }
+    return 0;
 }

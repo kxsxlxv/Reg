@@ -433,8 +433,26 @@ void recorderStartupFailureMetric(){
     out=makeSnapshot(restart,context(102));
     require(metric(section(out,"recorder"),"recorder.failures_total").counter==0,"new process clears failure");
 }
+void optionalDisplayStartupStatus(){
+    Snapshot in;Counters c;c.overlayStartupFailed=true;c.telemetryStartupFailed=false;
+    c.rawPresentedFrames=12;c.recorderPacketsWritten=24;
+    sample(in,100,c);
+    auto out=makeSnapshot(in,context(100));
+    require(status(section(out,"video"),"overlayStartupFailed").booleanValue==true,"overlay startup fault explicit");
+    require(status(section(out,"video"),"telemetryStartupFailed").booleanValue==false,"independent telemetry starts");
+    require(metric(section(out,"recorder"),"recorder.packets_written_total").counter==24,"recording independent");
+    c.decoderSessions=2;c.rawPresentedFrames=24;sample(in,101,c);
+    out=makeSnapshot(in,context(101));
+    require(status(section(out,"video"),"overlayStartupFailed").booleanValue==true,"decoder reopen preserves display startup fault");
+    Snapshot restart;Counters fresh;sample(restart,102,fresh);
+    out=makeSnapshot(restart,context(102));
+    require(!status(section(out,"video"),"overlayStartupFailed").booleanValue.has_value(),"unconfigured output unknown");
+    fresh.overlayStartupFailed=false;sample(restart,103,fresh);
+    out=makeSnapshot(restart,context(103));
+    require(status(section(out,"video"),"overlayStartupFailed").booleanValue==false,"new runtime starts output");
+}
 int main(){
- try {recorderStartupFailureMetric();nativeVtrSignalAndGtAssociationMetrics();unknownAndZero();measuredRates();insufficientAndResets();staleAndSparse();
+ try {optionalDisplayStartupStatus();recorderStartupFailureMetric();nativeVtrSignalAndGtAssociationMetrics();unknownAndZero();measuredRates();insufficientAndResets();staleAndSparse();
       cameraImuObservabilityAndFpsSeparation();exactPopulationAndIdentity();uint64AndIsolation();resetIdentityCodecAndRetention();siblingDomainResetDoesNotBridgeRate();
       std::cout<<"diagnostic_telemetry_adapter_tests: PASS\n";return 0;}
  catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}

@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <deque>
 #include <mutex>
+#include <optional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -36,6 +37,8 @@ struct Counters {
     bool cvSignalPresent{};
     bool cvReceiverFailed{}; // latched until process restart
     std::uint64_t cvPacketAgeMs{};
+    std::optional<bool> overlayStartupFailed; // null when not configured
+    std::optional<bool> telemetryStartupFailed;
     std::uint64_t decoderSessions{};
     std::uint64_t reconnects{};
 

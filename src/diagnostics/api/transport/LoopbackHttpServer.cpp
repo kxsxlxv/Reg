@@ -21,7 +21,7 @@
 #include <cerrno>
 #include <fcntl.h>
 #include <netinet/in.h>
-#include <sys/select.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <unistd.h>
@@ -362,7 +362,7 @@ void LoopbackHttpServer::stop() noexcept {
         std::lock_guard active(activeMutex_);
         for (auto handle : activeSockets_) shutdownSocket(fromHandle(handle));
     }
-    // Nonblocking listener + 100ms poll means no close/FD-reuse race with select.
+    // Nonblocking listener + 100ms poll means no close/FD-reuse race with the waiting workers.
     // A Handler must be finite and nonblocking; user code cannot be forcibly stopped.
     for (auto& thread : workers_) if (thread.joinable()) thread.join();
     closeSocket(fromHandle(listener_));
@@ -380,14 +380,19 @@ void LoopbackHttpServer::worker(std::size_t slot) noexcept {
     try {
         const Socket listener = fromHandle(listener_);
         while (running_.load()) {
+#ifdef _WIN32
+            // Winsock fd_set stores socket handles, not numeric FD indexes.
             fd_set readSet;
             FD_ZERO(&readSet);
             FD_SET(listener, &readSet);
             timeval timeout{0, static_cast<long>(kPollInterval.count() * 1000)};
-#ifdef _WIN32
             const int ready = ::select(0, &readSet, nullptr, nullptr, &timeout);
 #else
-            const int ready = ::select(listener + 1, &readSet, nullptr, nullptr, &timeout);
+            // POSIX fd_set is indexed by descriptor and cannot represent
+            // fd >= FD_SETSIZE. poll uses the actual descriptor value.
+            pollfd descriptor{listener, POLLIN, 0};
+            const int result = ::poll(&descriptor, 1, static_cast<int>(kPollInterval.count()));
+            const int ready = result > 0 && (descriptor.revents & POLLIN) != 0 ? 1 : 0;
 #endif
             if (!running_.load()) break;
             if (ready <= 0) continue;

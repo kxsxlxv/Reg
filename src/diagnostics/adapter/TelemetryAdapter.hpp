@@ -460,6 +460,10 @@ void rates(api::Section& sec, const telemetry::Snapshot& src, const Context& ctx
           c.gtWorkerQueueFrames ? std::optional<double>(
               static_cast<double>(c.gtWorkerQueueAgeMs)) : std::nullopt,
           "ms", "age_oldest_pending_map_task", "process", process, state);
+    status(video, "overlayStartupFailed", c.overlayStartupFailed,
+           c.overlayStartupFailed.has_value() ? state : api::Availability::Unavailable);
+    status(video, "telemetryStartupFailed", c.telemetryStartupFailed,
+           c.telemetryStartupFailed.has_value() ? state : api::Availability::Unavailable);
     status(video, "gtBenchmarkEnabled",
            std::optional{c.gtBenchmarkEnabled}, state);
     status(video, "gtBenchmarkFailed",

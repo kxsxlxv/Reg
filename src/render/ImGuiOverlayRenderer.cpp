@@ -301,8 +301,9 @@ struct ImGuiOverlayRenderer::Impl {
     }
 
     void shutdownBackend() {
-        if (backendInitialized) {
-            setCurrentContext();
+        // Init may throw after ImGui has installed partial backend data.
+        setCurrentContext();
+        if (ImGui::GetIO().BackendRendererUserData != nullptr) {
             rasterTextures.reset(); // both frame slots retired by caller
             ImGui_ImplVulkan_Shutdown();
             backendInitialized = false;
@@ -512,17 +513,16 @@ ImGuiOverlayRenderer::ImGuiOverlayRenderer(
         throw std::runtime_error("ImGui::CreateContext failed");
     }
 
-    impl_->setCurrentContext();
-    ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    io.LogFilename = nullptr;
-
-    impl_->contentScale = initialSwapchain.contentScale();
-    configureRegImGuiTheme(impl_->contentScale);
-
     try {
+        impl_->setCurrentContext();
+        ImGuiIO& io = ImGui::GetIO();
+        io.IniFilename = nullptr;
+        io.LogFilename = nullptr;
+        impl_->contentScale = initialSwapchain.contentScale();
+        configureRegImGuiTheme(impl_->contentScale);
         impl_->initializeBackend(initialSwapchain);
     } catch (...) {
+        impl_->shutdownBackend();
         ImGui::DestroyContext(impl_->context);
         impl_->context = nullptr;
         throw;

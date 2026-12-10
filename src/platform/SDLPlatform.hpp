@@ -35,6 +35,9 @@ public:
         int height,
         bool focusable = true);
 
+    // Destroy a failed optional startup window after its Vulkan resources.
+    void destroyWindow(SDL_Window* window) noexcept;
+
     std::vector<DisplayInfo> displays() const;
 
     // A positive reservedDisplayNumber excludes a monitor used by Jetson.

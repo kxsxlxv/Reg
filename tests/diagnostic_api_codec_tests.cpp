@@ -397,6 +397,8 @@ void verify() {
     contains(openapi.body, "\"openapi\": \"3.1.0\"");
     for (auto path : {"/healthz", "/v1/capabilities", "/v1/status", "/v1/snapshot", "/openapi.json"}) contains(openapi.body, path);
     contains(openapi.body, "cvReceiverFailed");
+    contains(openapi.body, "overlayStartupFailed");
+    contains(openapi.body, "telemetryStartupFailed");
     contains(openapi.body, "\"UInt64String\"");
     contains(openapi.body, "\"Metric\"");
     contains(openapi.body, "\"CanonicalResetId\"");

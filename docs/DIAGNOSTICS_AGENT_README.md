@@ -244,3 +244,13 @@ capture failed after startup, including failure during writer drain or manifest
 close. A successful local capture does not establish producer completeness.
 If stderr reports `[timing] CSV ... failed`, treat the timing trace as incomplete
 and do not misinterpret missing CSV rows as RTSP, decode or present losses.
+
+### Optional display startup
+
+Check the video section statuses `overlayStartupFailed` and
+`telemetryStartupFailed` with snapshot freshness. True means the configured
+output failed startup and was disabled until runtime restart; false is a
+successful initialization, not proof of current presentation. Null means
+unconfigured or unavailable. Compare independent Raw progress, CV input and
+recorder counters; a missing Overlay output is not evidence that the video or
+CV source has stopped. A genuine device loss still invokes the global watchdog.

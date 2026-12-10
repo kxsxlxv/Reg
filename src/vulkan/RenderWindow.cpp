@@ -110,6 +110,9 @@ void enforceWin32NoActivate(SDL_Window* window) {
     }
 
     if (!gNoActivateWndProcs.contains(hwnd)) {
+        // Allocate tracking storage before changing the native procedure.
+        const auto [it, inserted] = gNoActivateWndProcs.emplace(hwnd, nullptr);
+        (void)inserted;
         SetLastError(ERROR_SUCCESS);
         const LONG_PTR previousWndProc =
             SetWindowLongPtrW(
@@ -119,14 +122,14 @@ void enforceWin32NoActivate(SDL_Window* window) {
                     &noActivateWndProc));
         if (previousWndProc == 0 &&
             GetLastError() != ERROR_SUCCESS) {
+            const auto error = GetLastError();
+            gNoActivateWndProcs.erase(it);
             throw std::runtime_error(
                 "SetWindowLongPtrW(GWLP_WNDPROC) failed: " +
-                std::to_string(GetLastError()));
+                std::to_string(error));
         }
 
-        gNoActivateWndProcs.emplace(
-            hwnd,
-            reinterpret_cast<WNDPROC>(previousWndProc));
+        it->second = reinterpret_cast<WNDPROC>(previousWndProc);
     }
 
     if (!SetWindowPos(
@@ -194,9 +197,8 @@ RenderWindow::RenderWindow(
             "RenderWindow requires a valid SDL window");
     }
 
-    enforceWin32NoActivate(window_);
-
     try {
+        enforceWin32NoActivate(window_);
         if (!createSurfaceAndSwapchain()) {
             throw std::runtime_error(
                 "Cannot create initial Vulkan surface/swapchain for window");

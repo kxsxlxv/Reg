@@ -60,8 +60,13 @@ Swapchain::Swapchain(
     if (surface_ == VK_NULL_HANDLE) {
         throw std::invalid_argument("Swapchain requires a valid VkSurfaceKHR");
     }
-    if (!recreate()) {
-        throw std::runtime_error("Cannot create swapchain for a zero-sized window");
+    try {
+        if (!recreate()) {
+            throw std::runtime_error("Cannot create swapchain for a zero-sized window");
+        }
+    } catch (...) {
+        destroySwapchain();
+        throw;
     }
 }
 

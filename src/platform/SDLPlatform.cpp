@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <iostream>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -455,10 +456,10 @@ SDL_Window* SDLPlatform::createVulkanWindow(
             SDL_GetError());
     }
 
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> guard(window, &SDL_DestroyWindow);
     if (!focusable &&
         !SDL_SetWindowFocusable(window, false)) {
         const std::string error = SDL_GetError();
-        SDL_DestroyWindow(window);
         throw std::runtime_error(
             std::string("SDL_SetWindowFocusable(false) failed: ") +
             error);
@@ -481,7 +482,15 @@ SDL_Window* SDLPlatform::createVulkanWindow(
 #endif
 
     windows_.push_back(window);
-    return window;
+    return guard.release();
+}
+
+void SDLPlatform::destroyWindow(SDL_Window* window) noexcept {
+    if (!window) return;
+    const auto it = std::find(windows_.begin(), windows_.end(), window);
+    if (it == windows_.end()) return;
+    windows_.erase(it);
+    SDL_DestroyWindow(window);
 }
 
 std::vector<DisplayInfo>
@@ -623,12 +632,11 @@ bool SDLPlatform::pollQuitRequested() {
     while (SDL_PollEvent(&event)) {
         traceWindowEvent(event);
 
-        if (event.type ==
-                SDL_EVENT_QUIT ||
-            event.type ==
-                SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
-            return true;
-        }
+        if (event.type == SDL_EVENT_QUIT) return true;
+        // A queued close for a rolled-back startup window is not a request
+        // to stop the surviving Raw pipeline.
+        if (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED &&
+            SDL_GetWindowFromID(event.window.windowID) != nullptr) return true;
 
 #if defined(REG_ENABLE_NETIMGUI_REMOTE) && REG_ENABLE_NETIMGUI_REMOTE
         if (rawWindowId_ != 0U) {

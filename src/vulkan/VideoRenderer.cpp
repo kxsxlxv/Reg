@@ -92,7 +92,8 @@ VideoRenderer::VideoRenderer(const VulkanContext& vulkan, bool allowNetImgui)
 #else
     static_cast<void>(allowNetImgui);
 #endif
-    createCommandResources();
+    try { createCommandResources(); }
+    catch (...) { destroyCommandResources(); throw; }
 }
 
 bool VideoRenderer::renderRaw(

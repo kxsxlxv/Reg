@@ -18,28 +18,15 @@ class BlankRenderer final {
 public:
     explicit BlankRenderer(const VulkanContext& vulkan)
         : vulkan_(vulkan) {
-        createCommandResources();
+        try { createCommandResources(); }
+        catch (...) { destroyCommandResources(); throw; }
     }
 
     ~BlankRenderer() {
         if (vulkan_.device() != VK_NULL_HANDLE) {
             vkDeviceWaitIdle(vulkan_.device());
         }
-        destroySwapchainSyncResources();
-        for (auto& slot : frameSlots_) {
-            if (slot.fence != VK_NULL_HANDLE) {
-                vkDestroyFence(vulkan_.device(), slot.fence, nullptr);
-                slot.fence = VK_NULL_HANDLE;
-            }
-            if (slot.imageAvailable != VK_NULL_HANDLE) {
-                vkDestroySemaphore(vulkan_.device(), slot.imageAvailable, nullptr);
-                slot.imageAvailable = VK_NULL_HANDLE;
-            }
-        }
-        if (commandPool_ != VK_NULL_HANDLE) {
-            vkDestroyCommandPool(vulkan_.device(), commandPool_, nullptr);
-            commandPool_ = VK_NULL_HANDLE;
-        }
+        destroyCommandResources();
     }
 
     BlankRenderer(const BlankRenderer&) = delete;
@@ -181,6 +168,24 @@ public:
     }
 
 private:
+    void destroyCommandResources() noexcept {
+        destroySwapchainSyncResources();
+        for (auto& slot : frameSlots_) {
+            if (slot.fence != VK_NULL_HANDLE) {
+                vkDestroyFence(vulkan_.device(), slot.fence, nullptr);
+                slot.fence = VK_NULL_HANDLE;
+            }
+            if (slot.imageAvailable != VK_NULL_HANDLE) {
+                vkDestroySemaphore(vulkan_.device(), slot.imageAvailable, nullptr);
+                slot.imageAvailable = VK_NULL_HANDLE;
+            }
+        }
+        if (commandPool_ != VK_NULL_HANDLE) {
+            vkDestroyCommandPool(vulkan_.device(), commandPool_, nullptr);
+            commandPool_ = VK_NULL_HANDLE;
+        }
+    }
+
     struct FrameSlot {
         VkCommandBuffer commandBuffer{VK_NULL_HANDLE};
         VkSemaphore imageAvailable{VK_NULL_HANDLE};
