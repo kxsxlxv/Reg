@@ -3,7 +3,7 @@
 Research/portfolio project, not certification. Baseline: `41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f`.
 Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree/0287493674987ae141b3874e30606223adf32d53/docs/pre-release-audit).
 
-## Current change status (H09)
+## Current change status (H10)
 
 | Historical ID | Implemented scope | Remaining verification or limitation |
 |---|---|---|
@@ -284,3 +284,30 @@ This is a supplemental implementation observation, not a renumbering of the hist
 
 The final assembled-tree regression suite passed all ten isolated checks; the expanded BMP
 probe also passed ASan/UBSan with leak detection disabled. No new application test is claimed.
+
+## H10 — published checkpoint (2026-12-10, not a release)
+
+Reviewed the published H09 snapshot `62111ac024e94ea9c7ea288d58cbbaa5d0d702fc` against baseline
+`41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f` using complete, non-truncated Git trees.
+The changes comprise 8 source files, 5 test files, and 14 documentation/probe files
+(27 added or modified paths, zero deletions). All 18 inputs to the independent Linux
+verification script were checked byte-for-byte using their published Git blob SHA.
+The complete script passed: seven independent probes, one compile-only check, and two
+isolated BMP tests. These results belong to the exact H09 implementation bytes, not a
+full build or integrated application test.
+
+| Historical finding status | Count |
+|---|---:|
+| Scoped implementation addressed; integration verification open | 5 |
+| Partial implementation or documentation | 2 |
+| Open, not addressed | 40 |
+| Mixed legacy/nonlegacy; remaining portions open | 2 |
+| Legacy-only, excluded from acceptance | 2 |
+| Privacy deferred by owner | 2 |
+| Total | 53 |
+
+**Not a release candidate.** Legacy implementation has not been removed. The standalone
+scope does not establish operational correctness, complete application buildability,
+Windows compatibility, runner success, or recording/replay acceptance. No source changes
+in H10; the historical audit branch remains unchanged. This checkpoint ends the general
+software-quality pass; it is not the promised fully corrected, legacy-free version.
