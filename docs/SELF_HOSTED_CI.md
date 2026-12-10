@@ -17,3 +17,8 @@ Parallelism starts at eight jobs. The workflow runs all CTest tests and the
 manifest packager tests, checks updater dependencies, deploys runtime DLLs,
 and uploads only four fresh VTR snapshots plus test evidence for three days.
 A successful warm rebuild must be verified separately; no speedup is assumed.
+
+
+## Local runtime snapshots
+
+After successful CTest, packager and publisher tests, the workflow creates a separate local runtime snapshot (not a GitHub Release). Origin branch labels are exact fetched-head aliases of the tested commit. The mutable compiler cache is not the execution catalogue. See [LOCAL_BUILDS.md](LOCAL_BUILDS.md) for root selection, master, version rollback and manual retention. No new runner trigger or privilege is introduced.

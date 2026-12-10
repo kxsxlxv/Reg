@@ -7,6 +7,12 @@ Vulkan Video, decode streams or take ownership of the video pipeline. The
 visible UI uses the neutral title **Панель управления** and a **Запустить**
 button, not the repository's temporary working name.
 
+## Local builds (new daily development mode)
+
+See [LOCAL_BUILDS.md](LOCAL_BUILDS.md) for Self-hosted Runner mode, branch and
+revision selection, shared profile paths, published test evidence and legacy
+portable updates. The following notes describe the earlier bundled workflow.
+
 ## Run
 
 Windows: build with scripts/windows/build-netimgui.ps1. The script invokes

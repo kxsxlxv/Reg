@@ -19,7 +19,7 @@ The current architecture and source orientation describe the integrated hardenin
 | Shared VTR catalogue/deployment | [VTR config workflow](VTR_CONFIG_WORKFLOW.md), [wire format](vtr-wire-v1.md) (format reference with historical sections) |
 | Source identity / simulator | [Frame SEI](FRAME_IDENTITY_SEI.md), [source validation](SOURCE_IDENTITY_VALIDATION.md), [UNIGINE integration](UNIGINE_RTSPSTREAMER_INTEGRATION.md), [KGT1 and camera IMU](CAMERA_IMU_KGT1_AND_FPS_DIAGNOSTICS.md) |
 | Diagnostics | [API v1 runtime](DIAGNOSTICS_API_V1_RUNTIME.md), [agent playbooks](DIAGNOSTICS_AGENT_README.md), [metric catalog and roadmap](DIAGNOSTICS_API_SPEC.md), [KPF1 telemetry](JETSON_PERFORMANCE_TELEMETRY.md) |
-| Build / GUI / remote UI | [Build](BUILD.md), [Launcher](LAUNCHER.md) (chronological notes; newest cutover supersedes older CVM1 setup), [NetImgui](NETIMGUI_INTEGRATION.md), [trusted Windows CI](SELF_HOSTED_CI.md) |
+| Build / GUI / remote UI | [Build](BUILD.md), [Launcher](LAUNCHER.md), [local build selection](LOCAL_BUILDS.md) (chronological notes; newest cutover supersedes older CVM1 setup), [NetImgui](NETIMGUI_INTEGRATION.md), [trusted Windows CI](SELF_HOSTED_CI.md) |
 | Acceptance | [RTSP restart matrix](RESTART_RECOVERY_VALIDATION.md), [offline diagnostics acceptance](DIAGNOSTICS_OFFLINE_ACCEPTANCE.md), [Phase A smoke test](PHASE_A_SMOKE_TEST.md) (video baseline only) |
 
 ## Historical or forward-looking (not current runtime instructions)

@@ -6,6 +6,8 @@
 #include "launcher/ProcessManager.hpp"
 #ifdef _WIN32
 #include "launcher/UpdateManager.hpp"
+#include "launcher/LocalBuildCatalog.hpp"
+#include "launcher/LocalTextFile.hpp"
 #include <nlohmann/json.hpp>
 #include <shellapi.h>
 #endif
@@ -200,6 +202,12 @@ struct Ui {
     std::string updateChannel{"dev"};
     bool quitForUpdate{false};
     bool autoUpdateStarted{false};
+    bool useLocalBuilds{false};
+    fs::path buildRoot;
+    std::array<char, 4096> buildRootInput{};
+    std::string buildBranch, buildId, buildScanError;
+    std::vector<reg::launcher::LocalBuild> localBuilds;
+    std::chrono::steady_clock::time_point lastBuildScan{};
 #endif
 
     explicit Ui(SDL_Window* targetWindow)
@@ -227,7 +235,8 @@ struct Ui {
                 updateChannel = channel;
             }
         } catch (...) {}
-        updater.checkAsync(updateChannel);
+        loadBuildSelection();
+        if (!useLocalBuilds) updater.checkAsync(updateChannel);
 #endif
     }
 
@@ -311,9 +320,34 @@ struct Ui {
         reg::launcher::saveProfile(profileName, profile);
         sessionDirectory = reg::launcher::newSessionDirectory();
         reg::launcher::saveSessionManifest(sessionDirectory, profileName, profile);
-        const auto binary = reg::launcher::executableDirectory() /
+        auto binary = reg::launcher::executableDirectory() /
 #ifdef _WIN32
             "reg_probe.exe";
+        if (useLocalBuilds) {
+            refreshBuilds();
+            const auto* selected = reg::launcher::findLocalBuild(localBuilds, buildBranch, buildId);
+            if (!selected || !buildScanError.empty())
+                throw std::runtime_error("Выбранная локальная сборка недоступна");
+            binary = selected->directory / "reg_probe.exe";
+            // Profiles remain shared with the Launcher, not copied per build.
+            // Never silently substitute a snapshot\'s factory catalogue.
+            if (profile.overlayEnabled || profile.telemetryEnabled || profile.recorderEnabled) {
+                auto catalogue = fs::u8path(profile.vtrCatalog);
+                if (catalogue.is_relative()) catalogue = reg::launcher::executableDirectory() / catalogue;
+                if (!fs::is_regular_file(catalogue))
+                    throw std::runtime_error("Для локальной сборки укажите существующий общий vtr.toml в профиле");
+            }
+            // Session provenance is independent of the Launcher build.
+            nlohmann::json provenance = {
+                {"source", "local"}, {"branch", buildBranch},
+                {"commit", selected->commit}, {"build_id", selected->id},
+                {"passed", selected->passed}, {"skipped", selected->skipped},
+                {"published_unix_sec", selected->published},
+                {"executable", utf8String(binary)}
+            };
+            reg::launcher::detail::replaceLocalTextFile(
+                sessionDirectory / "build.json", provenance.dump(2) + "\n");
+        }
 #else
             "reg_probe";
 #endif
@@ -335,14 +369,14 @@ struct Ui {
         }
 #ifdef _WIN32
         const auto state = updater.snapshot();
-        if (updateChannel == "dev" && state.phase == reg::launcher::UpdatePhase::Available &&
+        if (!useLocalBuilds && updateChannel == "dev" && state.phase == reg::launcher::UpdatePhase::Available &&
             !autoUpdateStarted) {
             autoUpdateStarted = true;
             updater.downloadAsync();
         }
         // Developer channel stages in the background, then installs when the
         // video child is not active. Never interrupt a running RTSP session.
-        if (updateChannel == "dev" && state.phase == reg::launcher::UpdatePhase::Prepared &&
+        if (!useLocalBuilds && updateChannel == "dev" && state.phase == reg::launcher::UpdatePhase::Prepared &&
             !process.running()) {
             try {
                 commitEdits();
@@ -357,6 +391,8 @@ struct Ui {
 #endif
         const auto now = std::chrono::steady_clock::now();
 #ifdef _WIN32
+        if (useLocalBuilds && !process.running() &&
+            now - lastBuildScan >= std::chrono::seconds(3)) refreshBuilds();
         // Refresh only every 3 seconds, never enumerate windows per frame.
         // Auto-layout waits for the explicitly selected application and runs
         // only once. Later manual window moves are left untouched.
@@ -409,13 +445,178 @@ struct Ui {
 
 
 #ifdef _WIN32
+    fs::path buildSelectionPath() const {
+        return reg::launcher::dataDirectory() / "build-selection.json";
+    }
+
+    void refreshBuilds() {
+        lastBuildScan = std::chrono::steady_clock::now();
+        try {
+            localBuilds = reg::launcher::scanLocalBuilds(buildRoot);
+            buildScanError.clear();
+        } catch (const std::exception& e) {
+            localBuilds.clear();
+            buildScanError = e.what();
+        }
+    }
+
+    void loadBuildSelection() {
+        buildRoot = reg::launcher::dataDirectory() / "builds";
+        bool restored = false;
+        try {
+            std::ifstream input(buildSelectionPath(), std::ios::binary);
+            if (input) {
+                const auto data = nlohmann::json::parse(input);
+                const auto mode = data.at("mode").get<std::string>();
+                const auto root = fs::u8path(data.at("root").get<std::string>());
+                const auto branch = data.at("branch").get<std::string>();
+                const auto id = data.at("id").get<std::string>();
+                if (data.at("schema_version") != 1 || (mode != "local" && mode != "bundled") ||
+                    !root.is_absolute() || (!branch.empty() && !reg::launcher::buildBranch(branch)))
+                    throw std::runtime_error("Invalid build selection");
+                buildRoot = root;
+                useLocalBuilds = mode == "local";
+                buildBranch = branch;
+                buildId = id;
+                restored = true;
+            }
+        } catch (const std::exception&) {
+            message = "Не удалось прочитать настройки сборки";
+        }
+        copyTo(buildRootInput, utf8String(buildRoot));
+        refreshBuilds();
+        if (!restored && !localBuilds.empty()) {
+            useLocalBuilds = true;
+            const auto branches = reg::launcher::localBuildBranches(localBuilds);
+            buildBranch = branches.front();
+        }
+    }
+
+    void changeBuildSelection(bool local, const fs::path& root,
+                              std::string branch, std::string id) {
+        try {
+            if (process.running()) throw std::runtime_error("Остановите Reg перед переключением сборки");
+            if (!root.is_absolute()) throw std::runtime_error("Укажите абсолютный путь к сборкам");
+            const nlohmann::json data = {
+                {"schema_version", 1}, {"mode", local ? "local" : "bundled"},
+                {"root", utf8String(root)}, {"branch", branch}, {"id", id}
+            };
+            fs::create_directories(buildSelectionPath().parent_path());
+            reg::launcher::detail::replaceLocalTextFile(
+                buildSelectionPath(), data.dump(2) + "\n");
+            const bool wasLocal = useLocalBuilds;
+            useLocalBuilds = local;
+            buildRoot = root;
+            buildBranch = std::move(branch);
+            buildId = std::move(id);
+            refreshBuilds();
+            if (wasLocal && !local) {
+                autoUpdateStarted = false;
+                updater.checkAsync(updateChannel);
+            }
+        } catch (const std::exception& e) { message = e.what(); }
+    }
+
+    void drawLocalBuilds() {
+        ImGui::BeginDisabled(process.running());
+        ImGui::TextUnformatted("Каталог локальных сборок");
+        ImGui::SetNextItemWidth(-1);
+        ImGui::InputText("##build-root", buildRootInput.data(), buildRootInput.size());
+        if (ImGui::Button("Применить путь")) {
+            try {
+                const auto root = fs::u8path(buildRootInput.data()).lexically_normal();
+                const auto candidates = reg::launcher::scanLocalBuilds(root);
+                const auto branches = reg::launcher::localBuildBranches(candidates);
+                changeBuildSelection(true, root, branches.empty() ? std::string{} : branches.front(), {});
+            } catch (const std::exception& e) { message = e.what(); }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Обновить список")) refreshBuilds();
+
+        const auto branches = reg::launcher::localBuildBranches(localBuilds);
+        ImGui::SetNextItemWidth(-1);
+        const auto branchLabel = buildBranch.empty() ? std::string("Выберите ветку") : buildBranch;
+        if (ImGui::BeginCombo("##build-branch", branchLabel.c_str())) {
+            for (const auto& branch : branches) {
+                ImGui::PushID(branch.c_str());
+                const auto label = branch == "master" ? branch + " (Stable)" : branch;
+                if (ImGui::Selectable(label.c_str(), branch == buildBranch))
+                    changeBuildSelection(true, buildRoot, branch, {});
+                ImGui::PopID();
+            }
+            ImGui::EndCombo();
+        }
+        if (auto* selected = reg::launcher::findLocalBuild(localBuilds, buildBranch, buildId)) {
+            const auto versionLabel = buildId.empty() ? std::string("Последняя успешная") :
+                selected->commit.substr(0, 12) + " • " + selected->id.substr(41);
+            ImGui::SetNextItemWidth(-1);
+            if (ImGui::BeginCombo("##build-revision", versionLabel.c_str())) {
+                // Copy IDs before selection: changing preferences refreshes the catalogue.
+                std::vector<std::pair<std::string, std::string>> revisions;
+                for (const auto& build : localBuilds)
+                    if (std::find(build.branches.begin(), build.branches.end(), buildBranch) != build.branches.end())
+                        revisions.emplace_back(build.id, build.commit.substr(0, 12) + " • " + build.id.substr(41));
+                if (ImGui::Selectable("Последняя успешная", buildId.empty()))
+                    changeBuildSelection(true, buildRoot, buildBranch, {});
+                for (const auto& [id, label] : revisions) {
+                    ImGui::PushID(id.c_str());
+                    if (ImGui::Selectable(label.c_str(), buildId == id))
+                        changeBuildSelection(true, buildRoot, buildBranch, id);
+                    ImGui::PopID();
+                }
+                ImGui::EndCombo();
+            }
+        } else if (!buildId.empty() && ImGui::Button("Выбрать последнюю успешную")) {
+            changeBuildSelection(true, buildRoot, buildBranch, {});
+        }
+        ImGui::EndDisabled();
+        if (!buildScanError.empty()) ImGui::TextWrapped("Ошибка каталога: %s", buildScanError.c_str());
+        else if (const auto* selected = reg::launcher::findLocalBuild(localBuilds, buildBranch, buildId)) {
+            ImGui::TextColored(ImVec4(.36f,.91f,.68f,1), "%s  %s", Symbols::check,
+                               selected->commit.substr(0, 12).c_str());
+            using namespace std::chrono;
+            const sys_seconds published{seconds{static_cast<std::int64_t>(selected->published)}};
+            const auto day = floor<days>(published);
+            const year_month_day date{day};
+            const hh_mm_ss clock{published - day};
+            ImGui::Text("%04d-%02u-%02u %02lld:%02lld UTC", int(date.year()),
+                        unsigned(date.month()), unsigned(date.day()),
+                        static_cast<long long>(clock.hours().count()),
+                        static_cast<long long>(clock.minutes().count()));
+            ImGui::Text("CTest: %llu passed, %llu skipped",
+                        static_cast<unsigned long long>(selected->passed),
+                        static_cast<unsigned long long>(selected->skipped));
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", utf8String(selected->directory).c_str());
+        } else ImGui::TextDisabled("Нет выбранной успешной сборки");
+        if (std::find(branches.begin(), branches.end(), "master") == branches.end())
+            ImGui::TextDisabled("master: пока нет локальной сборки");
+    }
+
     void drawUpdates() {
         using reg::launcher::UpdatePhase;
         const auto info = updater.snapshot();
         if (card("##updates-card", ImVec4(.118f,.143f,.192f,1),
-                 Symbols::refresh, "Обновления", ImVec4(.54f,.72f,1,1))) {
+                 Symbols::refresh, "Сборка Reg", ImVec4(.54f,.72f,1,1))) {
             const bool busy = info.phase == UpdatePhase::Checking ||
                               info.phase == UpdatePhase::Downloading;
+            ImGui::BeginDisabled(busy || process.running());
+            ImGui::SetNextItemWidth(-1);
+            if (ImGui::BeginCombo("##build-mode", useLocalBuilds ? "Self-hosted Runner" : "Bundled / GitHub Releases")) {
+                if (ImGui::Selectable("Self-hosted Runner", useLocalBuilds)) {
+                    const auto branches = reg::launcher::localBuildBranches(localBuilds);
+                    const auto branch = buildBranch.empty() && !branches.empty() ? branches.front() : buildBranch;
+                    changeBuildSelection(true, buildRoot, branch, buildId);
+                }
+                if (ImGui::Selectable("Bundled / GitHub Releases (legacy)", !useLocalBuilds))
+                    changeBuildSelection(false, buildRoot, buildBranch, buildId);
+                ImGui::EndCombo();
+            }
+            ImGui::EndDisabled();
+            if (useLocalBuilds) {
+                drawLocalBuilds();
+                finishCard();
+                return;
+            }
             ImGui::BeginDisabled(busy);
             ImGui::SetNextItemWidth(148);
             if (ImGui::BeginCombo("##update-channel", updateChannel == "dev"
@@ -1128,7 +1329,7 @@ struct Ui {
         ImGui::PopStyleColor(3);
         ImGui::SameLine();
         ImGui::BeginGroup();
-        if (process.running()) ImGui::TextUnformatted("Видео и телеметрия активны");
+        if (process.running()) ImGui::TextUnformatted("Процесс Reg запущен");
         else if (lastExit) ImGui::Text("Последнее завершение: %d", *lastExit);
         else ImGui::TextUnformatted("Готово к запуску");
         if (!message.empty()) {

@@ -856,6 +856,12 @@ if(REG_BUILD_TESTS)
     endif()
     add_test(NAME launcher_layout COMMAND reg_launcher_layout_tests)
 endif()
+# Standalone local build catalogue contract (no graphics or DLL loading).
+if(REG_BUILD_TESTS)
+    add_executable(reg_local_build_catalog_tests tests/local_build_catalog_tests.cpp)
+    target_include_directories(reg_local_build_catalog_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    add_test(NAME local_build_catalog COMMAND reg_local_build_catalog_tests)
+endif()
 # Regression: GitHub's releases API may be out of chronological order.
 # Test release selection on both Windows and Linux, independently of WinHTTP.
 if(REG_BUILD_TESTS)

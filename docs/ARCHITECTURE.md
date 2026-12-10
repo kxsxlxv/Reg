@@ -66,7 +66,7 @@ Ordinary live recording can be incomplete and report errors without stopping Raw
 
 ## 5. Other executables
 
-- [Launcher entry point](../src/launcher/main.cpp) owns UI/profile selection and child process supervision via [ProcessManager](../src/launcher/ProcessManager.cpp). It launches Reg rather than decoding frames itself.
+- [Launcher entry point](../src/launcher/main.cpp) owns UI/profile selection and child process supervision via [ProcessManager](../src/launcher/ProcessManager.cpp). It launches Reg rather than decoding frames itself. On Windows the [local build catalogue](LOCAL_BUILDS.md) selects isolated, tested runtime snapshots by exact branch/commit; the trusted runner publishes them independently of the compiler cache. Portable updates remain separate.
 - [UpdateManager](../src/launcher/UpdateManager.cpp) selects, verifies and stages releases; [updater_main](../src/launcher/updater_main.cpp) is a separate Windows installer helper. User data is not managed release content.
 - [replay_main.cpp](../src/replay_main.cpp) is offline playback; [ReplayClock](../src/replay/ReplayClock.cpp), [ReplayMetadataIndex](../src/replay/ReplayMetadataIndex.cpp) handle playback time and recorded metadata. Replay timing/presentation are separate from live Raw acceptance.
 

@@ -19,6 +19,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+          fetch-depth: 0
           persist-credentials: false
       - name: Build and test using persistent UCRT64 cache
         run: |
@@ -37,6 +38,17 @@ jobs:
         run: |
           python scripts/windows/test_package_update.py
           if ($LASTEXITCODE -ne 0) { throw 'Packager tests failed' }
+      - name: Test local build publication
+        run: |
+          python scripts/windows/test_publish_local_build.py
+          if ($LASTEXITCODE -ne 0) { throw 'Local publisher tests failed' }
+      - name: Publish tested local build
+        run: |
+          $cache = Join-Path (Split-Path (Split-Path $env:RUNNER_WORKSPACE -Parent) -Parent) '_reg-cache'
+          $catalogue = $env:REG_LOCAL_BUILDS
+          if (-not $catalogue) { $catalogue = Join-Path $env:LOCALAPPDATA 'Reg\builds' }
+          python scripts/windows/publish-local-build.py --checkout "$env:GITHUB_WORKSPACE" --cache "$cache" --catalogue "$catalogue"
+          if ($LASTEXITCODE -ne 0) { throw 'Local build publication failed' }
       - name: Upload visual evidence only
         uses: actions/upload-artifact@v4
         with:
