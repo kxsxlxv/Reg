@@ -311,3 +311,17 @@ scope does not establish operational correctness, complete application buildabil
 Windows compatibility, runner success, or recording/replay acceptance. No source changes
 in H10; the historical audit branch remains unchanged. This checkpoint ends the general
 software-quality pass; it is not the promised fully corrected, legacy-free version.
+
+## Diagnostic follow-up (2026-12-10) — integrity of reported socket error codes
+
+Owner provided an actual termination log containing `fatal: recv(UDP) failed with WSA error 997`.
+The log shows a handled fatal error, but does not establish the original failing call's code
+or the relation to preceding decoder warnings. The receive error branch previously captured
+the operating-system error, then the formatter retrieved it again. The diagnostic change
+passes the first captured value to the formatter; the generic formatter also captures its
+own code before formatting. The existing timeout/fatal decisions and data handling are
+unchanged. No explanation of the actual termination cause is claimed.
+
+An isolated C++17 extraction of the formatter passed two checks using ordinary errno and a
+mock Windows error provider whose value changes after the first read. This is not a Windows
+socket test or an application run. REG-004 remains OPEN; no application build or runner test.

@@ -21,16 +21,25 @@
 namespace reg::platform {
 namespace {
 
-std::runtime_error socketError(const char* operation) {
+std::runtime_error socketError(const char* operation, int error) {
 #ifdef _WIN32
     return std::runtime_error(
         std::string(operation) + " failed with WSA error " +
-        std::to_string(WSAGetLastError()));
+        std::to_string(error));
 #else
     return std::runtime_error(
         std::string(operation) + " failed with errno " +
-        std::to_string(errno));
+        std::to_string(error));
 #endif
+}
+
+std::runtime_error socketError(const char* operation) {
+#ifdef _WIN32
+    const int error = WSAGetLastError();
+#else
+    const int error = errno;
+#endif
+    return socketError(operation, error);
 }
 
 } // namespace
@@ -197,7 +206,7 @@ std::size_t UdpSocket::receive(std::span<std::uint8_t> buffer) {
         if (error == WSAETIMEDOUT || error == WSAEWOULDBLOCK) {
             return 0;
         }
-        throw socketError("recv(UDP)");
+        throw socketError("recv(UDP)", error);
     }
     return result > 0 ? static_cast<std::size_t>(result) : 0;
 #else
@@ -208,10 +217,11 @@ std::size_t UdpSocket::receive(std::span<std::uint8_t> buffer) {
         0);
 
     if (result < 0) {
-        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) {
+        const int error = errno;
+        if (error == EAGAIN || error == EWOULDBLOCK || error == EINTR) {
             return 0;
         }
-        throw socketError("recv(UDP)");
+        throw socketError("recv(UDP)", error);
     }
     return result > 0 ? static_cast<std::size_t>(result) : 0;
 #endif
