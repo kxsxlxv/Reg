@@ -282,6 +282,13 @@ void SegmentedMkvWriter::closeSegment() {
     segmentBaseTimestamp_ =
         AV_NOPTS_VALUE;
 
+    // A failed trailer/close is not a completed segment. Keep its file for
+    // recovery and never let it evict an older, successfully finalized file.
+    if (trailerError) {
+        currentPath_.clear();
+        std::rethrow_exception(trailerError);
+    }
+
     if (!currentPath_.empty()) {
         completed_.push_back(
             CompletedSegment{
@@ -297,9 +304,6 @@ void SegmentedMkvWriter::closeSegment() {
 
     enforceRetention();
 
-    if (trailerError) {
-        std::rethrow_exception(trailerError);
-    }
 }
 
 void SegmentedMkvWriter::enforceRetention() {

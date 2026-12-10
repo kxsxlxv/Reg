@@ -164,6 +164,13 @@ GtMetadata extractGtSei(const AVFrame* frame) noexcept;
 
 // The frame's own RGF1 identity is the sole authority for GT association.
 // A mismatch, missing identity, or unexpected video dimensions disables OSD.
+// This predicate is the single source of the frame-specific rejection rule.
+// Callers holding immutable packet data can avoid copying valid metadata.
+bool gtNeedsFrameMismatch(
+    const GtMetadata& gt,
+    const std::optional<SourceFrameIdentity>& rgf1,
+    int decodedWidth,
+    int decodedHeight) noexcept;
 void validateGtForFrame(
     GtMetadata& gt,
     const std::optional<SourceFrameIdentity>& rgf1,

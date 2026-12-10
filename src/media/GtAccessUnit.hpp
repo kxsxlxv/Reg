@@ -15,7 +15,8 @@
 
 namespace reg::media {
 
-// The compressed AU and the Vulkan-decoded AVFrame share the SAME GT parts.
+// The compressed AU and decoded AVFrame share immutable packet-level parts.
+// Frame-dimension-specific bbox validation belongs to VideoFrame, not this AU.
 // A separately decoded result can be published through this lifetime-scoped
 // slot without relying on an evictable global FrameKey cache. Only the worker
 // writes; render and decoder threads may read concurrently.
@@ -39,41 +40,41 @@ struct FrameGtParts final {
 };
 
 // Owns all compressed metadata before hardware decode can lose SEI side data.
-inline std::shared_ptr<FrameGtParts> makeGtParts(H264AuSei au) {
-    auto result=std::make_shared<FrameGtParts>();
-    result->unknownSei=au.unknownUuidMessages;
-    result->identicalDuplicates=au.byteIdenticalDuplicates;
-    result->malformedAu=au.malformed;
-    result->oversizedAu=au.oversized;
-    for (bool c:au.conflicts) if (c) ++result->conflictingFields;
-    if (au.malformed || au.oversized) return result;
+inline std::shared_ptr<const FrameGtParts> makeGtParts(H264AuSei au) {
+    FrameGtParts result;
+    result.unknownSei=au.unknownUuidMessages;
+    result.identicalDuplicates=au.byteIdenticalDuplicates;
+    result.malformedAu=au.malformed;
+    result.oversizedAu=au.oversized;
+    for (bool c:au.conflicts) if (c) ++result.conflictingFields;
+    if (au.malformed || au.oversized) return std::make_shared<const FrameGtParts>(std::move(result));
     if (au.get(AuSeiKind::Rgf1)) {
         const auto& payload=*au.get(AuSeiKind::Rgf1);
         if (payload.size()==kFrameIdentityPayloadSize)
-            result->source=decodeFrameIdentityPayload(payload);
+            result.source=decodeFrameIdentityPayload(payload);
     }
     if (au.get(AuSeiKind::Kgt1)) {
         const auto& payload=*au.get(AuSeiKind::Kgt1);
-        result->bbox=parseGtJson(payload);
+        result.bbox=parseGtJson(payload);
     }
     if (au.get(AuSeiKind::Ksm1)) {
-        result->sky=parseGtMapBinary(*au.get(AuSeiKind::Ksm1),
+        result.sky=parseGtMapBinary(*au.get(AuSeiKind::Ksm1),
                                      GtMapKind::Sky);
     }
     if (au.get(AuSeiKind::Kdm1)) {
-        result->depth=parseGtMapBinary(*au.get(AuSeiKind::Kdm1),
+        result.depth=parseGtMapBinary(*au.get(AuSeiKind::Kdm1),
                                        GtMapKind::Depth);
     }
-    if (au.conflicts[1]) result->bbox.status=GtStatus::ParseError;
-    if (au.conflicts[2]) result->sky.status=GtMapStatus::Invalid;
-    if (au.conflicts[3]) result->depth.status=GtMapStatus::Invalid;
-    if (au.conflicts[0]) result->source.reset();
-    validateGtMapForFrame(result->sky,result->source);
-    validateGtMapForFrame(result->depth,result->source);
-    if(result->source && (result->sky.status==GtMapStatus::Encoded ||
-                          result->depth.status==GtMapStatus::Encoded))
-        result->decodedMaps=std::make_shared<GtMapResultSlot>();
-    return result;
+    if (au.conflicts[1]) result.bbox.status=GtStatus::ParseError;
+    if (au.conflicts[2]) result.sky.status=GtMapStatus::Invalid;
+    if (au.conflicts[3]) result.depth.status=GtMapStatus::Invalid;
+    if (au.conflicts[0]) result.source.reset();
+    validateGtMapForFrame(result.sky,result.source);
+    validateGtMapForFrame(result.depth,result.source);
+    if(result.source && (result.sky.status==GtMapStatus::Encoded ||
+                          result.depth.status==GtMapStatus::Encoded))
+        result.decodedMaps=std::make_shared<GtMapResultSlot>();
+    return std::make_shared<const FrameGtParts>(std::move(result));
 }
 
 // Single-threaded demux/decoder PTS domain. Never pop "next" metadata on frame
@@ -96,7 +97,7 @@ public:
     // Caller supplies packet.pts from the actual *complete* compressed AU.
     // Null/invalid PTS cannot be joined safely to a decoded video image.
     void remember(std::int64_t pts,
-                  std::shared_ptr<FrameGtParts> gt,
+                  std::shared_ptr<const FrameGtParts> gt,
                   std::size_t packetGtBytes,
                   Clock::time_point now=Clock::now()) {
         prune(now);
@@ -126,7 +127,7 @@ public:
         prune(now);
     }
     // Exact frame.pts / best_effort_timestamp only. No DTS/FIFO fallback.
-    [[nodiscard]] std::shared_ptr<FrameGtParts> take(
+    [[nodiscard]] std::shared_ptr<const FrameGtParts> take(
         std::int64_t presentationPts,
         Clock::time_point now=Clock::now()) {
         prune(now);
@@ -149,7 +150,7 @@ public:
 
 private:
     struct Entry {
-        std::shared_ptr<FrameGtParts> gt;
+        std::shared_ptr<const FrameGtParts> gt;
         Clock::time_point inserted;
         std::size_t bytes{};
         bool conflict{};

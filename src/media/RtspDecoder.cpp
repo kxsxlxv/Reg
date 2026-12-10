@@ -60,12 +60,14 @@ RtspDecoder::RtspDecoder(AVBufferRef* vulkanDevice, RtspDecoderConfig config)
         throw std::invalid_argument("RtspDecoder requires a Vulkan AVHWDeviceContext");
     }
 
-    vulkanDevice_ = av_buffer_ref(vulkanDevice);
-    if (vulkanDevice_ == nullptr) {
+    const auto unref = [](AVBufferRef* ref) noexcept { av_buffer_unref(&ref); };
+    std::unique_ptr<AVBufferRef, decltype(unref)> device(av_buffer_ref(vulkanDevice), unref);
+    if (!device) {
         throw std::bad_alloc{};
     }
 
     checkFfmpeg(avformat_network_init(), "avformat_network_init");
+    vulkanDevice_ = device.release();
 }
 
 RtspDecoder::~RtspDecoder() {

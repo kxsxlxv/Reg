@@ -6,6 +6,7 @@ extern "C" {
 
 #include <new>
 #include <stdexcept>
+#include <utility>
 
 namespace reg::media {
 
@@ -41,17 +42,16 @@ CompressedVideoPacket::cloneFrom(
             "CompressedVideoPacket requires AVPacket");
     }
 
-    AVPacket* clone = av_packet_clone(packet);
+    const auto freePacket = [](AVPacket* value) noexcept { av_packet_free(&value); };
+    std::unique_ptr<AVPacket, decltype(freePacket)> clone(av_packet_clone(packet), freePacket);
     if (clone == nullptr) {
         throw std::bad_alloc{};
     }
 
-    return std::shared_ptr<
-        const CompressedVideoPacket>(
-            new CompressedVideoPacket(
-                clone,
-                timeBase,
-                receivedAt));
+    auto owner = std::unique_ptr<CompressedVideoPacket>(
+        new CompressedVideoPacket(clone.get(), timeBase, receivedAt));
+    clone.release();
+    return std::shared_ptr<const CompressedVideoPacket>(std::move(owner));
 }
 
 bool CompressedVideoPacket::keyFrame() const noexcept {

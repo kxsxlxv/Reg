@@ -455,9 +455,12 @@ if(REG_BUILD_TESTS)
         src/media/FrameIdentity.cpp
         src/media/FrameIdentityAvFrame.cpp
         src/video/VideoTransform.cpp
+        src/video/VideoFrame.cpp
+        src/media/GtMapWorker.cpp
+        src/media/GtMapDecode.cpp
     )
-    target_include_directories(reg_gt_sei_osd_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-    target_link_libraries(reg_gt_sei_osd_tests PRIVATE FFmpeg::avutil)
+    target_include_directories(reg_gt_sei_osd_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${REG_ZSTD_INCLUDE_DIR}")
+    target_link_libraries(reg_gt_sei_osd_tests PRIVATE FFmpeg::avutil Vulkan::Vulkan Threads::Threads ${REG_ZSTD_LIBRARY})
     if(MSVC)
         target_compile_options(reg_gt_sei_osd_tests PRIVATE /W4 /permissive- /EHsc)
     else()

@@ -19,7 +19,7 @@ class VideoFrame final {
 public:
     static std::shared_ptr<const VideoFrame> cloneFrom(
         const AVFrame* source,
-        std::shared_ptr<media::FrameGtParts> fromPacket = {});
+        std::shared_ptr<const media::FrameGtParts> fromPacket = {});
 
     ~VideoFrame();
 
@@ -28,27 +28,35 @@ public:
     VideoFrame(VideoFrame&&) = delete;
     VideoFrame& operator=(VideoFrame&&) = delete;
 
-    AVFrame* avFrame() const noexcept { return frame_; }
+    AVFrame* avFrame() const noexcept { return frame_.get(); }
     AVVkFrame* vkFrame() const noexcept;
 
     int width() const noexcept { return frame_->width; }
     int height() const noexcept { return frame_->height; }
     std::optional<media::SourceFrameIdentity> identity() const noexcept { return parts_->source; }
-    const media::GtMetadata& gt() const noexcept { return parts_->bbox; }
+    const media::GtMetadata& gt() const noexcept { return frameBbox_ ? *frameBbox_ : parts_->bbox; }
     const media::CameraImuMetadata& cameraImu() const noexcept {
-        return parts_->bbox.cameraImu;
+        return gt().cameraImu;
     }
     const media::GtMapMetadata& skyGt() const noexcept { return parts_->sky; }
     const media::GtMapMetadata& depthGt() const noexcept { return parts_->depth; }
-    const media::FrameGtParts& allGt() const noexcept { return *parts_; }
+    // Packet-level maps and diagnostics only; use gt() for validated bbox/IMU.
+    const media::FrameGtParts& packetGt() const noexcept { return *parts_; }
     std::shared_ptr<const media::FrameGtParts> gtParts() const noexcept { return parts_; }
     std::chrono::steady_clock::time_point decodedAt() const noexcept { return decodedAt_; }
 
 private:
-    VideoFrame(AVFrame* frame, std::shared_ptr<media::FrameGtParts> fromPacket);
+    struct FrameDeleter {
+        void operator()(AVFrame* frame) const noexcept { av_frame_free(&frame); }
+    };
+    using OwnedFrame = std::unique_ptr<AVFrame, FrameDeleter>;
+    VideoFrame(OwnedFrame frame, std::shared_ptr<const media::FrameGtParts> fromPacket);
 
-    AVFrame* frame_{nullptr};
+    OwnedFrame frame_;
     std::shared_ptr<const media::FrameGtParts> parts_;
+    // A copy is needed only for a frame-specific mismatch; valid frames
+    // retain the immutable packet bbox and both compressed maps zero-copy.
+    std::optional<media::GtMetadata> frameBbox_;
     std::chrono::steady_clock::time_point decodedAt_{};
 };
 

@@ -3,7 +3,7 @@
 Research/portfolio project, not certification. Baseline: `41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f`.
 Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree/0287493674987ae141b3874e30606223adf32d53/docs/pre-release-audit).
 
-## Current change status (H12)
+## Current change status (H13)
 
 | Historical ID | Implemented scope | Remaining verification or limitation |
 |---|---|---|
@@ -12,6 +12,9 @@ Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree
 | REG-004 | Optional receiver faults isolated from RGB/recording; explicit degradation | Integrated Windows/RTSP/MKV fault injection open |
 | REG-005 | Metadata worker construction failure contained | Actual thread-resource failure integration open |
 | REG-007 | Idle profile selection state consistency | Startup recovery and GUI not verified |
+| REG-010 | RAII guards for FFmpeg packet, codec parameters, frame and device refs during construction | Allocation/network/device fault injection open |
+| REG-011 | Immutable AU publication; frame-local bbox/IMU validation | Worker/PTS/frame regression added; live target verification open |
+| REG-040 | Failed MKV trailer/close excluded from completion and retention | Actual disk failure injection open |
 | REG-023 | Checked BMP finalization and staged local replacement | Isolated Linux writer tests passed; Windows/application integration open |
 | REG-047 | Exclusive test fixture directories | Project integration not verified |
 | REG-050 | Checked local selection-file replacement | Application and Windows not verified |
@@ -405,3 +408,30 @@ The fixture explicitly advances the isolated file's mtime before each reload
 and reports the exact assertion on failure; no runtime behavior modified.
 [Headless diagnostics](https://github.com/kxsxlxv/Reg/actions/runs/48597726511)
 passed on that same commit. New CI run required for the updated fixture.
+
+## H13 — REG-011, REG-010 and REG-040 (2026-12-10)
+
+- REG-011: publish AU metadata as an actually const allocation, carry const
+  ownership through the exact-PTS store, and never write map metadata after
+  publication. Frame size-dependent bbox/IMU rejection is local to VideoFrame;
+  valid metadata and both compressed maps remain shared without copying.
+  The existing atomic decoded-map result slot remains the sole worker output.
+- REG-010: protect cloned AVFrame, AVPacket, AVCodecParameters and the
+  AVBufferRef handles acquired by RTSP and Vulkan device constructors until
+  ownership is safely transferred. No software decode or pixel copies.
+- REG-040: after releasing the muxer, report failed trailer or close before
+  registering a completed segment or enforcing retention. Leave the incomplete
+  file on disk for recovery; do not delete previously completed recordings on
+  this failure path.
+
+**Observability impact:** no schema, frame-identity, protocol or algorithm
+changes. Existing frame-local GT validity and map-worker status retain their
+meaning. A failed MKV finalization no longer increments segmentsCompleted or
+triggers retention; the existing recorder failure path still reports the error.
+The failure may leave an incomplete file; it is not counted as a valid segment.
+
+**Evidence:** a regression exercises exact PTS ownership, concurrent immutable
+reads, the real map worker, valid and size-mismatched synthetic FFmpeg frame
+references, and release of cloned references. Ordinary recorder tests exercise
+the normal completion path. Windows CI and target fault injection are required;
+no claim of live acceptance or of actual disk/network/allocation failure testing.

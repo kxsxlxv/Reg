@@ -578,7 +578,7 @@ int runApplication(
                                         std::memory_order_release);
                                     reg::app::observeGt(frame->gt().status);
                                     gtIngestStats.observe(frame->gt());
-                                    gtIngestStats.observeMaps(frame->allGt());
+                                    gtIngestStats.observeMaps(frame->packetGt());
                                     telemetryModel.observeGtRange(
                                         frame->gt(), frame->decodedAt());
                                     rawMailbox.publish(frame);
@@ -1199,7 +1199,7 @@ int runApplication(
                     bool deferRawForGt = false;
                     if(latest && latest!=lastRawPresented &&
                        rawWindow.available()) {
-                        const auto& parts=latest->allGt();
+                        const auto& parts=latest->packetGt();
                         const bool requestedEncoded=
                             (reg::app::showGtSky() &&
                              parts.sky.status==reg::media::GtMapStatus::Encoded) ||
@@ -1285,7 +1285,7 @@ int runApplication(
                                     }
                                     if (gtMaps) {
                                         const auto selected=reg::media::selectGtDisplayLayers(
-                                            latest->allGt(),*gtMaps,
+                                            latest->packetGt(),*gtMaps,
                                             latest->width(),latest->height(),
                                             mapStyle.sky,mapStyle.depth);
                                         mapStyle.sky=selected.sky;

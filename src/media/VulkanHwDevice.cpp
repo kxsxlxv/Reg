@@ -11,17 +11,20 @@ extern "C" {
 #include <algorithm>
 #include <cstdint>
 #include <iterator>
+#include <memory>
 #include <stdexcept>
 
 namespace reg::media {
 
 VulkanHwDevice::VulkanHwDevice(const vulkan::VulkanContext& vulkan) {
-    deviceRef_ = av_hwdevice_ctx_alloc(AV_HWDEVICE_TYPE_VULKAN);
-    if (deviceRef_ == nullptr) {
+    const auto unref = [](AVBufferRef* ref) noexcept { av_buffer_unref(&ref); };
+    std::unique_ptr<AVBufferRef, decltype(unref)> device(
+        av_hwdevice_ctx_alloc(AV_HWDEVICE_TYPE_VULKAN), unref);
+    if (!device) {
         throw std::runtime_error("av_hwdevice_ctx_alloc(AV_HWDEVICE_TYPE_VULKAN) failed");
     }
 
-    AVHWDeviceContext* base = reinterpret_cast<AVHWDeviceContext*>(deviceRef_->data);
+    AVHWDeviceContext* base = reinterpret_cast<AVHWDeviceContext*>(device->data);
     auto* vkContext = reinterpret_cast<AVVulkanDeviceContext*>(base->hwctx);
 
     vkContext->get_proc_addr = vkGetInstanceProcAddr;
@@ -73,11 +76,11 @@ VulkanHwDevice::VulkanHwDevice(const vulkan::VulkanContext& vulkan) {
     addQueueFamily(vulkan.videoDecodeQueue());
     addQueueFamily(vulkan.graphicsQueue());
 
-    const int result = av_hwdevice_ctx_init(deviceRef_);
+    const int result = av_hwdevice_ctx_init(device.get());
     if (result < 0) {
-        av_buffer_unref(&deviceRef_);
         throwFfmpegError("av_hwdevice_ctx_init(Vulkan)", result);
     }
+    deviceRef_ = device.release();
 }
 
 VulkanHwDevice::~VulkanHwDevice() {

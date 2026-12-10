@@ -1,6 +1,8 @@
 #include "render/GtDepthPalette.hpp"
 #include "media/GtSei.hpp"
 #include "media/GtAccessUnit.hpp"
+#include "media/GtMapWorker.hpp"
+#include "video/VideoFrame.hpp"
 #include "media/CameraImuDedup.hpp"
 #include "render/GtOverlayBuilder.hpp"
 #include "vulkan/VideoUvRegion.hpp"
@@ -20,6 +22,9 @@ extern "C" {
 #include <stdexcept>
 #include <string>
 #include <variant>
+#include <atomic>
+#include <thread>
+#include <type_traits>
 
 namespace {
 void check(bool condition, const char* why) {
@@ -314,6 +319,90 @@ void testActualProducerFieldSemantics() {
     check(!association.take(40) && association.pendingBytes()==0U,
           "reconnect invalidates pending GT");
 }
+void testImmutablePacketOwnership() {
+    using namespace reg::media;
+    using namespace std::chrono_literals;
+    static_assert(std::is_same_v<decltype(makeGtParts(H264AuSei{})),
+                                 std::shared_ptr<const FrameGtParts>>);
+    static_assert(std::is_same_v<decltype(std::declval<GtPtsAssociation&>().take(0)),
+                                 std::shared_ptr<const FrameGtParts>>);
+    H264AuSei au;
+    const auto id=SourceFrameIdentity{
+        .key={UINT64_MAX-1U,9007199254740993ULL},.sourceTimeNs=UINT64_MAX};
+    const auto identity=encodeFrameIdentityPayload(id);
+    au.payloads[0]=std::vector<std::uint8_t>(identity.begin(),identity.end());
+    const auto bboxJson=readyJson();
+    au.payloads[1]=std::vector<std::uint8_t>(bboxJson.begin(),bboxJson.end());
+    // One map is valid, the other has a mismatched source identity.
+    au.payloads[2]=mapBinary("KSM1",
+        R"({"version":1,"stream_epoch":18446744073709551614,"frame_id":9007199254740993,"source_time_ns":18446744073709551615,"status":"ready","size":[32,16],"source_size":[64,32],"codec":"bitpack","bit_order":"lsb0_row_major","validity_plane":false,"unknown_pixels":0,"raw_bytes":64,"policy":1,"checksum_fnv1a32":3755895493,"ready_ns":123})",64);
+    au.payloads[3]=mapBinary("KDM1",
+        R"({"version":1,"stream_epoch":18446744073709551614,"frame_id":9007199254740994,"source_time_ns":18446744073709551615,"status":"ready","size":[32,16],"source_size":[64,32],"quantity":"optical_z","units":"m","dtype":"float32_le","invalid_value":0,"sky":"invalid","sampling":"integer_block_center","codec":"raw","raw_bytes":2048,"checksum_crc32":0,"valid_pixels":0,"minimum_m":0,"maximum_m":0,"projection_row_major":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]})",2048);
+    const auto packet=makeGtParts(std::move(au));
+    check(packet->source && packet->bbox.status==GtStatus::Ready &&
+          packet->sky.status==GtMapStatus::Encoded &&
+          packet->depth.status==GtMapStatus::FrameMismatch &&
+          packet->depth.encoded.empty() && packet->decodedMaps,
+          "mixed-map AU finalized before publication");
+    const auto* skyBytes=packet->sky.encoded.data();
+    GtPtsAssociation association;
+    association.remember(10,packet,4096);
+    GtMapWorker worker;
+    const auto deadline=std::chrono::steady_clock::now()+2s;
+    while(!worker.submit(packet)) {
+        check(std::chrono::steady_clock::now()<deadline,"worker submit deadline");
+        std::this_thread::sleep_for(1ms);
+    }
+    const auto published=association.take(10);
+    check(published==packet,"exact PTS returns the same immutable AU");
+    // Synthetic FFmpeg reference only: no Vulkan device, pixel access or
+    // software decode. VideoFrame must own its clone, not mutate the packet.
+    const auto freeFrame=[](AVFrame* frame){av_frame_free(&frame);};
+    std::unique_ptr<AVFrame,decltype(freeFrame)> frame(av_frame_alloc(),freeFrame);
+    check(static_cast<bool>(frame),"allocate test frame");
+    frame->format=AV_PIX_FMT_VULKAN;
+    frame->width=1920;frame->height=1080;
+    frame->buf[0]=av_buffer_alloc(1);
+    check(frame->buf[0]!=nullptr,"allocate synthetic reference");
+    frame->data[0]=frame->buf[0]->data;
+    std::atomic_bool readerStarted{},stable{true};
+    std::jthread reader([&](std::stop_token stop){
+        readerStarted.store(true,std::memory_order_release);
+        while(!stop.stop_requested()) {
+            if(packet->depth.status!=GtMapStatus::FrameMismatch ||
+               !packet->depth.encoded.empty() ||
+               packet->sky.encoded.data()!=skyBytes ||
+               packet->bbox.status!=GtStatus::Ready) stable=false;
+            std::this_thread::yield();
+        }
+    });
+    while(!readerStarted.load(std::memory_order_acquire)) std::this_thread::yield();
+    for(int n=0;n<128;++n) {
+        frame->width=1920;
+        const auto good=reg::video::VideoFrame::cloneFrom(frame.get(),published);
+        check(good->gtParts()==packet && &good->gt()==&packet->bbox &&
+              good->skyGt().encoded.data()==skyBytes, "valid metadata is shared without copy");
+        frame->width=1280;
+        const auto bad=reg::video::VideoFrame::cloneFrom(frame.get(),published);
+        check(bad->gt().status==GtStatus::FrameMismatch && bad->gt().objects.empty() &&
+              bad->packetGt().bbox.status==GtStatus::Ready &&
+              bad->depthGt().status==GtMapStatus::FrameMismatch &&
+              bad->gtParts()==packet, "frame-only rejection does not mutate published AU");
+        check(good->gt().status==GtStatus::Ready,"another frame cannot invalidate valid bbox");
+    }
+    reader.request_stop();reader.join();
+    check(stable.load(),"concurrent packet reader observed modification");
+    check(av_buffer_get_ref_count(frame->buf[0])==1,"AVFrame clone references released");
+    std::shared_ptr<const GtDecodedBundle> decoded;
+    do {
+        decoded=packet->decodedMaps->ready.load(std::memory_order_acquire);
+        if(!decoded)std::this_thread::sleep_for(1ms);
+    } while(!decoded&&std::chrono::steady_clock::now()<deadline);
+    check(decoded && decoded->sky.status==GtMapStatus::Ready &&
+          decoded->depth.status!=GtMapStatus::Ready,
+          "worker reads valid map; mismatched map remains rejected");
+}
+
 void testFrames() {
     AVFrame* frame = av_frame_alloc();
     check(frame != nullptr, "alloc frame");
@@ -472,6 +561,7 @@ int main() {
         testPayloads();
         testCameraImuCompatibility();
         testActualProducerFieldSemantics();
+        testImmutablePacketOwnership();
         testFrames();
         testGeometry();
         std::cout << "gt_sei_osd_tests: PASS\n";

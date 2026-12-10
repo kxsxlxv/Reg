@@ -6,6 +6,7 @@ extern "C" {
 
 #include <new>
 #include <stdexcept>
+#include <utility>
 
 namespace reg::media {
 
@@ -28,27 +29,28 @@ VideoStreamDescriptor::cloneFrom(
             "VideoStreamDescriptor requires codec parameters");
     }
 
-    AVCodecParameters* clone =
-        avcodec_parameters_alloc();
+    const auto freeParameters = [](AVCodecParameters* value) noexcept {
+        avcodec_parameters_free(&value);
+    };
+    std::unique_ptr<AVCodecParameters, decltype(freeParameters)> clone(
+        avcodec_parameters_alloc(), freeParameters);
     if (clone == nullptr) {
         throw std::bad_alloc{};
     }
 
     const int result =
         avcodec_parameters_copy(
-            clone,
+            clone.get(),
             parameters);
     if (result < 0) {
-        avcodec_parameters_free(&clone);
         throw std::runtime_error(
             "avcodec_parameters_copy failed");
     }
 
-    return std::shared_ptr<
-        const VideoStreamDescriptor>(
-            new VideoStreamDescriptor(
-                clone,
-                timeBase));
+    auto owner = std::unique_ptr<VideoStreamDescriptor>(
+        new VideoStreamDescriptor(clone.get(), timeBase));
+    clone.release();
+    return std::shared_ptr<const VideoStreamDescriptor>(std::move(owner));
 }
 
 } // namespace reg::media

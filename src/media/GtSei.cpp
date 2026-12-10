@@ -793,22 +793,30 @@ GtMetadata extractGtSei(const AVFrame* frame) noexcept {
     }
 }
 
-void validateGtForFrame(
-    GtMetadata& gt,
+bool gtNeedsFrameMismatch(
+    const GtMetadata& gt,
     const std::optional<SourceFrameIdentity>& rgf1,
     int decodedWidth,
     int decodedHeight) noexcept {
     if (gt.status == GtStatus::Missing ||
         gt.status == GtStatus::ParseError ||
-        (!gt.sourceValid && gt.status != GtStatus::Ready)) return;
-    if (!rgf1 ||
+        (!gt.sourceValid && gt.status != GtStatus::Ready)) return false;
+    return !rgf1 ||
         !gt.sourceValid ||
         gt.source.key != rgf1->key ||
         gt.source.sourceTimeNs != rgf1->sourceTimeNs ||
         decodedWidth <= 0 || decodedHeight <= 0 ||
         (gt.status == GtStatus::Ready &&
          (gt.videoWidth != static_cast<std::uint32_t>(decodedWidth) ||
-          gt.videoHeight != static_cast<std::uint32_t>(decodedHeight)))) {
+          gt.videoHeight != static_cast<std::uint32_t>(decodedHeight)));
+}
+
+void validateGtForFrame(
+    GtMetadata& gt,
+    const std::optional<SourceFrameIdentity>& rgf1,
+    int decodedWidth,
+    int decodedHeight) noexcept {
+    if (gtNeedsFrameMismatch(gt, rgf1, decodedWidth, decodedHeight)) {
         gt.objects.clear();
         if (gt.cameraImu.status == CameraImuStatus::Ready ||
             gt.cameraImu.status == CameraImuStatus::NotReady ||
