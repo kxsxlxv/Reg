@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a self-contained portable Windows bundle and immutable release assets.
+"""Build a self-contained portable Windows bundle and release assets.
 
 Only files listed in the manifest are remotely managed. App configuration,
 session logs, recordings and user data are NEVER included.
@@ -78,12 +78,17 @@ def package(root: Path, output: Path, channel: str, tag: str,
     if sum(x.stat().st_size for x in inputs.values()) > MAX_BYTES:
         raise ValueError("Package exceeds the size limit")
 
-    if output.exists():
-        shutil.rmtree(output)
+    # Claim a fresh destination atomically. Never delete or overwrite an
+    # existing directory, file, or symlink (even a previous package).
+    # A failed export is left for inspection; retry with a new path.
+    try:
+        output.mkdir(parents=True, exist_ok=False)
+    except FileExistsError as exc:
+        raise ValueError(f"Output already exists; choose a new directory: {output}") from exc
     assets = output / "assets"
     portable = output / "portable"
-    assets.mkdir(parents=True)
-    portable.mkdir(parents=True)
+    assets.mkdir()
+    portable.mkdir()
     # Only a read-only template is shipped outside the managed manifest.
     # The executable seeds config/vtr.toml if absent; never overwrite it.
     (portable / "config").mkdir()
@@ -123,14 +128,20 @@ def package(root: Path, output: Path, channel: str, tag: str,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True,
+                        help="New output directory; existing paths are never replaced")
     parser.add_argument("--channel", choices=("dev", "stable"), required=True)
     parser.add_argument("--tag", required=True)
     parser.add_argument("--bridge-legacy-updater", action="store_true",
                         help="Only for the single migration release from the old '+' validator")
     args = parser.parse_args()
-    manifest = package(args.root.resolve(), args.out.resolve(), args.channel,
-                       args.tag, bridge_legacy_updater=args.bridge_legacy_updater)
+    try:
+        manifest = package(args.root.resolve(), args.out, args.channel,
+                           args.tag, bridge_legacy_updater=args.bridge_legacy_updater)
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"Package creation failed: {exc}\n"
+                       "Existing output is not replaced; an interrupted export "
+                       "may leave incomplete output. Choose a new directory for retry.\n")
     print(f"Packed {len(manifest['files'])} files into {args.out}")
 
 

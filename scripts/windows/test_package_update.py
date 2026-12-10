@@ -3,8 +3,11 @@
 import hashlib
 import importlib.util
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 PACKAGE_SCRIPT = Path(__file__).with_name("package-update.py")
@@ -63,9 +66,81 @@ class PackagingTests(unittest.TestCase):
         self.assertNotIn("libstdc++-6.dll", paths)
         with zipfile.ZipFile(self.out / "portable.zip") as archive:
             self.assertIn("VideoConsole/libstdc++-6.dll", archive.namelist())
-        full = MODULE.package(self.root, self.out, "dev", tag)
+        full = MODULE.package(self.root, self.out.with_name("dist-full"), "dev", tag)
         self.assertIn("libstdc++-6.dll",
                       {entry["path"] for entry in full["files"]})
+
+    def test_existing_directory_and_user_files_are_preserved(self):
+        self.out.mkdir()
+        (self.out / "notes.txt").write_bytes(b"keep")
+        (self.out / "nested").mkdir()
+        (self.out / "nested" / "data.bin").write_bytes(b"original")
+        with self.assertRaisesRegex(ValueError, "Output already exists"):
+            MODULE.package(self.root, self.out, "dev", "dev-" + "a" * 40)
+        self.assertEqual((self.out / "notes.txt").read_bytes(), b"keep")
+        self.assertEqual((self.out / "nested" / "data.bin").read_bytes(), b"original")
+        self.assertEqual({p.name for p in self.out.iterdir()}, {"notes.txt", "nested"})
+
+    def test_cli_reports_existing_output_without_deleting_it(self):
+        self.out.mkdir()
+        (self.out / "notes.txt").write_bytes(b"keep")
+        result = subprocess.run(
+            [sys.executable, str(PACKAGE_SCRIPT), "--root", str(self.root),
+             "--out", str(self.out), "--channel", "dev", "--tag", "dev-" + "a" * 40],
+            capture_output=True, text=True, check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Output already exists", result.stderr)
+        self.assertNotIn("Packed ", result.stdout)
+        self.assertEqual((self.out / "notes.txt").read_bytes(), b"keep")
+
+    def test_existing_empty_directory_is_not_claimed(self):
+        self.out.mkdir()
+        with self.assertRaisesRegex(ValueError, "Output already exists"):
+            MODULE.package(self.root, self.out, "dev", "dev-" + "a" * 40)
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_existing_file_is_not_replaced(self):
+        self.out.write_bytes(b"old content")
+        with self.assertRaisesRegex(ValueError, "Output already exists"):
+            MODULE.package(self.root, self.out, "dev", "dev-" + "a" * 40)
+        self.assertEqual(self.out.read_bytes(), b"old content")
+
+    def test_previous_package_is_not_replaced(self):
+        tag = "dev-" + "a" * 40
+        MODULE.package(self.root, self.out, "dev", tag)
+        original = {p.relative_to(self.out): p.read_bytes()
+                    for p in self.out.rglob("*") if p.is_file()}
+        (self.root / "reg_probe.exe").write_bytes(b"new binary")
+        with self.assertRaisesRegex(ValueError, "Output already exists"):
+            MODULE.package(self.root, self.out, "dev", tag)
+        self.assertEqual({p.relative_to(self.out): p.read_bytes()
+                          for p in self.out.rglob("*") if p.is_file()}, original)
+
+    def test_existing_symlink_is_not_followed(self):
+        target = self.out.with_name("target")
+        target.mkdir()
+        (target / "notes.txt").write_bytes(b"keep")
+        try:
+            self.out.symlink_to(target, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("directory symlinks unavailable")
+        with self.assertRaisesRegex(ValueError, "Output already exists"):
+            MODULE.package(self.root, self.out, "dev", "dev-" + "a" * 40)
+        self.assertTrue(self.out.is_symlink())
+        self.assertEqual(list(target.iterdir()), [target / "notes.txt"])
+        self.assertEqual((target / "notes.txt").read_bytes(), b"keep")
+
+    def test_failed_export_does_not_claim_success_or_retry_over_partial_output(self):
+        tag = "dev-" + "a" * 40
+        with patch.object(MODULE.shutil, "copy2", side_effect=OSError("disk failure")):
+            with self.assertRaisesRegex(OSError, "disk failure"):
+                MODULE.package(self.root, self.out, "dev", tag)
+        self.assertTrue(self.out.is_dir())
+        self.assertFalse((self.out / "manifest.json").exists())
+        with self.assertRaisesRegex(ValueError, "Output already exists"):
+            MODULE.package(self.root, self.out, "dev", tag)
+        self.assertTrue(self.out.is_dir())
+        MODULE.package(self.root, self.out.with_name("dist-retry"), "dev", tag)
 
     def test_rejects_missing_critical_binary(self):
         (self.root / "reg_updater.exe").unlink()

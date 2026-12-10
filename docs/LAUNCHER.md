@@ -51,9 +51,17 @@ a successful Windows CI artifact or GitHub Release. Run Launcher.exe afterward.
 Development build trees are deliberately never overwritten by the updater.
 
 Windows CI caches compiled FFmpeg, builds and tests, deploys DLLs, verifies the
-package and publishes immutable GitHub Releases: dev-<full SHA> for branch
+package and publishes GitHub Releases: dev-<full SHA> for branch
 pushes and vMAJOR.MINOR.PATCH for stable version tags. Pull requests are
 tested but never publish executables. Failures block release publication.
+The current workflow can replace assets on an existing tag; a tag alone is
+not an immutable package identity. Record the manifest and asset SHA-256
+for reproducible evidence. Hash verification is not a publisher signature.
+
+Manual packaging requires a **new output directory** (`--out`). The packager
+refuses an existing file, directory (even empty), or symlink; it does not
+remove old bundles or other user data. If export fails, inspect the possibly
+incomplete output and choose a new directory for the retry.
 
 Each release contains a portable archive, a JSON manifest with per-file
 SHA-256/size, and independent file assets. The launcher checks the official

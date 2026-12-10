@@ -3,7 +3,7 @@
 Research/portfolio project, not certification. Baseline: `41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f`.
 Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree/0287493674987ae141b3874e30606223adf32d53/docs/pre-release-audit).
 
-## Current change status (H15)
+## Current change status (H16)
 
 | Historical ID | Implemented scope | Remaining verification or limitation |
 |---|---|---|
@@ -29,6 +29,8 @@ Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree
 | REG-053 | Branch README links to review records | Public default branch unchanged |
 | REG-034, REG-035 | Legacy-only acceptance excluded | Legacy implementation remains in source |
 | REG-018, REG-048 | Deferred | Owner does not require confidentiality hardening |
+| REG-041 | Packaging requires a newly created destination; no recursive removal | Offline packager tests pass; hosted Windows publication unverified |
+| REG-042 | Corrected release-provenance documentation | Existing tag asset replacement remains; release policy open |
 
 The numbered entries below preserve the change history. The [triage table](triage.csv) is
 a scope overlay of the 53 historical findings, not a claim of full application review.
@@ -504,3 +506,13 @@ request to the high-descriptor listener, then verifies bounded shutdown.
 Diagnostic adapter and codec tests pass with new status semantics. Previous
 H14 Windows 62/62 CTest and headless workflows passed. Current Windows
 integration pending; no claim of live hardware verification.
+
+
+## H16 — REG-041 and REG-042 documentation (2026-12-10)
+
+- REG-041: atomically claim a new output directory; reject existing paths (including previous bundles), never recursively delete. Export errors remain failures; partial output is left for inspection and retry requires a new path. Hosted CI already uses a fresh checkout and its existing `dist` invocation is unchanged.
+- REG-042: correct the historical claim of immutable release assets. The hosted workflow still permits replacing assets on an existing tag; publication policy remains open. No workflow or updater protocol changes.
+
+**Observability impact:** the offline packaging CLI returns nonzero and explains failure and retry semantics. A successful export still emits the existing manifest and ZIP; no runtime metric, wire format, API schema, video or recording behaviour changes.
+
+**Evidence:** 13 Python packager tests pass on Linux, using isolated temporary directories, including normal package/manifest hashes, preservation of arbitrary files and old bundles, empty directory, regular file, symlink, actual CLI exit status and simulated copy failure. No Windows host, release, or deployment was used. Hosted Windows package integration remains unverified.
