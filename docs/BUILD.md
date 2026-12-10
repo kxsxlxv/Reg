@@ -1,5 +1,7 @@
 # Build and Probe Notes
 
+> For local offline editing/testing see [OFFLINE_DEVELOPMENT.md](OFFLINE_DEVELOPMENT.md). Use `REG_OFFLINE=ON` for full builds from pre-provisioned dependencies; it refuses missing sources/fonts instead of downloading them.
+
 > Current launch workflow and test boundaries: [RUNBOOK.md](RUNBOOK.md). The Phase A notes below concern the original video-only baseline, not the complete live application.
 
 ## Required host components

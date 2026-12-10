@@ -9,6 +9,7 @@ The current architecture and source orientation describe the integrated hardenin
 | [AGENTS.md](../AGENTS.md) | Mandatory contribution rules |
 | [Agent guide](AGENT_GUIDE.md) | Task → source files → tests |
 | [Architecture](ARCHITECTURE.md) | Host/data flow, identity, ownership, failure boundaries |
+| [Offline development](OFFLINE_DEVELOPMENT.md) | Mandatory local edits/tests and dependency provisioning boundary |
 | [Runbook](RUNBOOK.md) | Build, launch, troubleshooting, offline tests |
 | [Hardening register](pre-release-hardening/triage.csv) / [evidence](pre-release-hardening/README.md) | REG issues, fixes and acceptance status |
 

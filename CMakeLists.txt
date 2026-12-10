@@ -15,12 +15,22 @@ file(READ "${CMAKE_CURRENT_SOURCE_DIR}/config/vtr.toml" REG_VTR_FACTORY_TOML)
 configure_file(cmake/VtrFactory.hpp.in "${CMAKE_CURRENT_BINARY_DIR}/generated/VtrFactory.hpp" @ONLY)
 include_directories("${CMAKE_CURRENT_BINARY_DIR}/generated")
 
+option(REG_OFFLINE "Require pre-provisioned dependencies; never fetch during configure" OFF)
 option(REG_FETCH_SDL3 "Fetch a pinned SDL3 release instead of using a system package" ON)
 option(REG_ENABLE_VALIDATION "Enable Vulkan validation-layer integration in development builds" ON)
 option(REG_BUILD_TESTS "Build lightweight unit tests" ON)
 option(REG_ENABLE_NETIMGUI_REMOTE "Build the experimental NetImgui remote-UI integration" OFF)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+
+include(RegOffline)
+if(REG_OFFLINE)
+    foreach(_reg_required_source IN ITEMS imgui/imgui.cpp implot/implot.cpp)
+        if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_reg_required_source}")
+            message(FATAL_ERROR "REG_OFFLINE: missing pinned submodule source ${_reg_required_source}. Provision it separately; no network access attempted.")
+        endif()
+    endforeach()
+endif()
 
 find_package(Vulkan 1.3 REQUIRED)
 find_package(FFmpeg REQUIRED COMPONENTS avcodec avformat avutil)
@@ -48,6 +58,7 @@ if(REG_FETCH_SDL3)
         GIT_TAG release-3.4.16
         GIT_SHALLOW TRUE
     )
+    reg_require_cached_dependency(SDL3)
     FetchContent_MakeAvailable(SDL3)
 else()
     find_package(SDL3 CONFIG REQUIRED)
@@ -699,6 +710,7 @@ FetchContent_Declare(
     GIT_TAG v3.12.0
     GIT_SHALLOW TRUE
 )
+reg_require_cached_dependency(nlohmann_json)
 FetchContent_MakeAvailable(nlohmann_json)
 
 # Compact human-readable VTR output catalogue (header-only TOML parser).
@@ -708,6 +720,7 @@ FetchContent_Declare(
     GIT_TAG v3.4.0
     GIT_SHALLOW TRUE
 )
+reg_require_cached_dependency(tomlplusplus)
 FetchContent_MakeAvailable(tomlplusplus)
 
 if(REG_BUILD_TESTS)

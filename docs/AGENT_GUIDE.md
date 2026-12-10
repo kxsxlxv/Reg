@@ -4,7 +4,7 @@ Read this after [AGENTS.md](../AGENTS.md). Goal: understand the system and selec
 
 ## First five minutes
 
-1. Confirm branch, HEAD, working tree and the requested target. Do not assume master, test branch or a deployed binary matches the code.
+1. Confirm the local branch, HEAD, working tree and the requested target. Do not fetch or contact GitHub as a prerequisite; follow [offline development](OFFLINE_DEVELOPMENT.md). Do not assume master, test branch or a deployed binary matches the code.
 2. Read [architecture](ARCHITECTURE.md) (data flow and invariants).
 3. Pick one row below. Read that subsystem's header/implementation and its targeted tests; follow calls from the composition root only as needed.
 4. For a known REG issue, check [triage.csv](pre-release-hardening/triage.csv) and [fix evidence](pre-release-hardening/README.md) first. Do not redo a fixed bug because an old report exists.

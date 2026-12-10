@@ -84,6 +84,8 @@ Launcher profiles are under %LOCALAPPDATA%/Reg/profiles on Windows. The launcher
 
 ## What to test while the host is off
 
+Start with `python3 scripts/check-offline.py` (or `--suite core` / `--suite diagnostics`); the script runs local C++ and Python checks without GitHub, an internet connection or graphics/media dependencies. For full cached builds configure with `REG_OFFLINE=ON`. See [OFFLINE_DEVELOPMENT.md](OFFLINE_DEVELOPMENT.md).
+
 - Inspect code and issue evidence from [hardening](pre-release-hardening/README.md).
 - Pure C++ tests in tests/ cover identity, frame sync, VTR, catalogue, state machines, statistics and many failure conditions.
 - [Diagnostics headless workflow](../.github/workflows/diagnostics-headless.yml) contains executable commands for building/testing statistics, exact sync, fixtures, JSON, loopback transport and runtime sampling without FFmpeg/Vulkan/Jetson. Run the corresponding commands locally when compiler and Python are available.

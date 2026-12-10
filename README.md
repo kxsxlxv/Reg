@@ -8,6 +8,7 @@ It is **not** a flight controller or a certified HIL system.
 
 - [Agent orientation (AGENT_GUIDE)](docs/AGENT_GUIDE.md) — task-to-code map; read this before searching the whole repository.
 - [Current architecture](docs/ARCHITECTURE.md) — host responsibilities, data flow, frame identity, threading and failure boundaries.
+- [Offline development](docs/OFFLINE_DEVELOPMENT.md) — local edits and regression tests without GitHub, internet or runner.
 - [Runbook](docs/RUNBOOK.md) — build, launch, diagnose and test, including without the physical testbed.
 - [Documentation index](docs/README.md) — current contracts versus historical proposals.
 - [AGENTS.md](AGENTS.md) — mandatory engineering and observability rules.

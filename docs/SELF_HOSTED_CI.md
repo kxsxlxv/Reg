@@ -22,3 +22,8 @@ A successful warm rebuild must be verified separately; no speedup is assumed.
 ## Local runtime snapshots
 
 After successful CTest, packager and publisher tests, the workflow creates a separate local runtime snapshot (not a GitHub Release). Origin branch labels are exact fetched-head aliases of the tested commit. The mutable compiler cache is not the execution catalogue. See [LOCAL_BUILDS.md](LOCAL_BUILDS.md) for root selection, master, version rollback and manual retention. No new runner trigger or privilege is introduced.
+
+For ordinary development, use [offline development](OFFLINE_DEVELOPMENT.md): the
+trusted runner and GitHub are not prerequisites for editing or source-only
+checks. Runner checkout/synchronization and final Windows installation tests
+are separate integration steps.

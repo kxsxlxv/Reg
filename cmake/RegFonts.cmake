@@ -1,5 +1,6 @@
 # Pinned font assets used by the ImGui UI. Keep these revisions explicit so a
 # normal Reg rebuild cannot silently change typography or icon glyphs.
+set(REG_FONT_CACHE_DIR "" CACHE PATH "Optional existing local directory containing pinned Reg fonts")
 set(REG_FONT_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/fonts")
 file(MAKE_DIRECTORY "${REG_FONT_OUTPUT_DIR}")
 
@@ -18,6 +19,25 @@ function(_reg_download_font url destination minimum_size)
         if(_existing_size GREATER_EQUAL minimum_size)
             set(_download FALSE)
         endif()
+    endif()
+
+    if(_download AND REG_FONT_CACHE_DIR)
+        get_filename_component(_name "${destination}" NAME)
+        set(_source "${REG_FONT_CACHE_DIR}/${_name}")
+        if(EXISTS "${_source}")
+            file(SIZE "${_source}" _source_size)
+            if(_source_size GREATER_EQUAL minimum_size)
+                file(COPY_FILE "${_source}" "${destination}" ONLY_IF_DIFFERENT)
+                set(_download FALSE)
+            endif()
+        endif()
+    endif()
+
+    if(_download AND REG_OFFLINE)
+        message(FATAL_ERROR
+            "REG_OFFLINE: missing or incomplete local font ${destination}. "
+            "Supply pinned assets with -DREG_FONT_CACHE_DIR=<local fonts directory>. "
+            "No download attempted.")
     endif()
 
     if(_download)
