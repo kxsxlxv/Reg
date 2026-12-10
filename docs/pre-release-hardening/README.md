@@ -3,10 +3,12 @@
 Research/portfolio project, not certification. Baseline: `41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f`.
 Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree/0287493674987ae141b3874e30606223adf32d53/docs/pre-release-audit).
 
-## Current change status (H11)
+## Current change status (H12)
 
 | Historical ID | Implemented scope | Remaining verification or limitation |
 |---|---|---|
+| REG-001 | Widened retention check; saturating reconnect backoff | CLI/boundary tests pass; Windows integration open |
+| REG-003 | Cleanup/shutdown wait predicates synchronized | Standalone threaded stress passed; RTSP/Vulkan integration open |
 | REG-004 | Optional receiver faults isolated from RGB/recording; explicit degradation | Integrated Windows/RTSP/MKV fault injection open |
 | REG-005 | Metadata worker construction failure contained | Actual thread-resource failure integration open |
 | REG-007 | Idle profile selection state consistency | Startup recovery and GUI not verified |
@@ -359,3 +361,27 @@ diagnostic adapter and codec tests with added fault/status cases passed in
 standalone Linux builds. Actual OS hard recv error injection, Windows target,
 Vulkan/RTSP and simultaneous MKV progression require integrated verification.
 No claim of a lossless capture or completed pre-release acceptance.
+
+## H12 — REG-003 and REG-001 (2026-12-10)
+
+- REG-003: one DecoderCleanupGate owns both the request/acknowledgment
+  exchange and stop predicate. The two predicate writers hold the same
+  mutex as the condition-variable wait, then notify. All existing stop
+  writers use this gate; rendering still retires resources before ACK
+  and no Vulkan work is performed under its mutex. Actual RTSP recovery
+  and shutdown with Vulkan resources require integration verification.
+- REG-001: validate seconds-to-milliseconds in int64_t (Launcher already
+  uses widened arithmetic); saturate reconnect delay before doubling can
+  overflow. Defaults and ordinary schedules are unchanged.
+
+**Observability impact:** RTSP/decoder lifecycle and CLI validation do not
+introduce new externally visible states or configuration. Existing reconnect,
+session counters and watchdog logs describe the same transitions, now without
+the lost-wake or overflow paths. No new counters, API contract or exporter
+changes are required; actual recovery must be established by the existing
+progress counters rather than by a successful wait alone.
+
+**Evidence:** standalone Linux build of the actual gate passed early ACK,
+1,000 repeated threaded ACKs and 100 stop/wait overlaps, including early
+stop; the real CLI test passed with UBSan, warnings-as-errors and boundary
+values near INT_MAX. Windows and live-stream acceptance not established.

@@ -1,4 +1,6 @@
 #include "app/CommandLine.hpp"
+#include "app/DecoderCleanupGate.hpp"
+#include "app/ReconnectDelay.hpp"
 #include <SDL3/SDL_filesystem.h>
 #include "app/RuntimeUiState.hpp"
 #include "telemetry/CvSignal.hpp"
@@ -428,17 +430,12 @@ int runApplication(
         std::atomic_uint64_t overlayMissingMetadataDrops{0};
         std::atomic<std::int64_t> lastDecodedFrameNs{0};
 
-        std::atomic_bool shutdownRequested{false};
+        reg::app::DecoderCleanupGate cleanupGate;
         std::atomic_bool decoderFinished{false};
         std::atomic_bool decoderConnected{false};
 
         std::atomic_uint64_t decoderSessionGeneration{0};
         std::atomic_uint64_t decoderReconnects{0};
-        std::atomic_uint64_t decoderCleanupRequest{0};
-        std::atomic_uint64_t decoderCleanupAck{0};
-
-        std::mutex cleanupMutex;
-        std::condition_variable cleanupCondition;
 
         std::mutex errorMutex;
         std::string lastDecoderError;
@@ -450,8 +447,7 @@ int runApplication(
             int reconnectDelayMs =
                 options.reconnectInitialMs;
 
-            while (!shutdownRequested.load(
-                std::memory_order_acquire)) {
+            while (!cleanupGate.stopRequested()) {
                 bool sessionOpened = false;
 
                 try {
@@ -645,18 +641,14 @@ int runApplication(
 
                                     if (options.requireFrameIdentity &&
                                         identityViolation) {
-                                        shutdownRequested.store(
-                                            true,
-                                            std::memory_order_release);
+                                        cleanupGate.requestStop();
                                         decoder.requestStop();
                                     }
 
                                     if (options.identityProbeFrames > 0 &&
                                         count >=
                                             options.identityProbeFrames) {
-                                        shutdownRequested.store(
-                                            true,
-                                            std::memory_order_release);
+                                        cleanupGate.requestStop();
                                         decoder.requestStop();
                                     }
                                 },
@@ -666,8 +658,7 @@ int runApplication(
                         false,
                         std::memory_order_release);
 
-                    if (shutdownRequested.load(
-                            std::memory_order_acquire)) {
+                    if (cleanupGate.stopRequested()) {
                         break;
                     }
 
@@ -685,8 +676,7 @@ int runApplication(
                         false,
                         std::memory_order_release);
 
-                    if (shutdownRequested.load(
-                            std::memory_order_acquire)) {
+                    if (cleanupGate.stopRequested()) {
                         break;
                     }
 
@@ -709,8 +699,7 @@ int runApplication(
                         false,
                         std::memory_order_release);
 
-                    if (shutdownRequested.load(
-                            std::memory_order_acquire)) {
+                    if (cleanupGate.stopRequested()) {
                         break;
                     }
 
@@ -728,33 +717,13 @@ int runApplication(
                         << "[watchdog] RTSP session failed: unknown error\n";
                 }
 
-                if (shutdownRequested.load(
-                        std::memory_order_acquire)) {
+                if (cleanupGate.stopRequested()) {
                     break;
                 }
 
                 if (sessionOpened) {
-                    const std::uint64_t cleanupToken =
-                        decoderCleanupRequest.fetch_add(
-                            1,
-                            std::memory_order_acq_rel) +
-                        1;
-
-                    std::unique_lock cleanupLock(
-                        cleanupMutex);
-
-                    cleanupCondition.wait(
-                        cleanupLock,
-                        [&] {
-                            return shutdownRequested.load(
-                                       std::memory_order_acquire) ||
-                                   decoderCleanupAck.load(
-                                       std::memory_order_acquire) >=
-                                       cleanupToken;
-                        });
-
-                    if (shutdownRequested.load(
-                            std::memory_order_acquire)) {
+                    const auto cleanupToken = cleanupGate.requestCleanup();
+                    if (!cleanupGate.waitForCleanup(cleanupToken)) {
                         break;
                     }
                 }
@@ -784,8 +753,7 @@ int runApplication(
                 int sleptMs = 0;
 
                 while (sleptMs < reconnectDelayMs &&
-                       !shutdownRequested.load(
-                           std::memory_order_acquire)) {
+                       !cleanupGate.stopRequested()) {
                     const int remaining =
                         reconnectDelayMs - sleptMs;
                     const int step =
@@ -800,9 +768,8 @@ int runApplication(
 
                 if (!sessionOpened) {
                     reconnectDelayMs =
-                        std::min(
-                            reconnectDelayMs * 2,
-                            options.reconnectMaxMs);
+                        reg::app::nextReconnectDelay(
+                            reconnectDelayMs, options.reconnectMaxMs);
                 }
             }
 
@@ -822,7 +789,7 @@ int runApplication(
                 metadataThread = std::jthread([&](std::stop_token stop) {
                     metadataHealth.run([&]{
                         reg::metadata::PacketSequenceTracker sequences;
-                        while(!stop.stop_requested()&&!shutdownRequested.load(std::memory_order_acquire)){
+                        while(!stop.stop_requested()&&!cleanupGate.stopRequested()){
                             reg::vtr::FramePtr accepted;
                             const auto status=vtrInput->poll(&accepted);
                             if(!status)continue;
@@ -852,14 +819,9 @@ int runApplication(
             if (diagnosticRuntime) {
                 diagnosticRuntime->stop();
             }
-            shutdownRequested.store(
-                true,
-                std::memory_order_release);
+            cleanupGate.requestStop();
 
             decoder.requestStop();
-            cleanupCondition.notify_all();
-
-
             if (decodeThread.joinable()) {
                 decodeThread.join();
             }
@@ -1066,12 +1028,10 @@ int runApplication(
                 bool didWork = false;
 
                 const std::uint64_t cleanupRequest =
-                    decoderCleanupRequest.load(
-                        std::memory_order_acquire);
+                    cleanupGate.requested();
 
                 if (cleanupRequest >
-                    decoderCleanupAck.load(
-                        std::memory_order_acquire)) {
+                    cleanupGate.acknowledged()) {
                     // No new decoder session is allowed to open until this
                     // render-thread cleanup is acknowledged.
                     rawMailbox.clear();
@@ -1095,10 +1055,7 @@ int runApplication(
                         overlayRenderer->resetVideoSession();
                     }
 
-                    decoderCleanupAck.store(
-                        cleanupRequest,
-                        std::memory_order_release);
-                    cleanupCondition.notify_all();
+                    cleanupGate.acknowledge(cleanupRequest);
                     didWork = true;
                 }
 

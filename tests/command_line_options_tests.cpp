@@ -1,4 +1,6 @@
 #include "app/CommandLine.hpp"
+#include "app/ReconnectDelay.hpp"
+#include <limits>
 
 #include <cassert>
 #include <stdexcept>
@@ -23,6 +25,17 @@ bool fails(std::vector<std::string> inputs) {
 }
 
 int main() {
+    constexpr auto maxInt=std::numeric_limits<int>::max();
+    static_assert(reg::app::nextReconnectDelay(5, 100)==10);
+    static_assert(reg::app::nextReconnectDelay(maxInt/2, maxInt)==maxInt-1);
+    static_assert(reg::app::nextReconnectDelay(maxInt/2+1, maxInt)==maxInt);
+    static_assert(reg::app::nextReconnectDelay(maxInt, maxInt)==maxInt);
+    const auto huge = parse({"probe","--url","rtsp://localhost",
+        "--record-retention-sec",std::to_string(maxInt),
+        "--record-segment-ms",std::to_string(maxInt)});
+    assert(huge.recordRetentionSeconds==maxInt);
+    assert(fails({"probe","--url","rtsp://localhost",
+        "--record-retention-sec","1","--record-segment-ms","1001"}));
     const auto defaults = parse({"probe", "--url", "rtsp://localhost/stream"});
     assert(defaults.gtCapturePolicy == reg::app::GtCapturePolicy::Live);
     assert(defaults.rawDisplay == 0);

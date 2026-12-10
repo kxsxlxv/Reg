@@ -185,7 +185,7 @@ CommandLineOptions parseCommandLine(int argc, char** argv) {
     if (options.recordRetentionSeconds <= 0) {
         throw std::runtime_error("--record-retention-sec must be > 0");
     }
-    if (options.recordRetentionSeconds * 1000 <
+    if (static_cast<std::int64_t>(options.recordRetentionSeconds) * 1000 <
         options.recordSegmentMs) {
         throw std::runtime_error(
             "record retention must be at least one segment");
