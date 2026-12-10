@@ -1,10 +1,10 @@
 # Canonical synthetic golden fixtures
 
-All files under each directory are **synthetic test data**, not recorded Jetson/RTSP evidence. Regenerate from the repository root using Python 3.10+:
+All files under each directory are **synthetic test data**, not recorded Jetson/RTSP evidence. Regenerate into fresh scratch directories from the repository root using Python 3.10+. Compare to the checked-in fixtures; the generator no longer overwrites existing directories. Only replace golden files deliberately when changing the generator contract:
 
 ```bash
-python -m tools.diagnostic_scenarios generate healthy_60 --frames 4 --seed 20261012 --out tests/fixtures/diagnostics/healthy_60
-python -m tools.diagnostic_scenarios generate cv_timing --frames 8 --seed 20261012 --out tests/fixtures/diagnostics/cv_timing
+python -m tools.diagnostic_scenarios generate healthy_60 --frames 4 --seed 20261012 --out /tmp/reg-golden-healthy-new
+python -m tools.diagnostic_scenarios generate cv_timing --frames 8 --seed 20261012 --out /tmp/reg-golden-cv-new
 python -m tools.diagnostic_scenarios verify tests/fixtures/diagnostics/healthy_60
 python -m tools.diagnostic_scenarios verify tests/fixtures/diagnostics/cv_timing
 python -m unittest discover -s tools/diagnostic_scenarios -p 'test_*.py' -v

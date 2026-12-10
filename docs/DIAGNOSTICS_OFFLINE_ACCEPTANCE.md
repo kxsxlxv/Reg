@@ -23,7 +23,7 @@ Currently the runner exercises 13 scenario families, including healthy 60/120 FP
     cmake --build build
     ctest --test-dir build --output-on-failure -R 'diagnostic_scenarios_python|diagnostic_fixture_bridge|diagnostic_statistics|exact_sync_diagnostics'
 
-The full project itself may require Vulkan/FFmpeg setup for configure; **the bridge process does not use graphics or media**. For a strictly dependency-free native build, use `src/diagnostics/stats` standalone for the statistics tests and the Python generator's standalone tests. The unified CTest on full Reg Windows/Linux CI runs both the 21 Python unit tests and cross-module bridge tests.
+The full project itself may require Vulkan/FFmpeg setup for configure; **the bridge process does not use graphics or media**. For a strictly dependency-free native build, use `src/diagnostics/stats` standalone for the statistics tests and the Python generator's standalone tests. The unified CTest on full Reg Windows/Linux CI runs both the Python unit tests and cross-module bridge tests.
 
 The bridge is not a substitute for future full three-host HIL acceptance. Changes to runtime callbacks, provenance, frame processing, API or statistics populations must be verified separately.
 

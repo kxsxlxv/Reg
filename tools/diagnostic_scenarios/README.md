@@ -14,7 +14,7 @@ python -m tools.diagnostic_scenarios summarize /tmp/reg-healthy
 python -m unittest discover -s tools/diagnostic_scenarios -p 'test_*.py' -v
 ```
 
-On Windows, replace `/tmp/reg-healthy` with a local directory. `generate` creates three UTF-8 files: `events.jsonl`, `manifest.json`, `public_manifest.json`. `verify` rejects malformed, contradictory, modified or non-canonical fixtures; returns only a compact count summary and a nonzero exit status on failure. `summarize` provides the same bounded summary. Source fixtures in `tests/fixtures/diagnostics/` can be regenerated with the commands in that directory's README.
+On Windows, replace `/tmp/reg-healthy` with a new local directory. `generate` refuses an existing path, stages the complete fixture beside the destination, and publishes it only after successful writes. A failed generation never overwrites an earlier fixture. `generate` creates three UTF-8 files: `events.jsonl`, `manifest.json`, `public_manifest.json`. `verify` rejects malformed, contradictory, modified or non-canonical fixtures; returns only a compact count summary and a nonzero exit status on failure. `summarize` provides the same bounded summary. Source fixtures in `tests/fixtures/diagnostics/` can be regenerated with the commands in that directory's README.
 
 ## Scenario catalog
 
@@ -49,7 +49,7 @@ All three files are canonical (sorted JSON keys, stable newlines) and the manife
 
 ## Limits and integration boundaries
 
-Generation is bounded to 5000 requested frames and 100000 events per invocation; `delay_sweep` intentionally generates five trials. Space/time for generated traces is O(events) (including a sort at O(events log events)); replay checks are O(events) memory/time plus O(source_frames log span) for synthetic clock inversion. Nothing touches Reg's decode or rendering hot paths. The 400-warning scenario stores full small local evidence while displaying only counts, not logs. These bounds are for the **test generator**; they are not limits on or promises about the future production telemetry subsystem.
+Generation is bounded to 5000 requested frames and 100000 events per invocation. Both manifest reads are capped at 4 MiB plus one sentinel byte and event reads at 4096 bytes plus one sentinel byte; oversized input is rejected before parsing. The verifier also enforces the event budget. `delay_sweep` intentionally generates five trials. Space/time for generated traces is O(events) (including a sort at O(events log events)); replay checks are O(events) memory/time plus O(source_frames log span) for synthetic clock inversion. Nothing touches Reg's decode or rendering hot paths. The 400-warning scenario stores full small local evidence while displaying only counts, not logs. These bounds are for the **test generator**; they are not limits on or promises about the future production telemetry subsystem.
 
 **Adapter proposal for the coordinator:** consume JSONL in listed order, map `host_role + session_id + clock_domain` into synthetic producer/reset scopes, deliver `type + attributes + nullable full FrameKey` to an offline test harness, let A's owner-local statistics process its own stage populations, and let C's Exact Sync lifecycle model process `video.decoded`, `cv.received`, `overlay.*` decisions. Keep the manifest oracle hidden from the engine until a separate deterministic comparator scores outcomes. No production type/HTTP/schema changes are requested by this PR; event names are provisional, additive fixture vocabulary, and require coordination before runtime instrumentation is wired up.
 

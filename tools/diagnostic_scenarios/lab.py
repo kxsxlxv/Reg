@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 import random
 import re
+import shutil
+import tempfile
 
 VERSION = "diag-fixture/v1"
 GENERATOR_VERSION = "1.0.0"
@@ -17,6 +19,8 @@ NANO = 1_000_000_000
 U64_MAX = 2**64 - 1
 MAX_FRAMES = 5000
 MAX_EVENTS = 100_000
+MAX_MANIFEST_BYTES = 4 * 1024 * 1024
+MAX_EVENT_LINE_BYTES = 4096
 HOSTS = {
     "ubuntu-source": ("unigine-steady", 1_000_000_000, 55),
     "ubuntu-mediamtx": ("mediamtx-steady", 7_000_000_000, -33),
@@ -300,11 +304,36 @@ def generate(name: str, seed: int = 20261012, frames: int = 60,
 
 def write_fixture(directory: Path, name: str, seed: int = 20261012, frames: int = 60,
                   max_events: int = MAX_EVENTS) -> dict:
+    # A fixture is one generation of three related files, not three
+    # independently replaceable outputs. Require a fresh destination.
+    if directory.exists() or directory.is_symlink():
+        raise FileExistsError(f"Fixture output already exists; choose a new directory: {directory}")
     manifest, events, public = generate(name, seed, frames, max_events)
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory / "manifest.json").write_bytes(json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False).encode() + b"\n")
-    (directory / "public_manifest.json").write_bytes(json.dumps(public, indent=2, sort_keys=True, ensure_ascii=False).encode() + b"\n")
-    (directory / "events.jsonl").write_bytes(b"".join(map(compact, events)))
+    manifests = {
+        "manifest.json": json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False).encode() + b"\n",
+        "public_manifest.json": json.dumps(public, indent=2, sort_keys=True, ensure_ascii=False).encode() + b"\n",
+    }
+    if any(len(data) > MAX_MANIFEST_BYTES for data in manifests.values()):
+        raise ValueError("manifest exceeds byte limit")
+    directory.parent.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=".fixture-staging-", dir=directory.parent))
+    try:
+        for filename, data in manifests.items():
+            if (stage / filename).write_bytes(data) != len(data):
+                raise OSError("incomplete fixture manifest write")
+        with (stage / "events.jsonl").open("xb") as stream:
+            for event in events:
+                line = compact(event)
+                if len(line) > MAX_EVENT_LINE_BYTES or stream.write(line) != len(line):
+                    raise OSError("incomplete or oversized event write")
+        # No existing fixture is overwritten, including a previous successful
+        # generation. The private stage shares the destination filesystem.
+        if directory.exists() or directory.is_symlink():
+            raise FileExistsError(f"Fixture output already exists: {directory}")
+        stage.rename(directory)
+    finally:
+        if stage.exists():
+            shutil.rmtree(stage)
     return manifest
 
 
@@ -318,8 +347,11 @@ def _unique_pairs(pairs: list[tuple[str, object]]) -> dict:
 
 
 def parse_json(raw: bytes) -> object:
-    return json.loads(raw, object_pairs_hook=_unique_pairs,
-                      parse_constant=lambda x: (_ for _ in ()).throw(ValueError("nonfinite JSON number")))
+    try:
+        return json.loads(raw, object_pairs_hook=_unique_pairs,
+                          parse_constant=lambda x: (_ for _ in ()).throw(ValueError("nonfinite JSON number")))
+    except RecursionError as exc:
+        raise ValueError("JSON nesting exceeds parser limit") from exc
 
 
 def validate_observation(obj: object) -> None:
@@ -355,9 +387,21 @@ def validate_observation(obj: object) -> None:
         raise ValueError("FrameKey required for frame event")
 
 
+def read_bounded_manifest(path: Path) -> bytes:
+    # Limit the read itself, not only the size after allocation. Works even
+    # if a file grows after a stat or has no useful stat size.
+    with path.open("rb") as stream:
+        raw = stream.read(MAX_MANIFEST_BYTES + 1)
+    if len(raw) > MAX_MANIFEST_BYTES:
+        raise ValueError("manifest exceeds byte limit")
+    return raw
+
+
 def verify(directory: Path, max_events: int = MAX_EVENTS) -> dict:
-    manifest = parse_json((directory / "manifest.json").read_bytes())
-    public = parse_json((directory / "public_manifest.json").read_bytes())
+    if type(max_events) is not int or not 1 <= max_events <= MAX_EVENTS:
+        raise ValueError("invalid verification event budget")
+    manifest = parse_json(read_bounded_manifest(directory / "manifest.json"))
+    public = parse_json(read_bounded_manifest(directory / "public_manifest.json"))
     if not isinstance(manifest, dict) or not isinstance(public, dict):
         raise ValueError("invalid manifest object")
     if manifest.get("schema_version") != VERSION or manifest.get("data_origin") != "synthetic":
@@ -389,9 +433,12 @@ def verify(directory: Path, max_events: int = MAX_EVENTS) -> dict:
     counts: Counter[str] = Counter()
     source: list[tuple[int, int, int]] = []
     with (directory / "events.jsonl").open("rb") as stream:
-        for line in stream:
+        while True:
+            line = stream.readline(MAX_EVENT_LINE_BYTES + 1)
+            if not line:
+                break
             count += 1
-            if count > max_events or len(line) > 4096 or not line.endswith(b"\n"):
+            if count > max_events or len(line) > MAX_EVENT_LINE_BYTES or not line.endswith(b"\n"):
                 raise ValueError("unbounded/malformed event stream")
             digest.update(line)
             obj = parse_json(line)

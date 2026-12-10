@@ -3,7 +3,7 @@
 Research/portfolio project, not certification. Baseline: `41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f`.
 Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree/0287493674987ae141b3874e30606223adf32d53/docs/pre-release-audit).
 
-## Current change status (H16)
+## Current change status (H17)
 
 | Historical ID | Implemented scope | Remaining verification or limitation |
 |---|---|---|
@@ -31,6 +31,8 @@ Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree
 | REG-018, REG-048 | Deferred | Owner does not require confidentiality hardening |
 | REG-041 | Packaging requires a newly created destination; no recursive removal | Offline packager tests pass; hosted Windows publication unverified |
 | REG-042 | Corrected release-provenance documentation | Existing tag asset replacement remains; release policy open |
+| REG-036 | Fresh-directory staged fixture export; earlier artifacts preserved | Offline Python failure injection passes |
+| REG-037 | Bounded manifest and JSONL reads before parsing | Offline Python byte-budget tests pass |
 
 The numbered entries below preserve the change history. The [triage table](triage.csv) is
 a scope overlay of the 53 historical findings, not a claim of full application review.
@@ -516,3 +518,14 @@ integration pending; no claim of live hardware verification.
 **Observability impact:** the offline packaging CLI returns nonzero and explains failure and retry semantics. A successful export still emits the existing manifest and ZIP; no runtime metric, wire format, API schema, video or recording behaviour changes.
 
 **Evidence:** 13 Python packager tests pass on Linux, using isolated temporary directories, including normal package/manifest hashes, preservation of arbitrary files and old bundles, empty directory, regular file, symlink, actual CLI exit status and simulated copy failure. No Windows host, release, or deployment was used. Hosted Windows package integration remains unverified.
+
+
+## H17 — local build review and REG-036 / REG-037 (2026-12-11)
+
+- Local builds: V2 bounded file inventory, source/copy SHA-256 comparison, Launcher pre-start integrity verification, fail-closed invalid selection. Existing legacy updater remains available only through explicit bundled mode or a clean install with no local registry. See [local builds](../LOCAL_BUILDS.md).
+- REG-036: synthetic fixture generation accepts only a fresh directory, stages all three files and publishes the completed set. On an injected write failure, old and unrelated files remain untouched. Existing golden fixtures are not rewritten.
+- REG-037: manifests are read with a 4 MiB byte limit plus sentinel; JSONL lines with 4096 bytes plus sentinel, using bounded reads rather than allocating unbounded input before validation. Invalid event budgets and parser-depth failures are rejected.
+
+**Observability impact:** fixture CLI preserves its error exit and bounded summary; no scenario semantics, golden artifacts, production data paths or runtime API metrics change. Launcher records the successful SHA-256 check in session build.json and reports integrity failures locally. The actual Windows UI and BCrypt path remain unverified.
+
+**Evidence:** 11 publisher tests, portable C++ catalogue regressions and a real Python-to-C++ SHA-256 verification test including same-size corruption passed. All 25 Python synthetic-fixture tests pass, including golden byte identity, prior-generation preservation, injected write failure and oversized input. Windows runner was not used.

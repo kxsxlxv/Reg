@@ -6,9 +6,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tools.diagnostic_scenarios.lab import (
-    SCENARIOS, VERSION, U64_MAX, compact, generate, parse_json,
+    SCENARIOS, VERSION, U64_MAX, MAX_MANIFEST_BYTES, MAX_EVENT_LINE_BYTES, compact, generate, parse_json,
     validate_observation, verify, write_fixture,
 )
 
@@ -194,6 +195,55 @@ class ScenarioTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(directory)
 
+    def test_existing_fixture_is_never_replaced(self):
+        directory = self.fixture(frames=8)
+        original = {p.name: p.read_bytes() for p in directory.iterdir()}
+        with self.assertRaises(FileExistsError):
+            write_fixture(directory, "healthy_60", seed=1, frames=4)
+        self.assertEqual({p.name: p.read_bytes() for p in directory.iterdir()}, original)
+
+    def test_existing_user_directory_preserved(self):
+        directory = self.root / "user-data"
+        directory.mkdir()
+        (directory / "notes.txt").write_bytes(b"keep")
+        with self.assertRaises(FileExistsError):
+            write_fixture(directory, "healthy_60", frames=4)
+        self.assertEqual(list(directory.iterdir()), [directory / "notes.txt"])
+        self.assertEqual((directory / "notes.txt").read_bytes(), b"keep")
+
+    def test_failed_export_does_not_publish_partial_generation(self):
+        directory = self.root / "new-output"
+        original_write = Path.write_bytes
+        def fail_second(path, data):
+            if path.name == "public_manifest.json":
+                raise OSError("disk failure")
+            return original_write(path, data)
+        with patch.object(Path, "write_bytes", fail_second):
+            with self.assertRaisesRegex(OSError, "disk failure"):
+                write_fixture(directory, "healthy_60", frames=4)
+        self.assertFalse(directory.exists())
+        self.assertEqual(list(self.root.iterdir()), [])
+        write_fixture(directory, "healthy_60", frames=4)
+        verify(directory)
+
+    def test_manifest_and_event_byte_limits(self):
+        directory = self.fixture(frames=4)
+        for filename in ("manifest.json", "public_manifest.json"):
+            path = directory / filename
+            original = path.read_bytes()
+            path.write_bytes(b"x" * (MAX_MANIFEST_BYTES + 1))
+            with self.assertRaisesRegex(ValueError, "manifest exceeds byte limit"):
+                verify(directory)
+            path.write_bytes(original)
+        (directory / "events.jsonl").write_bytes(b"x" * (MAX_EVENT_LINE_BYTES + 1) + b"\n")
+        with self.assertRaisesRegex(ValueError, "unbounded/malformed"):
+            verify(directory)
+        with self.assertRaisesRegex(ValueError, "invalid verification event budget"):
+            verify(directory, max_events=100_001)
+        with patch("tools.diagnostic_scenarios.lab.json.loads", side_effect=RecursionError):
+            with self.assertRaisesRegex(ValueError, "JSON nesting"):
+                parse_json(b"[]")
+
     def test_bounded_output_and_invalid_budget(self):
         with self.assertRaises(ValueError):
             generate("healthy_120", frames=5001)
@@ -229,6 +279,7 @@ class CheckedInGoldenTests(unittest.TestCase):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
                 reference = fixtures / name
                 self.assertEqual(verify(reference)["scenario_id"], name)
-                write_fixture(Path(tmp), name, frames=frames)
+                output = Path(tmp) / "fixture"
+                write_fixture(output, name, frames=frames)
                 for filename in ("manifest.json", "events.jsonl", "public_manifest.json"):
-                    self.assertEqual((reference / filename).read_bytes(), (Path(tmp) / filename).read_bytes())
+                    self.assertEqual((reference / filename).read_bytes(), (output / filename).read_bytes())
