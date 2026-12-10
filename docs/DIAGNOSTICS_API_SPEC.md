@@ -472,3 +472,19 @@ observation; excluded and invalid are intake populations, not misses.
 No eligible GT includes missing valid range/box or dimension mismatch.
 Lock drops are chart intake contention, not network loss. Association
 policies are presentation-only and never modify the raw measurements.
+
+## Runtime VTR receiver fault containment (REG-004)
+
+Additive runtime v1 status `cv.cvReceiverFailed` (in section `cv`, not a new route):
+boolean measured by the Reg process; true means native VTR initialization, worker
+creation or receive/processing raised an exception. False means no such exception
+has been latched; it does not prove that the sender is transmitting. Unconfigured
+VTR is unavailable/null. Reset scope: Reg process session, not RTSP decoder
+reconnect. Freshness follows the existing sampled snapshot (normally 250 ms,
+stale when the existing freshness threshold is exceeded). No new counter,
+clock or sensitive data is exported. On fault `cvSignalPresent` is false and
+`cv.last_packet_age_ms` is unavailable; historical counts are retained.
+The existing CV section reports the fault independently from video and recorder.
+A healthy `/healthz` or growing compressed packet count does not establish
+CV coverage or a complete metadata journal. Valid catalogue and native protocol
+validation are unchanged. Fault remains latched until Reg restarts.

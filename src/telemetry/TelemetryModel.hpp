@@ -34,6 +34,7 @@ struct Counters {
     bool videoSignalPresent{};
     std::uint64_t videoFrameAgeMs{};
     bool cvSignalPresent{};
+    bool cvReceiverFailed{}; // latched until process restart
     std::uint64_t cvPacketAgeMs{};
     std::uint64_t decoderSessions{};
     std::uint64_t reconnects{};
@@ -100,7 +101,7 @@ struct Counters {
     std::size_t overlayBufferDepth{};
     std::size_t metadataStoreDepth{};
     std::size_t recorderQueueDepth{};
-    bool vtrActive{};
+    bool vtrActive{}; // native VTR configured, even if its optional receiver failed
     std::uint64_t vtrCatalogHash{},vtrExpired{},vtrReassemblyEvictions{};
     std::size_t vtrStoreBytes{};
     std::uint64_t vtrRasterCompleted{},vtrRasterAttached{},vtrRasterDropped{};

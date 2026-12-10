@@ -3,10 +3,12 @@
 Research/portfolio project, not certification. Baseline: `41a1b2dfc223b19dd54c025aa9f5ce841ebf6d2f`.
 Historical audit: [audit/pre-release-review](https://github.com/kxsxlxv/Reg/tree/0287493674987ae141b3874e30606223adf32d53/docs/pre-release-audit).
 
-## Current change status (H10)
+## Current change status (H11)
 
 | Historical ID | Implemented scope | Remaining verification or limitation |
 |---|---|---|
+| REG-004 | Optional receiver faults isolated from RGB/recording; explicit degradation | Integrated Windows/RTSP/MKV fault injection open |
+| REG-005 | Metadata worker construction failure contained | Actual thread-resource failure integration open |
 | REG-007 | Idle profile selection state consistency | Startup recovery and GUI not verified |
 | REG-023 | Checked BMP finalization and staged local replacement | Isolated Linux writer tests passed; Windows/application integration open |
 | REG-047 | Exclusive test fixture directories | Project integration not verified |
@@ -325,3 +327,35 @@ unchanged. No explanation of the actual termination cause is claimed.
 An isolated C++17 extraction of the formatter passed two checks using ordinary errno and a
 mock Windows error provider whose value changes after the first read. This is not a Windows
 socket test or an application run. REG-004 remains OPEN; no application build or runner test.
+
+## H11 — REG-004 / REG-005: isolate an optional receiver failure (2026-12-10)
+
+VTR socket setup, worker creation and receive/processing exceptions now latch
+the optional receiver as failed for the process session. There is no automatic
+retry; restart Reg after resolving the underlying failure. Neither the global
+stop/join path nor final exception propagation is triggered by that fault.
+At the next render iteration current VTR store, pending exact-sync/overlay
+state and current targets are cleared; new overlay buffering is stopped.
+The receiver object remains alive until the normal shutdown so there are no
+dangling store references. A valid frame already in-flight before the fault
+may complete; no invalid or incompatible metadata fallback is introduced.
+RTSP, RGB, independent compressed recording and the existing GT capture
+policy remain separate. Catalogue loading/parsing remains fail-closed.
+The wider REG-005 exceptional-startup paths are not claimed verified.
+
+**Observability impact:** one process-session failure latch, operator error
+message (stderr and Telemetry), failed CV indicator in the UI and additive
+`cvReceiverFailed` status in the existing diagnostics snapshot; no-signal
+and a receiver fault are distinct. CV age is unavailable on fault; historical
+counts and previously recorded metadata are retained, but CV coverage is
+incomplete. No new instrumentation of independent RGB/recorder paths: their
+existing counters are the authority. See DIAGNOSTICS_API_SPEC, agent guide
+and OpenAPI. No changes to the protocol, algorithms or frame-key validation.
+
+**Evidence:** compiled and ran the actual optional-receiver helper with
+UdpSocket on Linux (real loopback bind conflict, normal timeout, worker
+exception injection, reporting failure, latch/reset behavior). Existing
+diagnostic adapter and codec tests with added fault/status cases passed in
+standalone Linux builds. Actual OS hard recv error injection, Windows target,
+Vulkan/RTSP and simultaneous MKV progression require integrated verification.
+No claim of a lossless capture or completed pre-release acceptance.

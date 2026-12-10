@@ -719,6 +719,15 @@ if(REG_BUILD_TESTS)
         target_link_libraries(reg_vtr_wire_tests PRIVATE ws2_32)
     endif()
     add_test(NAME vtr_wire COMMAND reg_vtr_wire_tests)
+    add_executable(reg_optional_receiver_health_tests tests/optional_receiver_health_tests.cpp
+        src/platform/UdpSocket.cpp)
+    target_include_directories(reg_optional_receiver_health_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(reg_optional_receiver_health_tests PRIVATE Threads::Threads)
+    if(WIN32)
+        target_link_libraries(reg_optional_receiver_health_tests PRIVATE ws2_32)
+    endif()
+    add_test(NAME optional_receiver_health COMMAND reg_optional_receiver_health_tests)
+    set_tests_properties(optional_receiver_health PROPERTIES TIMEOUT 10)
     # Byte-identical source snapshot of kernel-vision PR 14's portable sender.
     # This proves codec interoperability; it is not a Jetson production build.
     add_executable(reg_jetson_vtr_contract

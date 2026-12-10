@@ -57,6 +57,7 @@ void unknownAndZero() {
     out = makeSnapshot(in, context(100));
     require(status(section(out, "rtsp"), "rtspConnected").booleanValue == false, "observed disconnected false");
     require(!status(section(out, "cv"), "cvSignalPresent").booleanValue, "no CV ever observed");
+    require(!status(section(out, "cv"), "cvReceiverFailed").booleanValue, "unconfigured VTR failure unknown");
     require(metric(section(out, "video"), "decoder.decoded_frames_total").counter == 0, "observed zero exists");
     // An untimed Counters update may belong to a newer decoder generation;
     // the snapshot is timed only through the last periodic Sample.
@@ -388,6 +389,7 @@ void nativeVtrSignalAndGtAssociationMetrics(){
     sample(in,100,c);
     auto out=makeSnapshot(in,context(100));
     require(status(section(out,"cv"),"cvSignalPresent").booleanValue==false,"configured receiver no signal");
+    require(status(section(out,"cv"),"cvReceiverFailed").booleanValue==false,"no signal is not a receiver failure");
     require(!metric(section(out,"cv"),"cv.last_packet_age_ms").value,"no accepted frame age");
     require(!metric(section(out,"cv"),"gt_cv.below_threshold_total").counter,"unsampled chart unknown");
     c.cvSignalPresent=true;c.metadataAcceptedFrames=1;c.cvPacketAgeMs=20;c.gtCvGeneration=4;
@@ -404,6 +406,18 @@ void nativeVtrSignalAndGtAssociationMetrics(){
     c.gtCvGeneration=5;c.gtCvSample=reg::telemetry::GtCvDiagnostics{};
     sample(in,102,c);out=makeSnapshot(in,context(102));
     require(metric(section(out,"cv"),"gt_cv.below_threshold_total").resetId=="p-1.gt_history:5","history reset scope");
+    c.cvReceiverFailed=true;c.cvSignalPresent=false;c.rawPresentedFrames=12;c.recorderPacketsWritten=24;
+    sample(in,103,c);out=makeSnapshot(in,context(103));
+    require(status(section(out,"cv"),"cvReceiverFailed").booleanValue==true,"receiver fault is explicit");
+    require(status(section(out,"cv"),"cvSignalPresent").booleanValue==false,"fault is not signal");
+    require(!metric(section(out,"cv"),"cv.last_packet_age_ms").value,"failed input age unavailable");
+    require(metric(section(out,"recorder"),"recorder.packets_written_total").counter==24,"recording progress independent");
+    c.decoderSessions=2;c.rawPresentedFrames=20;c.recorderPacketsWritten=30;
+    sample(in,104,c);out=makeSnapshot(in,context(104));
+    require(status(section(out,"cv"),"cvReceiverFailed").booleanValue==true,"decoder restart does not reset receiver fault");
+    Snapshot restart;Counters fresh;fresh.vtrActive=true;sample(restart,105,fresh);
+    out=makeSnapshot(restart,context(105));
+    require(status(section(out,"cv"),"cvReceiverFailed").booleanValue==false,"new process can retry receiver");
 }
 int main(){
  try {nativeVtrSignalAndGtAssociationMetrics();unknownAndZero();measuredRates();insufficientAndResets();staleAndSparse();

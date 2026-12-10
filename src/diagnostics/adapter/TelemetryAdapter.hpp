@@ -525,7 +525,9 @@ void rates(api::Section& sec, const telemetry::Snapshot& src, const Context& ctx
                     [](const auto& s) { return s.counters.cvSignalPresent; });
     status(cv, "cvSignalPresent", cvObserved ? std::optional{c.cvSignalPresent} : std::nullopt,
            cvObserved ? state : api::Availability::Unavailable);
-    gauge(cv, "cv.last_packet_age_ms", (c.cvSignalPresent||c.metadataAcceptedFrames>0) ?
+    status(cv, "cvReceiverFailed", c.vtrActive ? std::optional{c.cvReceiverFailed} : std::nullopt,
+           c.vtrActive ? state : api::Availability::Unavailable);
+    gauge(cv, "cv.last_packet_age_ms", (!c.cvReceiverFailed&&(c.cvSignalPresent||c.metadataAcceptedFrames>0)) ?
           std::optional<double>(c.cvPacketAgeMs) : std::nullopt,
           "ms", "last_accepted_cv_frame", "process", process, state);
     const auto cvCounter = [&](std::string name, std::uint64_t value, std::string population) {

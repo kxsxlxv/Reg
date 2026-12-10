@@ -219,3 +219,16 @@ counter indicates chart-side contention, not a transport failure. A local
 Jetson OSD drawing is not proof that an analytical observation was received
 by Reg. Changing association policy only changes new chart joins. No
 approximate time joins or inference recall claims are permitted.
+
+## VTR degradation workflow (REG-004, runtime v1)
+
+For a running Reg with the opt-in loopback API, check `/v1/status` section
+`cv`: `cvReceiverFailed=true` is a local receiver fault, not ordinary
+absence of Jetson packets. `cvSignalPresent=false` alone also covers normal
+no-signal. A missing value is not false. Check `/v1/snapshot` video and recorder
+counter deltas independently using the same reset scope, and check session
+stderr/Telemetry events for the one-time fault reason. The CV overlay is
+blanked and current target/store state cleared; old recorded metadata remain
+historical observations, not proof of complete coverage. Fix the socket/bind
+cause and restart Reg; RTSP reconnect does not clear this fault. Do not treat
+a healthy listener or continued MKV writing as successful CV recording.

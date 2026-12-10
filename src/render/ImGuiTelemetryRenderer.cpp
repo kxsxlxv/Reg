@@ -818,7 +818,7 @@ void drawPipelineHealth(const telemetry::Counters& counters) {
             static_cast<unsigned long long>(counters.videoFrameAgeMs));
     }
 
-    if (counters.metadataPackets == 0U) {
+    if (counters.cvReceiverFailed || counters.metadataPackets == 0U) {
         std::snprintf(cvAge, sizeof(cvAge), "—");
     } else {
         std::snprintf(
@@ -893,8 +893,8 @@ void drawPipelineHealth(const telemetry::Counters& counters) {
     drawPipelineStatus(
         counters.cvSignalPresent,
         "СИГНАЛ",
-        "НЕТ СИГНАЛА",
-        kWarningAmber);
+        counters.cvReceiverFailed ? "ОШИБКА VTR — ПЕРЕЗАПУСК" : "НЕТ СИГНАЛА",
+        counters.cvReceiverFailed ? kErrorRed : kWarningAmber);
     drawPipelineMetrics("cv_metrics", {
         {"Пакет", cvAge},
         {"VTR RX", cvFrames},
@@ -1248,6 +1248,8 @@ void drawExactSyncDiagnostics(const telemetry::Counters& counters) {
     drawPipelineSectionHeader(counters.vtrActive?"EXACT SYNC / VIDEO + VTR":"EXACT SYNC / VIDEO + CV", kAccentBlue);
     if (!counters.videoSignalPresent) {
         ImGui::TextColored(kWarningAmber, "ОЖИДАНИЕ ВИДЕО");
+    } else if (counters.cvReceiverFailed) {
+        ImGui::TextColored(kErrorRed, "VTR: ошибка приёма — требуется перезапуск");
     } else if (!counters.cvSignalPresent) {
         ImGui::TextColored(
             kWarningAmber, "ОЖИДАНИЕ CV — детекции не поступают");

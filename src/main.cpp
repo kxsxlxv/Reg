@@ -2,6 +2,7 @@
 #include <SDL3/SDL_filesystem.h>
 #include "app/RuntimeUiState.hpp"
 #include "telemetry/CvSignal.hpp"
+#include "telemetry/OptionalReceiverHealth.hpp"
 #include "render/GtOverlayBuilder.hpp"
 #include "diagnostics/ExactSyncDiagnostics.hpp"
 #include "diagnostics/FrameTimingLogger.hpp"
@@ -289,15 +290,20 @@ int runApplication(
         reg::video::OverlayFrameBuffer overlayFrames(
             std::chrono::milliseconds{options.overlayDelayMs},
             64);
+        reg::telemetry::OptionalReceiverHealth metadataHealth(cvEnabled);
+        std::exception_ptr startupMetadataError;
         std::optional<reg::vtr::Catalog> vtrCatalog;
         std::unique_ptr<reg::vtr::UdpInput> vtrInput;
         if(cvEnabled){
             vtrCatalog=reg::vtr::parseCatalog(vtrCatalogBytes,vtrCatalogPath);
-            vtrInput=std::make_unique<reg::vtr::UdpInput>(
-                options.metadataBindAddress,options.metadataPort,*vtrCatalog,options.vtrSession);
+            // Catalogue validity remains mandatory, with no protocol/hash fallback.
+            metadataHealth.run([&]{
+                vtrInput=std::make_unique<reg::vtr::UdpInput>(
+                    options.metadataBindAddress,options.metadataPort,*vtrCatalog,options.vtrSession);
+            }, [&](std::exception_ptr error){startupMetadataError=error;});
         }
         std::unique_ptr<reg::telemetry::PerfReceiver> perfReceiver;
-        if(vtrInput&&options.metadataPort<65535){
+        if(cvEnabled&&options.metadataPort<65535){
             try{
                 perfReceiver=std::make_unique<reg::telemetry::PerfReceiver>(
                     options.metadataBindAddress,options.metadataPort+1,options.vtrSession);
@@ -327,6 +333,23 @@ int runApplication(
         telemetryModel.log(
             reg::telemetry::Severity::Info,
             "Application started");
+        const auto reportMetadataFailure = [&](std::exception_ptr error) {
+            std::string message = "VTR receiver failed; CV unavailable until restart. "
+                "RGB/recording are not stopped by this error; CV coverage is incomplete";
+            try {
+                std::rethrow_exception(error);
+            } catch (const std::exception& exception) {
+                message += ": ";
+                message += exception.what();
+            } catch (...) {
+                message += ": unknown error";
+            }
+            std::cerr << "[vtr] " << message << '\n';
+            telemetryModel.log(reg::telemetry::Severity::Error, std::move(message));
+        };
+        if (startupMetadataError) {
+            try { reportMetadataFailure(startupMetadataError); } catch (...) {}
+        }
 
         // This service is opt-in and never reads the Vulkan/decoder/CV
         // hot path. Its own sampler copies only previously published Reg
@@ -408,7 +431,6 @@ int runApplication(
         std::atomic_bool shutdownRequested{false};
         std::atomic_bool decoderFinished{false};
         std::atomic_bool decoderConnected{false};
-        std::atomic_bool metadataFailed{false};
 
         std::atomic_uint64_t decoderSessionGeneration{0};
         std::atomic_uint64_t decoderReconnects{0};
@@ -420,7 +442,6 @@ int runApplication(
 
         std::mutex errorMutex;
         std::string lastDecoderError;
-        std::exception_ptr metadataError;
 
         std::mutex identityMutex;
         std::optional<reg::media::FrameKey> lastIdentity;
@@ -566,7 +587,7 @@ int runApplication(
                                         frame->gt(), frame->decodedAt());
                                     rawMailbox.publish(frame);
 
-                                    if (options.overlayEnabled) {
+                                    if (options.overlayEnabled && metadataHealth.active()) {
                                         const auto pushResult =
                                             overlayFrames.push(frame);
 
@@ -584,6 +605,8 @@ int runApplication(
                                                 1,
                                                 std::memory_order_relaxed);
                                         }
+                                        // Cover an in-flight push concurrent with failure cleanup.
+                                        if (metadataHealth.failed()) overlayFrames.clear();
                                     }
 
                                     const auto count =
@@ -794,9 +817,10 @@ int runApplication(
 
         std::jthread metadataThread;
         if (vtrInput) {
-            metadataThread = std::jthread([&](std::stop_token stop) {
-                try {
-                    if(vtrInput){
+            // Thread construction can also fail; it is optional just like recv.
+            metadataHealth.run([&]{
+                metadataThread = std::jthread([&](std::stop_token stop) {
+                    metadataHealth.run([&]{
                         reg::metadata::PacketSequenceTracker sequences;
                         while(!stop.stop_requested()&&!shutdownRequested.load(std::memory_order_acquire)){
                             reg::vtr::FramePtr accepted;
@@ -819,39 +843,9 @@ int runApplication(
                             telemetryModel.observeVtrForGt(*accepted,*vtrCatalog);
                             if(blackboxRecorder)blackboxRecorder->submitVtr(accepted);
                         }
-                    }
-                } catch (...) {
-                    const std::exception_ptr error =
-                        std::current_exception();
-
-                    {
-                        std::scoped_lock lock(errorMutex);
-                        metadataError = error;
-                    }
-
-                    std::string message =
-                        "Metadata receiver failed";
-
-                    try {
-                        if (error) {
-                            std::rethrow_exception(error);
-                        }
-                    } catch (const std::exception& exception) {
-                        message += ": ";
-                        message += exception.what();
-                    } catch (...) {
-                        message += ": unknown error";
-                    }
-
-                    telemetryModel.log(
-                        reg::telemetry::Severity::Error,
-                        std::move(message));
-
-                    metadataFailed.store(
-                        true,
-                        std::memory_order_release);
-                }
-            });
+                    }, reportMetadataFailure);
+                });
+            }, reportMetadataFailure);
         }
 
         const auto stopAndJoin = [&] {
@@ -897,6 +891,7 @@ int runApplication(
         bool gtBenchmarkLossObserved{false};
         bool videoSignalStateInitialized{false};
         bool previousVideoSignalPresent{false};
+        bool metadataFailureHandled{false};
         bool cvSignalStateInitialized{false};
         bool previousCvSignalPresent{false};
         auto nextTelemetryRenderAt =
@@ -965,9 +960,17 @@ int runApplication(
                     }
                 }
 
-                if (metadataFailed.load(
-                        std::memory_order_acquire)) {
-                    break;
+                // A failed optional receiver must not trigger global shutdown.
+                // Keep its object alive until all consumers exit; its store is
+                // referenced by the synchronizer and decoder cleanup.
+                if (metadataHealth.failed() && !metadataFailureHandled) {
+                    metadataFailureHandled = true;
+                    clearMetadata();
+                    overlayFrames.clear();
+                    exactSyncDiagnostics.clearPending();
+                    pendingOverlayFrame.reset();
+                    telemetryModel.clearTargets();
+                    nextNoSignalRenderAt = std::chrono::steady_clock::now();
                 }
 
                 const auto loopNow =
@@ -1129,7 +1132,7 @@ int runApplication(
                     frameAgeMs <= static_cast<std::uint64_t>(
                         kVideoSignalStaleAfter.count());
                 const bool cvSignalPresent = reg::telemetry::cvSignalPresent(
-                    vtrInput != nullptr,lastMetadataNs,cvPacketAgeMs,
+                    metadataHealth.active(),lastMetadataNs,cvPacketAgeMs,
                     static_cast<std::uint64_t>(kCvSignalStaleAfter.count()));
 
                 if (!videoSignalStateInitialized ||
@@ -1157,7 +1160,7 @@ int runApplication(
                     }
                 }
 
-                if (vtrInput &&
+                if (cvEnabled &&
                     (!cvSignalStateInitialized ||
                      cvSignalPresent != previousCvSignalPresent)) {
                     cvSignalStateInitialized = true;
@@ -1176,9 +1179,11 @@ int runApplication(
                             pendingOverlayFrame.reset();
                             telemetryModel.clearTargets();
                         }
-                        telemetryModel.log(
-                            reg::telemetry::Severity::Warning,
-                            "NO SIGNAL: CV metadata is not arriving");
+                        if (!metadataHealth.failed()) {
+                            telemetryModel.log(
+                                reg::telemetry::Severity::Warning,
+                                "NO SIGNAL: CV metadata is not arriving");
+                        }
                     }
                 }
 
@@ -1426,7 +1431,7 @@ int runApplication(
                         overlayWindow->available() &&
                         overlayRenderer &&
                         overlaySceneRenderer) {
-                        if (!cvSignalPresent) {
+                        if (!cvSignalPresent || metadataHealth.failed()) {
                             if (loopNow >= nextNoSignalRenderAt) {
                                 try {
                                     overlaySceneRenderer->prepareNoSignal(
@@ -1505,7 +1510,7 @@ int runApplication(
                                 }
                             }
 
-                            if (pendingOverlayFrame) {
+                            if (pendingOverlayFrame && !metadataHealth.failed()) {
                                 const auto& synchronized =
                                     *pendingOverlayFrame;
 
@@ -1599,6 +1604,7 @@ int runApplication(
                     diagnosticRuntime &&
                     telemetryNow >= nextDiagnosticCountersAt;
                 if (renderTelemetryNow || sampleApiNow) {
+                    const bool receiverFailed=metadataHealth.failed();
                     const auto receiverStats=readReceiverStats();
                     const auto vtrStats=vtrInput?vtrInput->stats():reg::vtr::ReceiverStats{};
 
@@ -1651,7 +1657,8 @@ int runApplication(
                                     std::memory_order_relaxed),
                             .videoSignalPresent = signalPresent,
                             .videoFrameAgeMs = frameAgeMs,
-                            .cvSignalPresent = cvSignalPresent,
+                            .cvSignalPresent = cvSignalPresent && !receiverFailed,
+                            .cvReceiverFailed = receiverFailed,
                             .cvPacketAgeMs = cvPacketAgeMs,
                             .decoderSessions =
                                 decoderSessionGeneration.load(
@@ -1762,7 +1769,7 @@ int runApplication(
                                 vtrInput?vtrInput->store().size():0,
                             .recorderQueueDepth =
                                 recorderStats.queueDepth,
-                            .vtrActive = static_cast<bool>(vtrInput),
+                            .vtrActive = cvEnabled,
                             .vtrCatalogHash = vtrCatalog?vtrCatalog->hash:0,
                             .vtrExpired = vtrStats.expired,
                             .vtrReassemblyEvictions = vtrStats.evicted,
@@ -1816,11 +1823,9 @@ int runApplication(
 
         stopAndJoin();
 
-        {
-            std::scoped_lock lock(errorMutex);
-            if (metadataError) {
-                std::rethrow_exception(metadataError);
-            }
+        if (metadataHealth.failed()) {
+            std::cerr << "[vtr] CV receive failed during this session; "
+                         "CV recording completeness is not established\n";
         }
 
         std::cout

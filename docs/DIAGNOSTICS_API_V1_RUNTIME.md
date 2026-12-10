@@ -46,3 +46,9 @@ The `Diagnostics headless` workflow also compiles and executes these tests with 
 ## Intentional scope boundaries
 
 Diagnostic API v1 remains **read-only and Reg-local**. This release does not introduce telemetry emitters on Jetson, MediaMTX or UNIGINE; MCP tools; rate-dependent adaptive playout; packet captures; cross-host latency subtraction; physical Vulkan present feedback; external web exposure; or a no-graphics daemon executable.
+
+### Native VTR receiver failure (REG-004)
+The existing `cv` section has additive boolean status `cvReceiverFailed`
+(process-session latch; null if VTR not configured). A receiver exception does
+not stop independent RGB/recording. See the metric catalog and agent guide for
+interpretation, including the distinction from ordinary no-signal.
