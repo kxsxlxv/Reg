@@ -1,10 +1,6 @@
-# VTR v1 transport — candidate replacement for CVM1
+# VTR v1 transport — native live CV wire format
 
-Status: Reg-side codec and bounded receiver core; test-only UDP loopback.
-VTR is the sole intended production CV data protocol. CVM1 remains the
-working baseline until the live viewer, analytics, journal/replay and Jetson
-sender are qualified; no permanent dual mode or CVM1 translation is planned.
-KGT1 and source FrameKey identity are unchanged.
+**Status:** The native VTR path is integrated into live Reg, including exact-frame playout and native journal/replay. CVM1 is legacy only. This document describes the format and retains earlier codec/design detail; implementation-status claims in historical sections are not current. Operational deployment: [VTR configuration workflow](VTR_CONFIG_WORKFLOW.md). Current implementation: [VtrWire.cpp](../src/vtr/VtrWire.cpp), [VtrReceiver.cpp](../src/vtr/VtrReceiver.cpp), [VtrUdpInput.hpp](../src/vtr/VtrUdpInput.hpp), and [wire tests](../tests/vtr_wire_tests.cpp). KGT1 and source FrameKey identity are unchanged.
 
 ## Logical frame (little endian)
 
@@ -26,9 +22,7 @@ u16 reserved=0, f32 confidence [0,1]. Scope is explicit, not ID bit encoding.
 An observation is attached to one BBOX item. Benchmark bbox_iou requires
 observation metadata and an in-frame rectangle; diagnostic BBOX need not
 have an observation. Hidden outputs still participate in analytics.
-No CVM1 bits or algorithm names in this contract. The current Reg analytics
-adapter is not yet migrated; semantic mapping to its chart categories
-must be tested before cutover.
+No CVM1 bits or algorithm names in this contract. Reg analytics use catalogue-defined benchmark/semantic inputs; consult the live implementation and tests for mapping and chart behaviour.
 
 Geometry tags:
 1 BBOX: four f32 (min x,y,max x,y), u16 label byte count and bytes.
@@ -70,7 +64,7 @@ FullHD raw U8 masks are expensive on UDP; RLE helps only spatially coherent
 masks. Before production, measure LAN bandwidth, loss, reassembly latency and
 CPU cost on Jetson; consider independent optional raster delivery or stronger
 compression without changing FrameKey semantics. Do not equate loss with
-empty detections. No head-of-line retransmission in this candidate transport.
+empty detections. No head-of-line retransmission in this transport.
 
 ## Migration gates
 
@@ -91,9 +85,7 @@ keyed by exact FrameKey; newer wrapping sequences replace same-key snapshots.
 A newer replacement is newest in insertion order. Defaults are 128 frames
 and 64 MiB estimated owned capacities (excluding external retained snapshots
 and allocator overhead). No CVM1 conversion. Oversized UDP datagrams are
-received into a full UDP-sized buffer and rejected by the parser. The input
-is not yet wired to the live Reg application or recorder; one receiver thread
-owns the poll and stats, consumers can query the store concurrently. Tests
+received into a full UDP-sized buffer and rejected by the parser. In the live application one receiver thread owns the poll and stats; consumers can query the store concurrently. Native journal/replay is integrated. Tests
 send real UDP packets through this class, including sequence wrap, hidden
 benchmark observations, empty frames, wrong keys and store limits.
 

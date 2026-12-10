@@ -1,5 +1,7 @@
 # CVM1 v1 target flags — Reg compatibility contract
 
+> **Status:** Legacy CVM1 semantics for compatibility/history only. Native VTR uses the shared catalogue and observation fields: [VTR workflow](VTR_CONFIG_WORKFLOW.md).
+
 The CVM1 v1 **binary layout is unchanged** (16-bit TargetMetadata.flags).
 
 | Bit | Semantic dimension | Meaning |

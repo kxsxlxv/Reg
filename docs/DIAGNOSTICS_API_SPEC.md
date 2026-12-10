@@ -1,8 +1,8 @@
 # Reg Diagnostics API — Product Requirements, Data Contract and Metric Catalog
 
-**Status:** DESIGN / PROPOSED — no API server is implemented by this document.
+**Status:** Mixed design roadmap and implemented v1 metric catalog. Reg-local read-only HTTP v1 is implemented; the [runtime reference](DIAGNOSTICS_API_V1_RUNTIME.md), live capabilities and OpenAPI define available endpoints. Older sections are proposals, not deployment instructions. Live CV now uses native VTR; historical CVM1 references describe the previous protocol unless explicitly tied to compatibility.
 **Version:** design revision 0.2, target HTTP contract v1.
-**Source baseline:** kxsxlxv/Reg, feat/netimgui-russian-detr @ 82641a1760361dbc5d46f441eb03ee1ddd34452a (verified 2026-10-09).
+**Original design baseline:** kxsxlxv/Reg, feat/netimgui-russian-detr @ 82641a1760361dbc5d46f441eb03ee1ddd34452a (verified 2026-10-09).
 **Owner:** Reg runtime / observability. Companion agent guide: docs/DIAGNOSTICS_AGENT_README.md. Repository agent rules: AGENTS.md.
 **Supersedes:** earlier exploratory Reg Diagnostics & Agent Interface PRD, while preserving its read-only, three-host architecture.
 

@@ -1,5 +1,7 @@
 # GUI launcher (first milestone)
 
+> **Status:** Chronological implementation notes. The final **VTR-only live cutover** section supersedes earlier CVM1 and qualification-profile instructions. For current launch commands start with [RUNBOOK.md](RUNBOOK.md).
+
 The launcher is a separate SDL3 / Dear ImGui process. It does not initialize
 Vulkan Video, decode streams or take ownership of the video pipeline. The
 visible UI uses the neutral title **Панель управления** and a **Запустить**

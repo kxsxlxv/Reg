@@ -4,10 +4,10 @@ Repository: kxsxlxv/Reg. This file provides **engineering rules**, not runtime t
 
 ## Before changing code
 
-1. Read docs/MVP_ARCHITECTURE.md and the relevant component documentation.
-2. For diagnostics work, read docs/DIAGNOSTICS_API_SPEC.md and docs/DIAGNOSTICS_AGENT_README.md.
+1. Read [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), then the relevant component and tests. Do not scan the whole codebase by default.
+2. For diagnostics work, read [runtime v1](docs/DIAGNOSTICS_API_V1_RUNTIME.md), [metric catalog](docs/DIAGNOSTICS_API_SPEC.md) and [agent playbooks](docs/DIAGNOSTICS_AGENT_README.md).
 3. Preserve the hard invariants: NVIDIA/Vulkan decoding only; no CPU video roundtrip in the live path; Raw newest-frame-wins; Exact CV overlays only on the same (stream_epoch, frame_id); recording must not block decoding.
-4. The Diagnostics API is **PROPOSED**, not implemented, until executable endpoints and passing contract tests exist. Never claim a proposed endpoint is available.
+4. Reg's opt-in read-only loopback HTTP API v1 is implemented and contract-tested. Check capabilities and the deployed revision; additional proposed endpoints, cross-host exporters and MCP are not necessarily available.
 
 ## Observability is a feature-completion requirement
 
@@ -25,7 +25,7 @@ A metric is not complete merely because it is shown in ImGui. If it helps diagno
 
 ## Metric/clock rules
 
-- Always distinguish measured data from derived data, unavailable data and hypotheses. Unknown is not zero. A successful send() of CVM1 is NOT proof of receipt.
+- Always distinguish measured data from derived data, unavailable data and hypotheses. Unknown is not zero. A successful UDP send() of VTR is NOT proof of receipt.
 - Do not treat frame_id as globally unique; use (stream_epoch, frame_id) and process/session identity where appropriate.
 - Never subtract timestamps from different machines' monotonic clocks. Cross-host UTC correlation needs measured clock uncertainty; exact matching uses FrameKey.
 - Counters require a defined reset scope and must be compared only within that scope; uint64 identity/counter fields use decimal strings in JSON.
@@ -42,7 +42,7 @@ A metric is not complete merely because it is shown in ImGui. If it helps diagno
 
 ## Project discovery
 
-The repository default branch (master) is not the authoritative runtime implementation at the time this guidance was written. Confirm the active development/integration branch before editing. This documentation change targets feat/netimgui-russian-detr and does not modify executable behavior.
+Confirm the active branch and HEAD before editing. The current integration documentation describes `fix/pre-release-hardening`; do not assume master or a deployed build has the same implementation. The trusted self-hosted Windows CI branch is `test/self-hosted-reg-ci`; never advance it for untrusted work or without an authorized build/test. See [docs/README.md](docs/README.md) for current vs historical docs. Update the relevant guide with runtime contract changes, and distinguish implemented features, offline test evidence and live acceptance.
 
 
 ## Foundational testbed intelligence policy

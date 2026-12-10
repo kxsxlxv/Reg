@@ -1,5 +1,7 @@
 # Build and Probe Notes
 
+> Current launch workflow and test boundaries: [RUNBOOK.md](RUNBOOK.md). The Phase A notes below concern the original video-only baseline, not the complete live application.
+
 ## Required host components
 
 - CMake >= 3.28
@@ -58,14 +60,15 @@ Use `-DREG_FETCH_SDL3=OFF` if SDL3 is supplied by the package manager/toolchain.
 
 CMake compiles `shaders/video.vert` and `shaders/video.frag` to SPIR-V using `glslc`.
 
-## Run the Phase A probe
+## Legacy Phase A video-only baseline
 
 ```bash
 ./build/reg_probe \
   --url rtsp://HOST/path \
   --max-delay-us 0 \
   --reorder-queue-size 0 \
-  --extra-hw-frames 32
+  --extra-hw-frames 32 \
+  --disable-overlay --disable-recorder --disable-telemetry --disable-netimgui
 ```
 
 The probe performs the complete Phase A path: RTSP demux, H.264 Vulkan decode, direct YCbCr sampling from the decoded `VkImage`, and presentation to the swapchain.
@@ -102,7 +105,7 @@ Otherwise, Reg requests a second queue from any queue family shared with rendere
 
 ## Validation gate
 
-Follow [PHASE_A_SMOKE_TEST.md](PHASE_A_SMOKE_TEST.md) before starting the frame-accurate Overlay implementation.
+Use [PHASE_A_SMOKE_TEST.md](PHASE_A_SMOKE_TEST.md) as the video-baseline matrix. The exact Overlay is already implemented; use [RUNBOOK.md](RUNBOOK.md) and the current source for full acceptance.
 
 
 ## Windows local bootstrap (MSYS2 UCRT64)

@@ -1,5 +1,7 @@
 # Reg: Offline Implementation Plan for Diagnostics and Testbed Intelligence
 
+> **Status:** Historical implementation roadmap. Reg-local HTTP v1 now exists; see [runtime](DIAGNOSTICS_API_V1_RUNTIME.md) and [runbook](RUNBOOK.md).
+
 **Status:** prioritized implementation plan; **not executed**.
 **Scope:** work possible without live UNIGINE, MediaMTX RTSP, Jetson or CV inference. Based on feat/netimgui-russian-detr @ 82641a176 and docs/diagnostics-contract-and-agent-guide as of 2026-10-12.
 **Goal:** deliver a tested diagnostic/statistical core and agent-readable read-only interface, so later three-host integration requires adapters and physical validation, not architectural redesign.

@@ -1,5 +1,7 @@
 # Reg MVP Architecture
 
+> **Status:** Historical MVP design, retained for provenance. For integrated live architecture, native VTR, recording/replay and diagnostics, read [ARCHITECTURE.md](ARCHITECTURE.md). Phase assumptions below are not current implementation status.
+
 ## Scope
 
 Reg is a cross-platform NVIDIA-only H.264 RTSP viewer/recorder for Ubuntu 26.04 (Wayland/X11) and Windows 10/11.

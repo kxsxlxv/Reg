@@ -1,5 +1,7 @@
 # Phase A Hardware Smoke Test
 
+> **Status:** Historical video-only acceptance recipe, not full-system acceptance. For current launch flags and test boundaries see [RUNBOOK.md](RUNBOOK.md).
+
 Phase A is accepted only after the direct hardware path has been exercised on a real NVIDIA system. Source review alone is not sufficient because the critical path depends on the NVIDIA Vulkan Video driver, FFmpeg Vulkan H.264 decode, and WSI.
 
 ## Preconditions

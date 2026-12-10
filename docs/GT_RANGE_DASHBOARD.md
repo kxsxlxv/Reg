@@ -1,5 +1,7 @@
 # GT distance + CV detection timeline (Overview)
 
+> **Status:** Earlier GT dashboard design/implementation notes with CVM1-era terminology. Live CV uses VTR; see [architecture](ARCHITECTURE.md) and [agent map](AGENT_GUIDE.md) for current entry points.
+
 ## Purpose
 
 REG renders a view-only live timeline of GT distances from MainPlayer to each

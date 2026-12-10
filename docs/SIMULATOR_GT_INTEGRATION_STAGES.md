@@ -1,5 +1,7 @@
 # Simulator GT ingest integration — stages and acceptance
 
+> **Status:** Historical staged integration plan, not a current completion register. See [architecture](ARCHITECTURE.md) and source/test evidence.
+
 **Status:** experimental sky/depth GPU display feature branch on top of draft PR #53; not a production release. Based on `ba147d67`. Source of truth is the user-supplied 2026-11-16 simulator handoff package (`PROTOCOL.md`, actual binary fixtures, reference decoders). The implementation does **not** change the simulator protocol or CVM1.
 
 ## Stage 1: compressed-AU and packet-PTS association (implemented, CI pending)

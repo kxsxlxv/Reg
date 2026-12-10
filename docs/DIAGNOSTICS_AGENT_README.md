@@ -1,19 +1,19 @@
 # Reg Diagnostics API — README for Codex and Future AI Agents
 
 **Audience:** Codex, other MCP-compatible agents, CI engineers and operators.
-**Status:** PROPOSED ONLY. The API, MCP adapter and endpoints described here are NOT implemented by this documentation change. Do not claim a live endpoint exists without runtime confirmation.
-**Repository:** kxsxlxv/Reg; source reference feat/netimgui-russian-detr at 82641a176 (2026-10-09). Read root AGENTS.md and docs/DIAGNOSTICS_API_SPEC.md before changing implementation.
+**Status:** Reg-local opt-in HTTP v1 is implemented; cross-host collectors, MCP and additional endpoints remain prospective. Use [runtime v1](DIAGNOSTICS_API_V1_RUNTIME.md) and actual capabilities for supported operations.
+**Repository:** kxsxlxv/Reg; integration baseline 17765e01c20be (2026-12-10). Read [AGENTS.md](../AGENTS.md), [agent orientation](AGENT_GUIDE.md) and the metric catalog before changing implementation.
 
 ## 1. Purpose
 
-The Reg lab consists of Ubuntu (UNIGINE 2.22 SIM, MediaMTX), Jetson Orin Nano (CV, CVM1 UDP sender) and Windows (Reg, Vulkan RTSP decoder, Raw, exact CV Overlay, recorder). An agent working on one host should be able to query the others, identify faults and verify recovery without screenshots or hand-copied logs. Diagnostics is **read only**. It is NOT an SSH shell or remote process-control feature.
+The Reg lab consists of Ubuntu (UNIGINE 2.22 SIM, MediaMTX), Jetson Orin Nano (CV, VTR UDP sender) and Windows (Reg, Vulkan RTSP decoder, Raw, exact CV Overlay, recorder). An agent working on one host should be able to query the others, identify faults and verify recovery without screenshots or hand-copied logs. Diagnostics is **read only**. It is NOT an SSH shell or remote process-control feature.
 
-Typical agent questions: Is RTSP receiving and decoding? Does Raw still present new frames? Is CVM1 arriving for the correct FrameKey? Is metadata late or missing? Is MediaMTX publishing? Did the system actually recover after a restart? Is a new build measurably worse? What evidence makes a claim reproducible?
+Typical agent questions: Is RTSP receiving and decoding? Does Raw still present new frames? Is VTR arriving for the correct FrameKey? Is metadata late or missing? Is MediaMTX publishing? Did the system actually recover after a restart? Is a new build measurably worse? What evidence makes a claim reproducible?
 
 ## 2. Current inventory and availability
 
-**Already present in Reg source, not network-accessible yet:**
-- TelemetryModel: reconnects, decoded/presented counters, CVM1 reception/store counters, recorder counters, 250 ms samples, five-minute memory history and event log.
+**Already present in Reg source (bounded metrics exposed by the opt-in local API):**
+- TelemetryModel: reconnects, decoded/presented counters, VTR reception/store counters, recorder counters, 250 ms samples, five-minute memory history and event log.
 - ExactSyncDiagnostics: (stream_epoch, frame_id) tracking, missing/late/after-drop counters, and matched-pair local wait P50/P95/P99 over at most 256 successful matches.
 - FrameTimingLogger: asynchronous packet/decode/presentation CSV trace.
 - Launcher: child stdout/stderr, session manifest, effective configuration, process status; Launcher and reg_probe are separate processes.
@@ -25,9 +25,9 @@ Typical agent questions: Is RTSP receiving and decoding? Does Raw still present 
 - GET http://127.0.0.1:9998/metrics (separately enabled)
 Never assume these addresses are active. The MediaMTX Control API also contains MUTATING operations: use an allowlisted GET-only adapter, not a general API proxy.
 
-**Still to implement:** Reg HTTP/IPC adapter, Jetson CV exporter, Ubuntu lab aggregator, MCP tools, event schema, precise frame traces, unified cross-host evidence. Absence of these components is an implementation gap, not a healthy zero.
+**Still to implement or qualify:** Jetson CV exporter, Ubuntu lab aggregator, MCP tools, event queries, precise frame traces, unified cross-host evidence. Absence of these components is an implementation gap, not a healthy zero.
 
-## 3. Recommended agent topology
+## 3. Proposed cross-host agent topology (not deployed by Reg)
 
 ~~~text
  Codex on Ubuntu
@@ -43,37 +43,28 @@ Never assume these addresses are active. The MediaMTX Control API also contains 
 
 No model needs to run on Windows or Jetson. Collectors and MCP remain independent: a human, curl, dashboard or test script can use the same API without an AI agent. Reg itself should NOT implement MCP.
 
-Network defaults: loopback listener, optional bearer read-only credentials and an authorized SSH tunnel/private VPN. Do not publicly expose diagnostics or MediaMTX Control API. Windows SSH Server and Jetson diagnostics must be provisioned explicitly; they are not assumed to exist.
+Current Reg listener: loopback only, no bearer authentication. Any future cross-host transport requires its own access controls and explicit authorization. Do not publicly expose diagnostics or MediaMTX Control API. Windows SSH Server and Jetson diagnostics must be provisioned explicitly; they are not assumed to exist.
 
-## 4. First connection (FUTURE examples, not working today)
+## 4. First connection (implemented Reg-local API)
 
-Proposed Reg HTTP base URL: http://127.0.0.1:8765 (configurable). After an authorized endpoint has been installed and a tunnel/proxy configured, the commands might look like this:
+Enable the service on the Reg host: `reg_probe --url rtsp://HOST:8555/reg --enable-diagnostic-api` (use the actual RTSP endpoint). The default port is 8765. Local commands:
 
 ~~~bash
 export REG_DIAG_URL='http://127.0.0.1:8765'
-# Load REG_DIAG_TOKEN from a protected credential store, never commit it.
-test -n "$REG_DIAG_TOKEN" || echo 'Token not set'
-
-curl --fail --silent --show-error --max-time 2 \
-  -H "Authorization: Bearer $REG_DIAG_TOKEN" \
-  "$REG_DIAG_URL/v1/capabilities"
-
-curl --fail --silent --show-error --max-time 2 \
-  -H "Authorization: Bearer $REG_DIAG_TOKEN" \
-  "$REG_DIAG_URL/v1/status"
-
-curl --fail --silent --show-error --max-time 2 \
-  -H "Authorization: Bearer $REG_DIAG_TOKEN" \
-  "$REG_DIAG_URL/v1/snapshot?sections=rtsp,video,cv,exact_sync,recorder,ui"
+curl --fail --silent --show-error --max-time 2 "$REG_DIAG_URL/healthz"
+curl --fail --silent --show-error --max-time 2 "$REG_DIAG_URL/v1/capabilities"
+curl --fail --silent --show-error --max-time 2 "$REG_DIAG_URL/v1/status"
+curl --fail --silent --show-error --max-time 2 "$REG_DIAG_URL/v1/snapshot?sections=rtsp,video,cv,exact_sync,recorder,ui"
+curl --fail --silent --show-error --max-time 2 "$REG_DIAG_URL/openapi.json"
 ~~~
 
-Read /v1/capabilities first: not every planned metric or endpoint must be available in the first implementation. A 200 OK from /healthz means the diagnostic process answers; it does NOT mean RTSP/video/CV are healthy. A 401/403 is auth, timeout is transport, stale freshness is an application data-quality state.
+The listener is IPv4 loopback-only, has no authentication and accepts no mutations. Do not expose it directly on LAN. Check capabilities before assuming any planned metric/route exists. /healthz is listener liveness only; 503 before the first timed sample is expected. Timeout is transport, stale freshness is data quality. The real runtime contract is [here](DIAGNOSTICS_API_V1_RUNTIME.md).
 
 Planned (not registered yet) MCP tools: lab.discover; lab.get_health; lab.get_reg_snapshot; lab.get_exact_sync; lab.get_jetson_pipeline; lab.get_mediamtx; lab.get_events; lab.get_log_excerpt; lab.get_frame_trace; lab.export_evidence. An agent must use a tool only after a real connected MCP server advertises it.
 
 ## 5. Every investigation begins with preflight
 
-1. Confirm the relevant host/API is reachable and authenticated; identify host_id, build SHA, process_session_id, boot_id, schema_version and UTC clock quality.
+1. Confirm the relevant host/API is reachable and authorized. Record build, process/session and schema identities and clock quality where available; do not assume every planned field is present.
 2. Check **freshness and availability for each section**, not simply that the HTTP server is running.
 3. Verify source stream_epoch AND frame_id, CV accepted key, source/media sessions and configured overlay delay.
 4. Record the actual Reg/Jetson/UNIGINE/MediaMTX versions, GPU/driver, role, RTSP transport, test profile, source resolution/rate and time.
@@ -88,7 +79,7 @@ Planned (not registered yet) MCP tools: lab.discover; lab.get_health; lab.get_re
 | NO SIGNAL in Raw | MediaMTX failed | Compare publisher, session, packets, FFmpeg and decode |
 | MediaMTX reports RTP packets lost | Exactly the same number of video frames lost | Compare stage-specific RTP, decode gaps and FrameKey |
 | Jetson UDP send succeeded | Reg received the packet | Compare Jetson send and Windows receive/accepted snapshots |
-| CV has zero targets | CV stream is missing | Compare valid-zero-target vs no CVM1 for a FrameKey |
+| CV has zero targets | CV stream is missing | Compare valid-zero-target vs no VTR for a FrameKey |
 | Exact Sync P95 looks low | CV always responds within that time | Matched-only sample count, late/drop/censored population |
 | 0 FPS | Component failed | Is rate measured, sampling window complete, section fresh? |
 | Counter decreased | System improved | Check process/decoder/session/epoch counter reset |
@@ -97,7 +88,7 @@ Planned (not registered yet) MCP tools: lab.discover; lab.get_health; lab.get_re
 | Vulkan present counter increased | Photon reached display | Physical scanout requires separate measurement |
 | JSON null | Metric equals zero | Inspect availability and reason |
 
-All uint64 IDs and counters are decimal strings in the proposed JSON contract to prevent JS precision loss. Counters only compare inside a matching reset scope. Host clocks use UTC for approximate ordering, with uncertainty if known; Exact Sync uses Reg-local durations and full FrameKey equality.
+All uint64 IDs and counters are decimal strings in the v1 JSON contract to prevent JS precision loss. Counters only compare inside a matching reset scope. Host clocks use UTC for approximate ordering, with uncertainty if known; Exact Sync uses Reg-local durations and full FrameKey equality.
 
 ## 6. Test playbooks
 
@@ -110,14 +101,14 @@ All uint64 IDs and counters are decimal strings in the proposed JSON contract to
 - Validate increasing decode and present counters for the predeclared healthy interval after recovery. Keep video and remote NetImgui UI health distinct. If source encoder kept running across MediaMTX restart, an epoch change is NOT necessarily expected.
 - Record outage start/end, reconnection timeline, error chain and packet/FrameKey observations. Return PASS/FAIL/INCONCLUSIVE; never treat a missing diagnostic response as recovery.
 
-**Triage tree:** no publisher -> UNIGINE/source; publisher active but Reg RTSP cannot connect -> network/RTSP; sessions but no packets -> MediaMTX/transport; packets but no valid decoded frames -> demux/decoder; decoded but Raw not presented -> Vulkan/display; Raw good but CV missing -> Jetson/CVM1/Exact Sync.
+**Triage tree:** no publisher -> UNIGINE/source; publisher active but Reg RTSP cannot connect -> network/RTSP; sessions but no packets -> MediaMTX/transport; packets but no valid decoded frames -> demux/decoder; decoded but Raw not presented -> Vulkan/display; Raw good but CV missing -> Jetson/VTR/Exact Sync.
 
 ### B. Evaluate manual CV Overlay delay
 
 - Confirm Raw decoded/presented frames and valid source FrameKey are advancing.
 - Check CV signal and accepted key progression, invalid/duplicate/gap/out-of-order counters, metadata-store evictions and zero-target-valid frames.
 - Examine exact_sync.matched_pairs, due_without_metadata, after-drop, after-deadline and overlay buffer evictions. Record configured delay and all counter reset domains.
-- Inspect Jetson inference time, queue depth, GPU throttling and CVM1 sender events **only if instrumented**.
+- Inspect Jetson inference time, queue depth, GPU throttling and VTR sender events **only if instrumented**.
 - Compare predeclared manual delay settings under similar source loads. Report frame coverage, late/missing share, additional playout delay and sample representativeness. Existing P95 is computed from matched pairs only; it is NOT an unbiased full-delay distribution.
 - Do not enable or claim Adaptive Delay Auto. Observe mode must first account for never-arriving and right-censored frames and pass Jetson hardware testing.
 
@@ -153,7 +144,7 @@ If no extra instrumentation is warranted, justify N/A. A warning that exists onl
 
 Diagnostics is GET-only and read-only. The MCP adapter is an observer. It must NOT provide arbitrary commands or proxy MediaMTX configuration/kick endpoints. Process restarts are allowed only in a **separate** audited, operator-approved Ubuntu-local test runner with fixed service/action allowlists, timeout, retry ceiling, emergency stop and action report. No automatic remote process killing or privilege escalation on Jetson/Windows.
 
-## 10. Milestones
+## 10. Historical milestones (original implementation roadmap)
 
 M0: existing MediaMTX API + Reg logs/CSV and Jetson sampler, one cross-host report. M1: Reg /v1/capabilities, /v1/status and /v1/snapshot with validity and security. M2: event/series and Jetson CV exporter. M3: MCP adapter and evidence bundles. M4: controlled Ubuntu-only test runner and physical three-host acceptance. M5: Adaptive Delay Observe with full frame-lifecycle sampling; Auto only if proven safe and beneficial.
 
@@ -201,7 +192,7 @@ Detailed schema and bounded parser behavior: [CAMERA_IMU_KGT1_AND_FPS_DIAGNOSTIC
 
 Draft PR #53 adds per-field parsing of KSM1/KDM1 (and existing KGT1/RGF1) from compressed H264 access units before the hardware decoder, using bounded PTS association. A field can be `missing`, `not_ready`, `invalid`, `encoded` or `ready`; **encoded is not decoded/displayed**. Errors of one field never assert errors of other fields or RGB.
 
-On a Reg development build with `--enable-diagnostic-api`, consult `/v1/snapshot?sections=video` for `gt.sky_*`, `gt.depth_*`, `gt.malformed_au_total`, `gt.conflicting_sei_total` and `gt.map_worker_*` metrics. Distinguish the ingress denominator (all decoded frames), encoded-map population, completed worker jobs, visible Raw presentation and independently recorded benchmark AUs. The GPU-upload/display portion of sky/depth is not implemented in Stage 1/2 and cannot be inferred from `gt.map_worker_*_ready_total`. Use completeness of actual producer manifest to compute cross-host coverage; absence of an optional GT field is not packet loss.
+On a Reg development build with `--enable-diagnostic-api`, consult `/v1/snapshot?sections=video` for `gt.sky_*`, `gt.depth_*`, `gt.malformed_au_total`, `gt.conflicting_sei_total` and `gt.map_worker_*` metrics. Distinguish the ingress denominator (all decoded frames), encoded-map population, completed worker jobs, visible Raw presentation and independently recorded benchmark AUs. GPU upload/display cannot be inferred from `gt.map_worker_*_ready_total`. Use completeness of actual producer manifest to compute cross-host coverage; absence of an optional GT field is not packet loss.
 
 For low FPS, compare Reg's own PACKET/DECODE/PRESENT trace, map worker backlog and decode costs with the RGB-only baseline on identical replay. Do **not** subtract simulator/Reg monotonic clocks, diagnose based on GUI-only counters, or infer 60 FPS from simulator-side TCP capture. External producer results (3174/3174 complete initialized bundles, 59.77 FPS) are separate from the Windows Reg observation population. Operator authorization and resource caps remain necessary for any benchmark/recorder mode.
 

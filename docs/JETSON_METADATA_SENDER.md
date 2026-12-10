@@ -1,5 +1,7 @@
 # Jetson CV metadata sender
 
+> **Status:** Historical CVM1 sender instructions, not current live deployment. Use [VTR workflow](VTR_CONFIG_WORKFLOW.md) for Reg/kernel-vision.
+
 This component is the intended Jetson Orin-side transport for Reg CV metadata.
 
 It sends the same binary `CVM1` packets documented in

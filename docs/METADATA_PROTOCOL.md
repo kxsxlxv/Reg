@@ -1,5 +1,7 @@
 # CV Metadata UDP Protocol v1
 
+> **Status:** Legacy CVM1 format reference only. Current live Reg accepts native VTR; see [VTR workflow](VTR_CONFIG_WORKFLOW.md) and [VTR wire](vtr-wire-v1.md).
+
 This document defines the wire format exchanged from the Jetson CV process to Reg.
 
 The protocol is independent of C/C++ structure layout. Implementations must serialize each field explicitly.
