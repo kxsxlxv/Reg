@@ -385,3 +385,13 @@ progress counters rather than by a successful wait alone.
 1,000 repeated threaded ACKs and 100 stop/wait overlaps, including early
 stop; the real CLI test passed with UBSan, warnings-as-errors and boundary
 values near INT_MAX. Windows and live-stream acceptance not established.
+
+### CI fixture safety follow-up (REG-034 / REG-035)
+
+Although CVM1 compatibility remains excluded from acceptance, the full
+self-hosted CTest suite includes its historical style-config test. To avoid
+touching a real config in the persistent build directory, the test now uses
+an exclusively owned temporary directory with scoped working-directory
+restoration. Checks no longer depend on assert/NDEBUG. This is test safety,
+not a restoration of legacy compatibility as a product requirement.
+Modified test translation unit compiled under NDEBUG with warnings as errors; target execution is pending CI.
