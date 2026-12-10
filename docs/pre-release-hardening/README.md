@@ -395,3 +395,13 @@ an exclusively owned temporary directory with scoped working-directory
 restoration. Checks no longer depend on assert/NDEBUG. This is test safety,
 not a restoration of legacy compatibility as a product requirement.
 Modified test translation unit compiled under NDEBUG with warnings as errors; target execution is pending CI.
+
+Windows build of `37f320e195f4ef205e87d9afbc098419f86b83a0` succeeded:
+[trusted CI run](https://github.com/kxsxlxv/Reg/actions/runs/48597726683).
+59/60 CTests passed including the new optional-receiver and cleanup-gate
+regressions, CLI, diagnostic adapter/codec/runtime, and existing RTSP integration.
+The now-active historical style-config check failed after the first timed reload.
+The fixture explicitly advances the isolated file's mtime before each reload
+and reports the exact assertion on failure; no runtime behavior modified.
+[Headless diagnostics](https://github.com/kxsxlxv/Reg/actions/runs/48597726511)
+passed on that same commit. New CI run required for the updated fixture.
