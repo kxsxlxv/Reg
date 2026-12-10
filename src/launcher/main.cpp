@@ -6,6 +6,7 @@
 #include "launcher/ProcessManager.hpp"
 #ifdef _WIN32
 #include "launcher/UpdateManager.hpp"
+#include "launcher/UpdateShared.hpp"
 #include "launcher/LocalBuildCatalog.hpp"
 #include "launcher/LocalTextFile.hpp"
 #include <nlohmann/json.hpp>
@@ -328,6 +329,8 @@ struct Ui {
             const auto* selected = reg::launcher::findLocalBuild(localBuilds, buildBranch, buildId);
             if (!selected || !buildScanError.empty())
                 throw std::runtime_error("Выбранная локальная сборка недоступна");
+            const auto integrity = reg::launcher::verifyLocalBuild(*selected, reg::launcher::sha256File);
+            if (!integrity.empty()) throw std::runtime_error(integrity);
             binary = selected->directory / "reg_probe.exe";
             // Profiles remain shared with the Launcher, not copied per build.
             // Never silently substitute a snapshot\'s factory catalogue.
@@ -342,7 +345,7 @@ struct Ui {
                 {"source", "local"}, {"branch", buildBranch},
                 {"commit", selected->commit}, {"build_id", selected->id},
                 {"passed", selected->passed}, {"skipped", selected->skipped},
-                {"published_unix_sec", selected->published},
+                {"published_unix_sec", selected->published}, {"runtime_integrity", "sha256_verified"},
                 {"executable", utf8String(binary)}
             };
             reg::launcher::detail::replaceLocalTextFile(
@@ -462,33 +465,54 @@ struct Ui {
 
     void loadBuildSelection() {
         buildRoot = reg::launcher::dataDirectory() / "builds";
-        bool restored = false;
+        using reg::launcher::BuildSelectionState;
+        auto state = BuildSelectionState::Missing;
         try {
-            std::ifstream input(buildSelectionPath(), std::ios::binary);
-            if (input) {
-                const auto data = nlohmann::json::parse(input);
+            const auto path = buildSelectionPath();
+            std::error_code ec;
+            const auto status = fs::symlink_status(path, ec);
+            if (status.type() != fs::file_type::not_found || (ec && ec != std::errc::no_such_file_or_directory)) {
+                if (ec || !fs::is_regular_file(status))
+                    throw std::runtime_error("Invalid build selection file");
+                const auto length = fs::file_size(path);
+                if (length > 32 * 1024) throw std::runtime_error("Build selection too large");
+                std::ifstream input(path, std::ios::binary);
+                std::string bytes(static_cast<std::size_t>(length), '\0');
+                input.read(bytes.data(), static_cast<std::streamsize>(length));
+                if (!input || input.peek() != std::char_traits<char>::eof())
+                    throw std::runtime_error("Cannot read build selection");
+                const auto data = nlohmann::json::parse(bytes);
                 const auto mode = data.at("mode").get<std::string>();
-                const auto root = fs::u8path(data.at("root").get<std::string>());
+                const auto rootText = data.at("root").get<std::string>();
                 const auto branch = data.at("branch").get<std::string>();
                 const auto id = data.at("id").get<std::string>();
+                const auto root = fs::u8path(rootText);
                 if (data.at("schema_version") != 1 || (mode != "local" && mode != "bundled") ||
-                    !root.is_absolute() || (!branch.empty() && !reg::launcher::buildBranch(branch)))
+                    rootText.size() >= buildRootInput.size() || rootText.find('\0') != std::string::npos ||
+                    !root.is_absolute() || !reg::launcher::validLocalBuildSelection(branch, id))
                     throw std::runtime_error("Invalid build selection");
                 buildRoot = root;
-                useLocalBuilds = mode == "local";
+                state = mode == "local" ? BuildSelectionState::Local : BuildSelectionState::Bundled;
                 buildBranch = branch;
                 buildId = id;
-                restored = true;
             }
         } catch (const std::exception&) {
-            message = "Не удалось прочитать настройки сборки";
+            // A corrupted preference must never enable the legacy auto-updater
+            // or select a different revision. Require an explicit selection.
+            state = BuildSelectionState::Invalid;
+            buildBranch.clear();
+            buildId.clear();
+            message = "Ошибка настроек сборки. Выберите источник и ветку заново.";
         }
         copyTo(buildRootInput, utf8String(buildRoot));
         refreshBuilds();
-        if (!restored && !localBuilds.empty()) {
-            useLocalBuilds = true;
+        std::error_code ec;
+        const bool catalogueExists = fs::exists(buildRoot, ec);
+        useLocalBuilds = reg::launcher::startupUsesLocalBuilds(
+            state, catalogueExists || ec || !buildScanError.empty() || !localBuilds.empty());
+        if (state == BuildSelectionState::Missing && useLocalBuilds) {
             const auto branches = reg::launcher::localBuildBranches(localBuilds);
-            buildBranch = branches.front();
+            if (!branches.empty()) buildBranch = branches.front();
         }
     }
 
@@ -496,7 +520,10 @@ struct Ui {
                               std::string branch, std::string id) {
         try {
             if (process.running()) throw std::runtime_error("Остановите Reg перед переключением сборки");
-            if (!root.is_absolute()) throw std::runtime_error("Укажите абсолютный путь к сборкам");
+            if (!root.is_absolute() || utf8String(root).size() >= buildRootInput.size())
+                throw std::runtime_error("Укажите абсолютный путь к сборкам допустимой длины");
+            if (!reg::launcher::validLocalBuildSelection(branch, id))
+                throw std::runtime_error("Некорректный выбор ветки или сборки");
             const nlohmann::json data = {
                 {"schema_version", 1}, {"mode", local ? "local" : "bundled"},
                 {"root", utf8String(root)}, {"branch", branch}, {"id", id}
@@ -525,6 +552,7 @@ struct Ui {
         if (ImGui::Button("Применить путь")) {
             try {
                 const auto root = fs::u8path(buildRootInput.data()).lexically_normal();
+                if (!root.is_absolute()) throw std::runtime_error("Укажите абсолютный путь к сборкам");
                 const auto candidates = reg::launcher::scanLocalBuilds(root);
                 const auto branches = reg::launcher::localBuildBranches(candidates);
                 changeBuildSelection(true, root, branches.empty() ? std::string{} : branches.front(), {});

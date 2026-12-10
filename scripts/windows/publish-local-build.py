@@ -21,6 +21,22 @@ SPEC.loader.exec_module(PACKAGER)
 SHA = re.compile(r"[0-9a-f]{40}")
 BRANCH = re.compile(r"[A-Za-z0-9._/-]{1,200}")
 NUMBER = re.compile(r"[1-9][0-9]{0,19}")
+MAX_UINT64 = (1 << 64) - 1
+MAX_INVENTORY_BYTES = 192 * 1024
+
+
+def valid_runtime_path(path: str) -> bool:
+    parts = path.split("/")
+    if len(path) > 240 or any(not re.fullmatch(r"[A-Za-z0-9._+-]+", part)
+                              or part in {".", ".."} or part.endswith(".") for part in parts):
+        return False
+    if path in {"reg_launcher.exe", "reg_probe.exe", "reg_replay.exe", "reg_updater.exe",
+                "config/vtr.default.toml", "ctest.xml"}:
+        return True
+    return ((len(parts) == 1 and path.lower().endswith(".dll")) or
+            (len(parts) > 1 and parts[0] == "fonts" and path.lower().endswith(".ttf")) or
+            (len(parts) > 1 and parts[0] == "shaders" and path.lower().endswith(".spv")))
+
 
 
 def test_counts(xml_path: Path) -> tuple[int, int]:
@@ -63,7 +79,8 @@ def matching_branches(checkout: Path, commit: str) -> list[str]:
 
 def publish(build: Path, catalogue: Path, evidence: Path, commit: str,
             branches: list[str], run_id: str, attempt: str) -> Path:
-    if not SHA.fullmatch(commit) or not NUMBER.fullmatch(run_id) or not NUMBER.fullmatch(attempt):
+    if (not SHA.fullmatch(commit) or not NUMBER.fullmatch(run_id) or not NUMBER.fullmatch(attempt)
+            or int(run_id) > MAX_UINT64 or int(attempt) > MAX_UINT64):
         raise ValueError("Invalid build identity")
     branches = sorted(set(branches))
     if not branches or len(branches) > 64 or any(not BRANCH.fullmatch(b) for b in branches):
@@ -75,8 +92,18 @@ def publish(build: Path, catalogue: Path, evidence: Path, commit: str,
     factory = build / "config" / "vtr.default.toml"
     if not factory.is_file():
         raise ValueError("Missing factory configuration")
-    if sum(p.stat().st_size for p in files.values()) > PACKAGER.MAX_BYTES:
-        raise ValueError("Local runtime exceeds the size limit")
+    # Snapshot names and inventory are shared with the C++ reader.
+    files["reg_launcher.exe"] = files.pop("Launcher.exe")
+    files["config/vtr.default.toml"] = factory
+    files["ctest.xml"] = evidence / "ctest.xml"
+    names = {name.lower() for name in files}
+    if len(names) != len(files) or any(not valid_runtime_path(name) for name in files):
+        raise ValueError("Invalid or case-conflicting runtime paths")
+    if "sdl3.dll" not in names:
+        raise ValueError("Missing SDL3.dll")
+    sizes = {name: source.stat().st_size for name, source in files.items()}
+    if any(size <= 0 for size in sizes.values()) or sum(sizes.values()) > PACKAGER.MAX_BYTES:
+        raise ValueError("Empty file or local runtime exceeds the size limit")
     name = f"{commit}-{run_id}-{attempt}"
     catalogue.mkdir(parents=True, exist_ok=True)
     target = catalogue / name
@@ -84,21 +111,25 @@ def publish(build: Path, catalogue: Path, evidence: Path, commit: str,
         raise FileExistsError(f"Local build already published: {target}")
     stage = Path(tempfile.mkdtemp(prefix=".staging-", dir=catalogue))
     try:
-        for relative, source in files.items():
-            # The local launcher is a build-tree executable, NOT a portable
-            # installation with a GitHub updater manifest.
-            relative = "reg_launcher.exe" if relative == "Launcher.exe" else relative
+        records = []
+        for relative, source in sorted(files.items()):
             destination = stage / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
+            checksum = PACKAGER.sha256(source)
             shutil.copy2(source, destination)
-        (stage / "config").mkdir()
-        shutil.copy2(factory, stage / "config" / "vtr.default.toml")
-        shutil.copy2(evidence / "ctest.xml", stage / "ctest.xml")
+            if (destination.stat().st_size != sizes[relative]
+                    or PACKAGER.sha256(destination) != checksum):
+                raise OSError(f"Local runtime copy verification failed: {relative}")
+            records.append(f"file={checksum} {sizes[relative]} {relative}")
         stamp = int(datetime.now(timezone.utc).timestamp())
-        info = ["REG_LOCAL_BUILD_V1", f"commit={commit}", f"run={run_id}",
+        info = ["REG_LOCAL_BUILD_V2", f"commit={commit}", f"run={run_id}",
                 f"attempt={attempt}", f"published={stamp}", f"passed={passed}",
-                f"skipped={skipped}", *(f"branch={b}" for b in branches)]
-        (stage / "build-info.txt").write_text("\n".join(info) + "\n", encoding="utf-8")
+                f"skipped={skipped}", f"file_count={len(records)}",
+                *(f"branch={b}" for b in branches), *records]
+        encoded = ("\n".join(info) + "\n").encode("utf-8")
+        if len(encoded) > MAX_INVENTORY_BYTES:
+            raise ValueError("Local build inventory is too large")
+        (stage / "build-info.txt").write_bytes(encoded)
         # Staging and final directory share the volume. Only completed builds
         # are visible to readers. Windows rename refuses an existing target.
         if target.exists() or target.is_symlink():

@@ -13,7 +13,7 @@ remain pending until the trusted runner is available again.
    runs CTest, deploys runtime DLLs and checks the Python packager/publisher.
 3. The publisher copies only runtime executables, DLLs, shaders, fonts, factory
    config and CTest evidence into a temporary directory on the catalogue volume.
-   A completed copy is renamed into a new immutable-by-convention directory.
+   Each file's source SHA-256 and size are checked against the copy. A completed copy is renamed into a new immutable-by-convention directory.
    Failed/incomplete publication does not replace existing entries.
 4. Launcher scans the local catalogue and launches the chosen **copy**, not the
    mutable compiler cache. Another build can finish while Reg runs.
@@ -66,9 +66,11 @@ remote branch advances. A failed master test never replaces it.
 
 Profiles, recording locations, monitor settings and session logs retain their
 existing ownership. `build-selection.json` in the Launcher data directory
-persists the selected mode/root/branch/pin. The local process session also has
-`build.json` with the actual branch label, full commit SHA, snapshot ID, path
-and test counts, alongside the existing session.json and stdout/stderr.
+persists the selected mode/root/branch/pin. Damaged selection settings or an
+unavailable configured local catalogue never silently enable legacy updating
+or switch to another branch; choose a valid source again. The local process session also has
+`build.json` with the actual branch label, full commit SHA, snapshot ID, path,
+SHA-256 verification result and test counts, alongside the existing session.json and stdout/stderr.
 
 **Bundled / GitHub Releases (legacy)** retains the existing portable updater.
 In local mode the launcher does not check, download or apply GitHub updates
@@ -82,11 +84,18 @@ Each version is in `<commit SHA>-<Actions run ID>-<run attempt>/`:
 - `reg_probe.exe`, `reg_replay.exe`, `reg_launcher.exe`, `reg_updater.exe`
   and their deployed DLLs and resource directories;
 - `config/vtr.default.toml` (factory template only);
-- `ctest.xml` and `build-info.txt` (REG_LOCAL_BUILD_V1, exact source revision,
-  run/attempt, publication epoch seconds, passing/skipped counts and branch aliases).
+- `ctest.xml` and `build-info.txt` (REG_LOCAL_BUILD_V2, exact source revision,
+  run/attempt, publication epoch seconds, passing/skipped counts, branch aliases,
+  file count, and each required runtime/evidence file's size and SHA-256).
 
 The directory ID must match the metadata. Hidden staging directories and
-malformed/incomplete entries are ignored. There is deliberately **no automatic
+malformed metadata are ignored. Before Start, Launcher verifies every listed
+file's size and SHA-256, including DLLs/resources and CTest evidence. A failed
+check refuses launch; select a previous build explicitly or republish. Hashing
+is not repeated during periodic discovery. V1 snapshots without inventories
+are not accepted by this version; republish through the trusted runner (old
+files are not removed). Hashes detect accidental corruption, not a malicious
+party that controls both the catalogue and its files. There is deliberately **no automatic
 deletion** of old versions. Clean unused snapshots manually when no process is
 running from them, keeping at least one known-good master. Local copies cost
 disk space but isolate running files from subsequent compilation.
@@ -112,3 +121,12 @@ when the child subsequently fails. No Reg diagnostic API metrics or schema
 change is necessary: no video/decoder/recorder counters change, and no new
 cross-host access or process-management endpoint is exposed. Verify provenance
 and actual process exit status independently of successful local build tests.
+
+### Offline review follow-up
+
+Added publisher-side copy verification and a bounded V2 inventory, pre-launch
+verification using the existing SHA-256 implementation, and explicit startup
+selection handling for missing versus corrupt settings. CTest metadata remains
+build evidence, not live process health. No API metric changes: Launcher
+reports validation failures locally and records successful verification in
+build.json. Windows BCrypt and GUI integration still require runner acceptance.

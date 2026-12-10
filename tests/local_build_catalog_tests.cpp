@@ -26,12 +26,18 @@ fs::path fixture(const fs::path& root, char commitChar, int run,
     const std::string commit(40, commitChar);
     auto dir = root / (commit + "-" + std::to_string(run) + "-1");
     fs::create_directory(dir);
-    write(dir / "reg_probe.exe", "fixture");
-    write(dir / "ctest.xml", "fixture");
+    std::string records;
+    for (const auto* path : {"reg_probe.exe", "reg_launcher.exe", "reg_replay.exe",
+         "reg_updater.exe", "SDL3.dll", "config/vtr.default.toml", "ctest.xml",
+         "fonts/Roboto.ttf", "shaders/video.vert.spv"}) {
+        fs::create_directories((dir / path).parent_path());
+        write(dir / path, "fixture");
+        records += "file=" + std::string(64, 'a') + " 7 " + path + "\n";
+    }
     write(dir / "build-info.txt",
-          "REG_LOCAL_BUILD_V1\ncommit=" + commit +
+          "REG_LOCAL_BUILD_V2\ncommit=" + commit +
           "\nrun=" + std::to_string(run) + "\nattempt=1\npublished=" +
-          std::to_string(time) + "\npassed=64\nskipped=0\n" + branches);
+          std::to_string(time) + "\npassed=64\nskipped=0\nfile_count=9\n" + records + branches);
     return dir;
 }
 
@@ -59,6 +65,36 @@ int main() {
     verify(!findLocalBuild(builds, "master", "missing"), "no fallback on missing pin");
     verify(!findLocalBuild(builds, "unknown"), "no fallback on missing branch");
     verify(findLocalBuild(builds, "fix/feature")->directory == recent, "feature selection");
+    auto fakeHash = [](const fs::path& path) {
+        std::ifstream input(path, std::ios::binary);
+        const std::string bytes((std::istreambuf_iterator<char>(input)), {});
+        return std::string(64, bytes == "fixture" ? 'a' : 'b');
+    };
+    verify(verifyLocalBuild(*latest, fakeHash).empty(), "complete snapshot validates");
+    write(newestMaster / "SDL3.dll", "corrupt");
+    verify(verifyLocalBuild(*latest, fakeHash).find("checksum mismatch") != std::string::npos,
+           "same-size corruption rejected");
+    write(newestMaster / "SDL3.dll", "short");
+    verify(verifyLocalBuild(*latest, fakeHash).find("size mismatch") != std::string::npos,
+           "truncated runtime rejected");
+    fs::remove(newestMaster / "SDL3.dll");
+    verify(verifyLocalBuild(*latest, fakeHash).find("Missing") != std::string::npos,
+           "missing DLL rejected");
+    write(newestMaster / "SDL3.dll", "fixture");
+    fs::remove(newestMaster / "fonts/Roboto.ttf");
+    verify(!verifyLocalBuild(*latest, fakeHash).empty(), "missing resource rejected");
+    write(newestMaster / "fonts/Roboto.ttf", "fixture");
+    verify(startupUsesLocalBuilds(BuildSelectionState::Invalid, false), "corrupt preference cannot start updater");
+    verify(startupUsesLocalBuilds(BuildSelectionState::Local, false), "missing local root cannot start updater");
+    verify(!startupUsesLocalBuilds(BuildSelectionState::Bundled, true), "explicit legacy choice preserved");
+    verify(startupUsesLocalBuilds(BuildSelectionState::Missing, true), "existing catalogue selects local");
+    verify(!startupUsesLocalBuilds(BuildSelectionState::Missing, false), "clean legacy install unchanged");
+    verify(validLocalBuildSelection("master", old.filename().string()), "valid pin");
+    verify(!validLocalBuildSelection("", old.filename().string()), "pin without branch invalid");
+    verify(!validLocalBuildSelection("master", "../other"), "invalid pin");
+    verify(!validRuntimePath("fonts/../reg_probe.exe") &&
+           !validRuntimePath("C:/unrelated.dll") &&
+           !validRuntimePath("config/vtr.toml"), "runtime allowlist");
     fs::remove(newestMaster / "ctest.xml");
     builds = scanLocalBuilds(root);
     verify(findLocalBuild(builds, "master")->directory == old, "latest available tested");

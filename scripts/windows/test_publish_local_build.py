@@ -48,6 +48,9 @@ class PublicationTests(unittest.TestCase):
         self.assertTrue((old / "config/vtr.default.toml").is_file())
         self.assertTrue((old / "reg_launcher.exe").is_file())
         info = (old / "build-info.txt").read_text(encoding="utf-8")
+        self.assertTrue(info.startswith("REG_LOCAL_BUILD_V2\n"))
+        self.assertIn("file_count=9\n", info)
+        self.assertIn(f"file={M.PACKAGER.sha256(old / 'reg_probe.exe')} 13 reg_probe.exe\n", info)
         self.assertIn("branch=master\n", info)
         self.assertIn("passed=1\n", info)
         self.assertIn("skipped=1\n", info)
@@ -61,6 +64,29 @@ class PublicationTests(unittest.TestCase):
         previous = self.publish()
         with self.assertRaises(FileExistsError):
             self.publish()
+        self.assertEqual(list(self.catalogue.iterdir()), [previous])
+
+    def test_missing_dll_or_empty_runtime_not_visible(self):
+        (self.build / "SDL3.dll").unlink()
+        (self.build / "other.dll").write_bytes(b"dll")
+        with self.assertRaises(ValueError):
+            self.publish()
+        (self.build / "SDL3.dll").write_bytes(b"dll")
+        (self.build / "reg_probe.exe").write_bytes(b"")
+        with self.assertRaises(ValueError):
+            self.publish()
+        self.assertFalse(self.catalogue.exists())
+
+    def test_copy_corruption_never_published(self):
+        previous = self.publish()
+        original_copy = M.shutil.copy2
+        def damaged_copy(source, destination):
+            original_copy(source, destination)
+            if destination.name == "reg_probe.exe":
+                destination.write_bytes(b"X" * destination.stat().st_size)
+        with patch.object(M.shutil, "copy2", side_effect=damaged_copy):
+            with self.assertRaisesRegex(OSError, "copy verification failed"):
+                self.publish("2")
         self.assertEqual(list(self.catalogue.iterdir()), [previous])
 
     def test_failed_ctest_not_visible(self):
