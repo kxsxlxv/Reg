@@ -428,15 +428,22 @@ void RtspDecoder::decodePacket(
             }
 
             // AVFrame is presentation ordered; packet order is not.
-            // Match by exact decoder PTS, never FIFO or latest metadata.
-            const std::int64_t pts=frame->pts != AV_NOPTS_VALUE ?
-                frame->pts : frame->best_effort_timestamp;
-            auto gt=gtPts_.take(pts);
+            // A PTS hit must not override independently decoded RGF1.
+            // Best-effort PTS alone is not proof of identity.
+            const bool usedBestEffort=frame->pts==AV_NOPTS_VALUE &&
+                frame->best_effort_timestamp!=AV_NOPTS_VALUE;
+            const auto decodedIdentity=extractFrameIdentity(frame);
+            const auto decodedKey=decodedIdentity ?
+                std::optional<FrameKey>{decodedIdentity->key} : std::nullopt;
+            const auto pts=usedBestEffort ? frame->best_effort_timestamp : frame->pts;
+            auto gt=gtPts_.take(pts,GtPtsAssociation::Clock::now(),
+                                decodedKey,usedBestEffort);
             onFrame(video::VideoFrame::cloneFrom(frame, std::move(gt)));
             av_frame_unref(frame);
         }
     };
 
+    std::shared_ptr<const FrameGtParts> packetGt;
     if (packet != nullptr && packet->size > 0 && packet->data != nullptr) {
         // Do this before hardware decode strips extra unregistered-SEI entries.
         // Parsing owns compressed bytes only; never maps an AVVkFrame to CPU.
@@ -453,8 +460,7 @@ void RtspDecoder::decodePacket(
                 // Enqueue now, allowing metric map decode to overlap the
                 // subsequent FFmpeg/Vulkan hardware video decode.
                 if(onGtParts) onGtParts(gtParts);
-                gtPts_.remember(packet->pts,std::move(gtParts),
-                                bytes.size());
+                packetGt=std::move(gtParts);
             } catch (...) {
                 // Optional GT metadata must not abort RGB decoding.
                 gtPts_.reset();
@@ -467,6 +473,16 @@ void RtspDecoder::decodePacket(
         sendResult = avcodec_send_packet(codecContext_, packet);
     }
     checkFfmpeg(sendResult, "avcodec_send_packet");
+    // Register only once the AU is accepted: an EAGAIN drain can emit
+    // earlier frames while this packet has not entered the decoder.
+    if (packetGt) {
+        try {
+            gtPts_.remember(packet->pts,std::move(packetGt),
+                            static_cast<std::size_t>(packet->size));
+        } catch (...) {
+            gtPts_.reset(); // Optional GT must not interrupt RGB decoding.
+        }
+    }
     drainFrames();
 }
 

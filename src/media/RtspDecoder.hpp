@@ -70,6 +70,8 @@ public:
 
     void requestStop() noexcept;
 
+    [[nodiscard]] auto gtPtsStats() const noexcept { return gtPts_.stats(); }
+
 private:
     VideoStreamDescriptorPtr openInput();
     void openDecoder();

@@ -642,6 +642,18 @@ if(REG_BUILD_TESTS)
     endif()
     add_test(NAME gt_ingest_stats COMMAND reg_gt_ingest_stats_tests)
 
+    add_executable(reg_gt_pts_association_tests tests/gt_pts_association_tests.cpp)
+    target_include_directories(reg_gt_pts_association_tests PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(reg_gt_pts_association_tests PRIVATE Threads::Threads)
+    if(MSVC)
+        target_compile_options(reg_gt_pts_association_tests PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(reg_gt_pts_association_tests PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    endif()
+    add_test(NAME gt_pts_association COMMAND reg_gt_pts_association_tests)
+
     add_executable(reg_cvm1_semantic_tests tests/cvm1_semantic_style_tests.cpp)
     target_include_directories(reg_cvm1_semantic_tests PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/src")

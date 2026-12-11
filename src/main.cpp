@@ -644,6 +644,23 @@ int runApplication(
                                         }
 
                                         std::cout << '\n';
+                                        const auto ptsStats=decoder.gtPtsStats();
+                                        std::cout << "[gt-pts] decoded=" << count
+                                            << " inserted=" << ptsStats.inserted
+                                            << " matched=" << ptsStats.matched
+                                            << " missingPts=" << ptsStats.missingPts
+                                            << " misses=" << ptsStats.misses
+                                            << " duplicatePts=" << ptsStats.duplicatePts
+                                            << " conflictingPts=" << ptsStats.conflictingPts
+                                            << " ageEvicted=" << ptsStats.ageEvicted
+                                            << " sizeEvicted=" << ptsStats.sizeEvicted
+                                            << " resets=" << ptsStats.resets
+                                            << " verifiedMatches=" << ptsStats.verifiedMatches
+                                            << " identityMismatch=" << ptsStats.identityMismatch
+                                            << " bestEffort=" << ptsStats.bestEffort
+                                            << " bestEffortRejected=" << ptsStats.bestEffortRejected
+                                            << " conflictRejected=" << ptsStats.conflictRejected
+                                            << '\n';
                                     }
 
                                     if (options.requireFrameIdentity &&
@@ -1599,6 +1616,7 @@ int runApplication(
 
                     const auto gtStats = gtIngestStats.snapshot();
                     const auto mapStats = gtMapWorker.stats();
+                    const auto ptsStats = decoder.gtPtsStats();
                     telemetryModel.updateCounters(
                         reg::telemetry::Counters{
                             .rtspConnected =
@@ -1640,6 +1658,20 @@ int runApplication(
                             .gtMalformedAu = gtStats.auMalformed,
                             .gtConflictingSei = gtStats.auConflicts,
                             .gtIdenticalDuplicates = gtStats.auIdenticalDuplicates,
+                            .gtPtsInserted = ptsStats.inserted,
+                            .gtPtsMatched = ptsStats.matched,
+                            .gtPtsMissingPts = ptsStats.missingPts,
+                            .gtPtsMisses = ptsStats.misses,
+                            .gtPtsDuplicatePts = ptsStats.duplicatePts,
+                            .gtPtsConflictingPts = ptsStats.conflictingPts,
+                            .gtPtsAgeEvicted = ptsStats.ageEvicted,
+                            .gtPtsSizeEvicted = ptsStats.sizeEvicted,
+                            .gtPtsResets = ptsStats.resets,
+                            .gtPtsVerifiedMatches = ptsStats.verifiedMatches,
+                            .gtPtsIdentityMismatch = ptsStats.identityMismatch,
+                            .gtPtsBestEffort = ptsStats.bestEffort,
+                            .gtPtsBestEffortRejected = ptsStats.bestEffortRejected,
+                            .gtPtsConflictRejected = ptsStats.conflictRejected,
                             .gtWorkerQueueDrops = mapStats.queueDrops,
                             .gtWorkerLockDrops = mapStats.lockDrops,
                             .gtWorkerSkyReady = mapStats.decodedSky,

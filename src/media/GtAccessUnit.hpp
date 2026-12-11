@@ -77,7 +77,8 @@ inline std::shared_ptr<const FrameGtParts> makeGtParts(H264AuSei au) {
     return std::make_shared<const FrameGtParts>(std::move(result));
 }
 
-// Single-threaded demux/decoder PTS domain. Never pop "next" metadata on frame
+// Pending entries are decoder-thread-owned; stats() is safe on observer threads.
+// Never pop "next" metadata on frame
 // output; HEVC/H264 reordering makes FIFO and latest-frame joins unsafe.
 class GtPtsAssociation final {
 public:
@@ -85,14 +86,15 @@ public:
     struct Stats {
         std::uint64_t inserted{}, matched{}, missingPts{}, misses{},
                       duplicatePts{}, conflictingPts{}, ageEvicted{},
-                      sizeEvicted{}, resets{};
+                      sizeEvicted{}, resets{}, verifiedMatches{}, identityMismatch{},
+                      bestEffort{}, bestEffortRejected{}, conflictRejected{};
     };
 
     void reset() noexcept {
         entries_.clear();
         bytes_=0;
         sourceEpoch_.reset();
-        ++stats_.resets;
+        stats_.resets.fetch_add(1,std::memory_order_relaxed);
     }
     // Caller supplies packet.pts from the actual *complete* compressed AU.
     // Null/invalid PTS cannot be joined safely to a decoded video image.
@@ -102,49 +104,86 @@ public:
                   Clock::time_point now=Clock::now()) {
         prune(now);
         if (pts==std::numeric_limits<std::int64_t>::min() || !gt) {
-            ++stats_.missingPts; return;
+            stats_.missingPts.fetch_add(1,std::memory_order_relaxed); return;
         }
         if (gt->source) {
             const auto epoch=gt->source->key.streamEpoch;
             if (sourceEpoch_ && *sourceEpoch_!=epoch) reset();
             sourceEpoch_=epoch;
         }
-        if (packetGtBytes>kMaxPendingBytes) {++stats_.sizeEvicted;return;}
+        if (packetGtBytes>kMaxPendingBytes) {stats_.sizeEvicted.fetch_add(1,std::memory_order_relaxed);return;}
         if (auto it=entries_.find(pts);it!=entries_.end()) {
             // A PTS collision cannot be resolved by packet arrival order.
-            ++stats_.duplicatePts;
+            stats_.duplicatePts.fetch_add(1,std::memory_order_relaxed);
             // Matching identity and packet size DO NOT prove byte identity:
             // conflicting same-PTS payloads would otherwise silently join.
             // Only the same immutable owned object can be repeated safely.
             if (it->second.gt == gt && !it->second.conflict) return;
             it->second.conflict=true;
-            ++stats_.conflictingPts;
+            stats_.conflictingPts.fetch_add(1,std::memory_order_relaxed);
             return;
         }
         entries_.emplace(pts, Entry{std::move(gt),now,packetGtBytes,false});
         bytes_+=packetGtBytes;
-        ++stats_.inserted;
+        stats_.inserted.fetch_add(1,std::memory_order_relaxed);
         prune(now);
     }
-    // Exact frame.pts / best_effort_timestamp only. No DTS/FIFO fallback.
+    // Exact frame.pts; best_effort_timestamp is only a lookup candidate when
+    // independently decoded RGF1 confirms the FrameKey. No DTS/FIFO join.
     [[nodiscard]] std::shared_ptr<const FrameGtParts> take(
         std::int64_t presentationPts,
-        Clock::time_point now=Clock::now()) {
+        Clock::time_point now=Clock::now(),
+        std::optional<FrameKey> decodedKey=std::nullopt,
+        bool usedBestEffort=false) {
         prune(now);
+        if (usedBestEffort) stats_.bestEffort.fetch_add(1,std::memory_order_relaxed);
         if (presentationPts==std::numeric_limits<std::int64_t>::min()) {
-            ++stats_.missingPts;return {};
+            stats_.missingPts.fetch_add(1,std::memory_order_relaxed);return {};
+        }
+        if (usedBestEffort && !decodedKey) {
+            stats_.bestEffortRejected.fetch_add(1,std::memory_order_relaxed); return {};
         }
         const auto it=entries_.find(presentationPts);
-        if (it==entries_.end()) {++stats_.misses;return {};}
+        if (it==entries_.end()) {stats_.misses.fetch_add(1,std::memory_order_relaxed);return {};}
         auto found=it->second.gt;
         const bool conflict=it->second.conflict;
         bytes_-=it->second.bytes;
         entries_.erase(it);
-        if (conflict) {++stats_.conflictingPts;return {};}
-        ++stats_.matched;
+        if (conflict) {
+            stats_.conflictingPts.fetch_add(1,std::memory_order_relaxed);
+            stats_.conflictRejected.fetch_add(1,std::memory_order_relaxed);
+            return {};
+        }
+        // Never allow packet metadata to override independently decoded RGF1.
+        if (decodedKey) {
+            if (!found->source || found->source->key!=*decodedKey) {
+                stats_.identityMismatch.fetch_add(1,std::memory_order_relaxed);
+                return {};
+            }
+            stats_.verifiedMatches.fetch_add(1,std::memory_order_relaxed);
+        }
+        stats_.matched.fetch_add(1,std::memory_order_relaxed);
         return found;
     }
-    [[nodiscard]] Stats stats() const noexcept {return stats_;}
+    // Individually monotonic process counters, not a transactional snapshot.
+    [[nodiscard]] Stats stats() const noexcept {
+        return Stats{
+            .inserted=stats_.inserted.load(std::memory_order_relaxed),
+            .matched=stats_.matched.load(std::memory_order_relaxed),
+            .missingPts=stats_.missingPts.load(std::memory_order_relaxed),
+            .misses=stats_.misses.load(std::memory_order_relaxed),
+            .duplicatePts=stats_.duplicatePts.load(std::memory_order_relaxed),
+            .conflictingPts=stats_.conflictingPts.load(std::memory_order_relaxed),
+            .ageEvicted=stats_.ageEvicted.load(std::memory_order_relaxed),
+            .sizeEvicted=stats_.sizeEvicted.load(std::memory_order_relaxed),
+            .resets=stats_.resets.load(std::memory_order_relaxed),
+            .verifiedMatches=stats_.verifiedMatches.load(std::memory_order_relaxed),
+            .identityMismatch=stats_.identityMismatch.load(std::memory_order_relaxed),
+            .bestEffort=stats_.bestEffort.load(std::memory_order_relaxed),
+            .bestEffortRejected=stats_.bestEffortRejected.load(std::memory_order_relaxed),
+            .conflictRejected=stats_.conflictRejected.load(std::memory_order_relaxed),
+        };
+    }
     [[nodiscard]] std::size_t pendingBytes() const noexcept {return bytes_;}
     [[nodiscard]] std::size_t pendingFrames() const noexcept {return entries_.size();}
 
@@ -162,7 +201,7 @@ private:
                 now-it->second.inserted>std::chrono::seconds(2)) {
                 bytes_-=it->second.bytes;
                 it=entries_.erase(it);
-                ++stats_.ageEvicted;
+                stats_.ageEvicted.fetch_add(1,std::memory_order_relaxed);
             } else ++it;
         }
         while ((entries_.size()>128U || bytes_>kMaxPendingBytes) &&
@@ -172,14 +211,29 @@ private:
                 if (it->second.inserted<oldest->second.inserted) oldest=it;
             bytes_-=oldest->second.bytes;
             entries_.erase(oldest);
-            ++stats_.sizeEvicted;
+            stats_.sizeEvicted.fetch_add(1,std::memory_order_relaxed);
         }
     }
     static constexpr std::size_t kMaxPendingBytes=32U*1024U*1024U;
     std::map<std::int64_t,Entry> entries_;
     std::size_t bytes_{};
     std::optional<std::uint64_t> sourceEpoch_;
-    Stats stats_{};
+    struct AtomicStats {
+        std::atomic_uint64_t inserted{};
+        std::atomic_uint64_t matched{};
+        std::atomic_uint64_t missingPts{};
+        std::atomic_uint64_t misses{};
+        std::atomic_uint64_t duplicatePts{};
+        std::atomic_uint64_t conflictingPts{};
+        std::atomic_uint64_t ageEvicted{};
+        std::atomic_uint64_t sizeEvicted{};
+        std::atomic_uint64_t resets{};
+        std::atomic_uint64_t verifiedMatches{};
+        std::atomic_uint64_t identityMismatch{};
+        std::atomic_uint64_t bestEffort{};
+        std::atomic_uint64_t bestEffortRejected{};
+        std::atomic_uint64_t conflictRejected{};
+    } stats_;
 };
 
 } // namespace reg::media

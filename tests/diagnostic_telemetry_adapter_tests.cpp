@@ -346,6 +346,20 @@ void cameraImuObservabilityAndFpsSeparation() {
         c.decodedFrames = static_cast<std::uint64_t>(60 * second);
         c.rawPresentedFrames = static_cast<std::uint64_t>(45 * second);
         c.gtKgt1Frames = static_cast<std::uint64_t>(50 * second);
+        c.gtPtsInserted = static_cast<std::uint64_t>(1 * second);
+        c.gtPtsMatched = static_cast<std::uint64_t>(2 * second);
+        c.gtPtsMissingPts = static_cast<std::uint64_t>(3 * second);
+        c.gtPtsMisses = static_cast<std::uint64_t>(4 * second);
+        c.gtPtsDuplicatePts = static_cast<std::uint64_t>(5 * second);
+        c.gtPtsConflictingPts = static_cast<std::uint64_t>(6 * second);
+        c.gtPtsAgeEvicted = static_cast<std::uint64_t>(7 * second);
+        c.gtPtsSizeEvicted = static_cast<std::uint64_t>(8 * second);
+        c.gtPtsResets = static_cast<std::uint64_t>(9 * second);
+        c.gtPtsVerifiedMatches = static_cast<std::uint64_t>(10 * second);
+        c.gtPtsIdentityMismatch = static_cast<std::uint64_t>(11 * second);
+        c.gtPtsBestEffort = static_cast<std::uint64_t>(12 * second);
+        c.gtPtsBestEffortRejected = static_cast<std::uint64_t>(13 * second);
+        c.gtPtsConflictRejected = static_cast<std::uint64_t>(14 * second);
         c.gtReadyFrames = static_cast<std::uint64_t>(49 * second);
         c.gtParseErrors = static_cast<std::uint64_t>(second);
         c.gtOversizePackets = static_cast<std::uint64_t>(second / 2);
@@ -366,6 +380,48 @@ void cameraImuObservabilityAndFpsSeparation() {
     require(metric(video, "decoder.decoded_fps_10s").value == 60 &&
             metric(video, "raw.presented_fps_10s").value == 45,
             "independent decode and presentation rates");
+    require(metric(video, "gt.pts_inserted_total").counter == 10 &&
+            metric(video, "gt.pts_inserted_total").resetScope == "process",
+            "GT PTS inserted counter and scope");
+    require(metric(video, "gt.pts_matched_total").counter == 20 &&
+            metric(video, "gt.pts_matched_total").resetScope == "process",
+            "GT PTS matched counter and scope");
+    require(metric(video, "gt.pts_missing_pts_total").counter == 30 &&
+            metric(video, "gt.pts_missing_pts_total").resetScope == "process",
+            "GT PTS missingPts counter and scope");
+    require(metric(video, "gt.pts_misses_total").counter == 40 &&
+            metric(video, "gt.pts_misses_total").resetScope == "process",
+            "GT PTS misses counter and scope");
+    require(metric(video, "gt.pts_duplicate_pts_total").counter == 50 &&
+            metric(video, "gt.pts_duplicate_pts_total").resetScope == "process",
+            "GT PTS duplicatePts counter and scope");
+    require(metric(video, "gt.pts_conflicting_pts_total").counter == 60 &&
+            metric(video, "gt.pts_conflicting_pts_total").resetScope == "process",
+            "GT PTS conflictingPts counter and scope");
+    require(metric(video, "gt.pts_age_evicted_total").counter == 70 &&
+            metric(video, "gt.pts_age_evicted_total").resetScope == "process",
+            "GT PTS ageEvicted counter and scope");
+    require(metric(video, "gt.pts_size_evicted_total").counter == 80 &&
+            metric(video, "gt.pts_size_evicted_total").resetScope == "process",
+            "GT PTS sizeEvicted counter and scope");
+    require(metric(video, "gt.pts_resets_total").counter == 90 &&
+            metric(video, "gt.pts_resets_total").resetScope == "process",
+            "GT PTS resets counter and scope");
+    require(metric(video, "gt.pts_verified_matches_total").counter == 100 &&
+            metric(video, "gt.pts_verified_matches_total").resetScope == "process",
+            "GT PTS verifiedMatches counter and scope");
+    require(metric(video, "gt.pts_identity_mismatch_total").counter == 110 &&
+            metric(video, "gt.pts_identity_mismatch_total").resetScope == "process",
+            "GT PTS identityMismatch counter and scope");
+    require(metric(video, "gt.pts_best_effort_total").counter == 120 &&
+            metric(video, "gt.pts_best_effort_total").resetScope == "process",
+            "GT PTS bestEffort counter and scope");
+    require(metric(video, "gt.pts_best_effort_rejected_total").counter == 130 &&
+            metric(video, "gt.pts_best_effort_rejected_total").resetScope == "process",
+            "GT PTS bestEffortRejected counter and scope");
+    require(metric(video, "gt.pts_conflict_rejected_total").counter == 140 &&
+            metric(video, "gt.pts_conflict_rejected_total").resetScope == "process",
+            "GT PTS conflictRejected counter and scope");
     require(metric(video, "gt.oversize_packets_total").counter == 5,
             "oversize KGT1 diagnostic counter");
     require(metric(video, "gt.imu_invalid_frames_total").counter == 90 &&

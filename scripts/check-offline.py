@@ -36,6 +36,7 @@ DIAGNOSTICS = {
     "gt_range_history": ("tests/gt_range_history_tests.cpp",),
     "cvm1_semantic_style": ("tests/cvm1_semantic_style_tests.cpp",),
     "gt_ingest_stats": ("tests/gt_ingest_stats_tests.cpp",),
+    "gt_pts_association": ("tests/gt_pts_association_tests.cpp",),
     "telemetry_model": ("tests/telemetry_model_tests.cpp", "src/telemetry/TelemetryModel.cpp"),
     "diagnostic_telemetry_adapter": ("tests/diagnostic_telemetry_adapter_tests.cpp",),
     "diagnostic_api_codec": ("src/diagnostics/api/codec/DiagnosticJsonApi.cpp",

@@ -418,6 +418,29 @@ Process-lifetime **counter**, measured locally, integer encoded as a decimal str
 - `gt.sky_missing_frames_total`, `gt.sky_encoded_frames_total`, `gt.sky_nonready_frames_total`, `gt.sky_invalid_frames_total`: one classification per decoded frame; valid *compressed envelope* is not the same as fully decoded sky.
 - `gt.depth_missing_frames_total`, `gt.depth_encoded_frames_total`, `gt.depth_nonready_frames_total`, `gt.depth_invalid_frames_total`: separate depth classification; missing/not_ready are not treated as network losses without producer manifest.
 - `gt.malformed_au_total`, `gt.conflicting_sei_total`, `gt.identical_sei_duplicates_total`: malformed/oversized AU frames, conflicting UUID field records and byte-identical duplicate SEI entries, respectively.
+**GT PTS association (Reg decoder, measured):** The counters below use unit `count`,
+process reset scope, the same sampled video-section availability/freshness as other
+decoder counters, and decimal-string integers in JSON. No URLs or data payloads
+are exposed. They accumulate across reconnects and stream epochs; a reset clears
+pending entries, not counters. Snapshots are individually atomic, not transactional.
+
+- `gt.pts_inserted_total`: GT-bearing AUs inserted after codec acceptance.
+- `gt.pts_matched_total`: accepted packet GT lookups (not proof that upstream GT describes pixels).
+- `gt.pts_verified_matches_total`: subset of matches independently confirmed by the decoded frame's RGF1 FrameKey. The remainder uses exact packet/frame PTS with no independent decoded key.
+- `gt.pts_misses_total`: decoded PTS absent from pending entries, including frames without packet GT.
+- `gt.pts_missing_pts_total`: packet/frame missing PTS (combined event count).
+- `gt.pts_duplicate_pts_total`: pending PTS collisions, including identical owned duplicates.
+- `gt.pts_conflicting_pts_total`: collision marking and consumption events; one conflict may increment twice. `gt.pts_conflict_rejected_total` counts only decoded lookups rejected by collisions.
+- `gt.pts_age_evicted_total`, `gt.pts_size_evicted_total`: pending GT expired or rejected/evicted due to bounded capacity.
+- `gt.pts_identity_mismatch_total`: PTS hits rejected because decoded RGF1 and packet RGF1 disagree or the packet lacks RGF1.
+- `gt.pts_best_effort_total`: decoded-frame lookups using best-effort PTS when frame PTS is absent; `gt.pts_best_effort_rejected_total` counts those rejected before lookup because no decoded RGF1 was available.
+- `gt.pts_resets_total`: pending map clears (including session/epoch transitions).
+
+The same counters appear in local telemetry and `[gt-pts]` periodically. Compare
+deltas with decoded-frame counts over a sufficiently long interval; a lack of
+packet matches does not prove a lack of AVFrame side-data fallback. A verified
+match does not measure optical GT error or producer timing.
+
 - `gt.map_worker_queue_drops_total`, `gt.map_worker_lock_drops_total`: optional Live map job losses from queue limits or nonblocking lock. A drop does not imply RGB decoding failure.
 - `gt.map_worker_sky_ready_total`, `gt.map_worker_depth_ready_total`: checksummed maps completed on background worker, not yet proof of GPU upload/display.
 - `gt.map_worker_invalid_sky_total`, `gt.map_worker_invalid_depth_total`, `gt.map_worker_checksum_failures_total`: off-thread map failures; CRC/FNV failures counted within invalid.

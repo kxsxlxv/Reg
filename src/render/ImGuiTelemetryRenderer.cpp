@@ -1999,6 +1999,27 @@ struct ImGuiTelemetryRenderer::Impl final : VideoOverlayRecorder {
         ImGui::Text("GPU Небо / Глубина: %s / %s",
             app::gPresentedSkyMapReady.load()?"ready":"absent",
             app::gPresentedDepthMapReady.load()?"ready":"absent");
+        ImGui::SeparatorText("GT PTS (process)");
+        ImGui::Text("Matched / verified / misses: %llu / %llu / %llu",
+            static_cast<unsigned long long>(counters.gtPtsMatched),
+            static_cast<unsigned long long>(counters.gtPtsVerifiedMatches),
+            static_cast<unsigned long long>(counters.gtPtsMisses));
+        ImGui::Text("Duplicate / conflict / rejected: %llu / %llu / %llu",
+            static_cast<unsigned long long>(counters.gtPtsDuplicatePts),
+            static_cast<unsigned long long>(counters.gtPtsConflictingPts),
+            static_cast<unsigned long long>(counters.gtPtsConflictRejected));
+        ImGui::Text("Evicted age / size: %llu / %llu",
+            static_cast<unsigned long long>(counters.gtPtsAgeEvicted),
+            static_cast<unsigned long long>(counters.gtPtsSizeEvicted));
+        ImGui::Text("RGF1 mismatch / missing PTS: %llu / %llu",
+            static_cast<unsigned long long>(counters.gtPtsIdentityMismatch),
+            static_cast<unsigned long long>(counters.gtPtsMissingPts));
+        ImGui::Text("Best effort / rejected: %llu / %llu",
+            static_cast<unsigned long long>(counters.gtPtsBestEffort),
+            static_cast<unsigned long long>(counters.gtPtsBestEffortRejected));
+        ImGui::Text("Inserted / resets: %llu / %llu",
+            static_cast<unsigned long long>(counters.gtPtsInserted),
+            static_cast<unsigned long long>(counters.gtPtsResets));
         ImGui::Text("Worker Небо / Глубина: %llu / %llu",
             static_cast<unsigned long long>(counters.gtWorkerSkyReady),
             static_cast<unsigned long long>(counters.gtWorkerDepthReady));

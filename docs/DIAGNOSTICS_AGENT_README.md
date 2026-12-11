@@ -245,3 +245,38 @@ successful initialization, not proof of current presentation. Null means
 unconfigured or unavailable. Compare independent Raw progress, CV input and
 recorder counters; a missing Overlay output is not evidence that the video or
 CV source has stopped. A genuine device loss still invokes the global watchdog.
+
+
+## GT bounding box lag during camera motion: PTS association triage
+
+Use the `[gt-pts]` periodic log (every 120 decoded frames, plus the first)
+or `/v1/snapshot?sections=video` (`gt.pts_*`) on the same Reg process.
+Collect a static interval, then rapid camera motion with the same configuration;
+record Reg and producer revisions, RTSP/MediaMTX topology, and producer
+`Reg PTS offset tracked` evidence. Compare deltas, not lifetime ratios across
+processes. Interpret the counters using the metric catalog.
+
+- Growing misses: determine whether the accepted AUs actually contain GT;
+  compare packet PTS to decoded PTS and best-effort use. Missing metadata
+  is not itself proof of a timestamp normalization fault.
+- Growing duplicate/conflict counters: inspect producer RTP timestamp duplicates
+  and demuxed packet PTS; do not resolve collisions by arrival order.
+- Growing identity mismatch: a PTS hit is not the same FrameKey as independently
+  decoded RGF1 (or the packet lacks RGF1). Reject packet metadata; existing
+  fallback may use only the decoded frame's own SEI. Do not repair by FIFO.
+- Near-complete matches and independently verified matches: inspect the decoded
+  frame and presented optical image/GT together. Raw builds its bbox scene and
+  renders the same immutable VideoFrame; newest-frame selection alone cannot
+  shift the bbox relative to that image. Check upstream GT generation timing,
+  then presentation/compositing if captured AU evidence is correct.
+- Near-complete matches but zero verified matches: the decoder is not supplying
+  independent RGF1 on those frames; exact PTS success alone is insufficient to
+  prove visual alignment. Do not infer a POC-order remapping without independent
+  evidence.
+
+**Observability impact:** RTSP/decode → Raw GT association now publishes
+source-owned process counters even during reconnect; no display policy,
+GPU decode mode, or cross-host clock assumption is changed. The generic
+OpenAPI metric schema already supports these additive counters. Unit tests
+exercise wrong-key rejection, conflict, expiration, reset and observer reads;
+actual motion-alignment acceptance requires a physical stream capture.

@@ -427,6 +427,34 @@ void rates(api::Section& sec, const telemetry::Snapshot& src, const Context& ctx
             "per_field_conflicting_sei_duplicates", "process", process, state);
     counter(video, "gt.identical_sei_duplicates_total", c.gtIdenticalDuplicates,
             "accepted_identical_sei_duplicates", "process", process, state);
+    counter(video, "gt.pts_inserted_total", c.gtPtsInserted,
+            "inserted_gt_au_entries", "process", process, state);
+    counter(video, "gt.pts_matched_total", c.gtPtsMatched,
+            "accepted_pts_matches", "process", process, state);
+    counter(video, "gt.pts_missing_pts_total", c.gtPtsMissingPts,
+            "missing_packet_or_frame_pts", "process", process, state);
+    counter(video, "gt.pts_misses_total", c.gtPtsMisses,
+            "decoded_pts_not_in_pending_map", "process", process, state);
+    counter(video, "gt.pts_duplicate_pts_total", c.gtPtsDuplicatePts,
+            "duplicate_pending_packet_pts", "process", process, state);
+    counter(video, "gt.pts_conflicting_pts_total", c.gtPtsConflictingPts,
+            "conflict_insert_or_take_events", "process", process, state);
+    counter(video, "gt.pts_age_evicted_total", c.gtPtsAgeEvicted,
+            "pending_entries_expired", "process", process, state);
+    counter(video, "gt.pts_size_evicted_total", c.gtPtsSizeEvicted,
+            "pending_entries_rejected_or_evicted_capacity", "process", process, state);
+    counter(video, "gt.pts_resets_total", c.gtPtsResets,
+            "pending_map_resets", "process", process, state);
+    counter(video, "gt.pts_verified_matches_total", c.gtPtsVerifiedMatches,
+            "pts_matches_verified_by_decoded_rgf1", "process", process, state);
+    counter(video, "gt.pts_identity_mismatch_total", c.gtPtsIdentityMismatch,
+            "pts_hits_rejected_by_rgf1_check", "process", process, state);
+    counter(video, "gt.pts_best_effort_total", c.gtPtsBestEffort,
+            "decoded_frames_using_best_effort_pts_candidate", "process", process, state);
+    counter(video, "gt.pts_best_effort_rejected_total", c.gtPtsBestEffortRejected,
+            "best_effort_candidates_without_decoded_rgf1", "process", process, state);
+    counter(video, "gt.pts_conflict_rejected_total", c.gtPtsConflictRejected,
+            "decoded_pts_rejected_by_pending_collision", "process", process, state);
     counter(video, "gt.map_worker_queue_drops_total", c.gtWorkerQueueDrops,
             "map_tasks_evicted_or_unaccepted", "process", process, state);
     counter(video, "gt.map_worker_lock_drops_total", c.gtWorkerLockDrops,
